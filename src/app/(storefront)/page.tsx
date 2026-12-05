@@ -1,5 +1,6 @@
 import { Database, Package } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { SampleCartButton } from "@/components/storefront/sample-cart-button";
 import {
   Card,
   CardContent,
@@ -10,12 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { mockApi } from "@/lib/api-mock";
-import {
-  formatDate,
-  formatMoney,
-  formatStatusLabel,
-  getStatusBadgeClass,
-} from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 
 export default async function Home() {
   const [
@@ -49,6 +45,10 @@ export default async function Home() {
   const sampleVariant =
     sampleProduct?.variants.find((variant) => variant.isDefault) ??
     sampleProduct?.variants[0];
+  const sampleImage =
+    sampleProduct?.images.find((image) => image.isPrimary)?.url ??
+    sampleProduct?.images[0]?.url ??
+    "";
 
   const metrics = [
     { label: "Categories", value: categories.length },
@@ -62,20 +62,21 @@ export default async function Home() {
   ];
 
   return (
-    <main className="flex min-h-screen flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
+    <section className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-zinc-50 px-4 py-12">
       <Card className="w-full max-w-2xl bg-white shadow-sm">
         <CardHeader className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-indigo-600 uppercase">
             <Database className="size-4" />
-            <span>Step 2 · Domain &amp; Mock API Verification</span>
+            <span>Step 3 · Storefront Shell &amp; Cart Ready</span>
           </div>
           <CardTitle className="text-xl font-semibold tracking-tight text-zinc-900">
-            ShopMate Commerce — Data Layer Ready
+            ShopMate Commerce — Storefront Shell Ready
           </CardTitle>
           <CardDescription className="text-sm text-zinc-600">
-            Deterministic domain dataset, business rules, formatting helpers,
-            and async <span className="font-mono text-xs">mockApi</span>{" "}
-            service layer loaded cleanly.
+            Navbar, responsive drawer, footer, floating quick-cart trigger, and{" "}
+            <span className="font-mono text-xs">CartProvider</span> are mounted
+            over the <span className="font-mono text-xs">mockApi</span> data
+            layer.
           </CardDescription>
         </CardHeader>
 
@@ -111,9 +112,24 @@ export default async function Home() {
               <p className="mt-1.5 truncate text-sm font-medium text-zinc-900">
                 {sampleProduct?.name}
               </p>
-              <p className="mt-1 font-mono text-base font-semibold text-indigo-600">
-                {formatMoney(sampleVariant?.priceCents ?? 0)}
-              </p>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <p className="font-mono text-base font-semibold text-indigo-600">
+                  {formatMoney(sampleVariant?.priceCents ?? 0)}
+                </p>
+                {sampleProduct && sampleVariant ? (
+                  <SampleCartButton
+                    item={{
+                      productId: sampleProduct.id,
+                      variantId: sampleVariant.id,
+                      sku: sampleVariant.sku,
+                      productName: sampleProduct.name,
+                      variantTitle: sampleVariant.title,
+                      imageUrl: sampleImage,
+                      unitPriceCents: sampleVariant.priceCents,
+                    }}
+                  />
+                ) : null}
+              </div>
             </div>
 
             {sampleOrder ? (
@@ -122,10 +138,10 @@ export default async function Home() {
                   <span className="font-mono text-xs font-semibold text-zinc-900">
                     {sampleOrder.orderNumber}
                   </span>
-                  <Badge className={getStatusBadgeClass(sampleOrder.status)}>
-                    <Package className="size-3" />
-                    {formatStatusLabel(sampleOrder.status)}
-                  </Badge>
+                  <StatusBadge
+                    status={sampleOrder.status}
+                    icon={<Package className="size-3" />}
+                  />
                 </div>
                 <p className="mt-1.5 text-sm font-medium text-zinc-900">
                   {sampleOrder.customerName} ·{" "}
@@ -152,6 +168,6 @@ export default async function Home() {
           </span>
         </CardFooter>
       </Card>
-    </main>
+    </section>
   );
 }

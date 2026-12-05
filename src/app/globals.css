@@ -171,25 +171,26 @@
 }
 
 /* Semantic Status Utility Classes for Badges Across All Portals */
-@layer components {
-  .status-emerald {
-    background-color: var(--status-emerald-bg);
-    color: var(--status-emerald-fg);
-    border-color: var(--status-emerald-border);
-  }
-  .status-amber {
-    background-color: var(--status-amber-bg);
-    color: var(--status-amber-fg);
-    border-color: var(--status-amber-border);
-  }
-  .status-rose {
-    background-color: var(--status-rose-bg);
-    color: var(--status-rose-fg);
-    border-color: var(--status-rose-border);
-  }
-  .status-sky {
-    background-color: var(--status-sky-bg);
-    color: var(--status-sky-fg);
-    border-color: var(--status-sky-border);
-  }
+@utility status-emerald {
+  background-color: var(--status-emerald-bg);
+  color: var(--status-emerald-fg);
+  border-color: var(--status-emerald-border);
+}
+
+@utility status-amber {
+  background-color: var(--status-amber-bg);
+  color: var(--status-amber-fg);
+  border-color: var(--status-amber-border);
+}
+
+@utility status-rose {
+  background-color: var(--status-rose-bg);
+  color: var(--status-rose-fg);
+  border-color: var(--status-rose-border);
+}
+
+@utility status-sky {
+  background-color: var(--status-sky-bg);
+  color: var(--status-sky-fg);
+  border-color: var(--status-sky-border);
 }
