@@ -151,8 +151,9 @@ export function ProductDetailClient({
     const primaryImage =
       product.images.find((img) => img.isPrimary) ?? product.images[0];
 
-    addItem({
+    const result = addItem({
       productId: product.id,
+      productSlug: product.slug,
       variantId: selectedVariant.id,
       sku: selectedVariant.sku,
       productName: product.name,
@@ -162,9 +163,11 @@ export function ProductDetailClient({
       quantity: effectiveQuantity,
     });
 
-    toast.success(`Added ${product.name} to cart`, {
-      description: `${effectiveQuantity} × ${selectedVariant.title} · ${formatMoney(selectedVariant.priceCents * effectiveQuantity)}`,
-    });
+    if (result.added && !result.clamped) {
+      toast.success(`Added ${product.name} to cart`, {
+        description: `${effectiveQuantity} × ${selectedVariant.title} · ${formatMoney(selectedVariant.priceCents * effectiveQuantity)}`,
+      });
+    }
   };
 
   const handleToggleWishlist = () => {

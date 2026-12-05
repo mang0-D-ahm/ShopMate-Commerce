@@ -6,6 +6,7 @@ import {
   CatalogExplorer,
   CatalogExplorerSkeleton,
 } from "@/components/storefront/catalog-explorer";
+import { Skeleton } from "@/components/ui/skeleton";
 import { mockApi } from "@/lib/api-mock";
 
 interface CategoryPageProps {
@@ -17,7 +18,39 @@ export async function generateStaticParams() {
   return categories.map((category) => ({ slug: category.slug }));
 }
 
-export default async function CategoryPage({ params }: CategoryPageProps) {
+function CategorySkeleton() {
+  return (
+    <div className="bg-zinc-50 pb-16">
+      <section className="border-b border-zinc-200 bg-white py-8 sm:py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-3.5 w-10" />
+            <Skeleton className="h-3.5 w-24" />
+          </div>
+          <div className="mt-4 max-w-2xl space-y-2.5">
+            <Skeleton className="h-9 w-56" />
+            <Skeleton className="h-4 w-full max-w-lg" />
+          </div>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Skeleton className="h-7 w-28 rounded-full" />
+            <Skeleton className="h-7 w-32 rounded-full" />
+            <Skeleton className="h-7 w-24 rounded-full" />
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+        <CatalogExplorerSkeleton />
+      </section>
+    </div>
+  );
+}
+
+async function CategoryContent({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
 
   const [categoryData, allCategories, brands, baseProducts] = await Promise.all([
@@ -93,18 +126,24 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
       {/* Catalog Explorer */}
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-        <React.Suspense fallback={<CatalogExplorerSkeleton />}>
-          <CatalogExplorer
-            mode="category"
-            lockedCategorySlug={category.slug}
-            categories={allCategories}
-            subcategories={subcategories}
-            brands={brands}
-            brandProductCounts={brandProductCounts}
-            initialProducts={baseProducts}
-          />
-        </React.Suspense>
+        <CatalogExplorer
+          mode="category"
+          lockedCategorySlug={category.slug}
+          categories={allCategories}
+          subcategories={subcategories}
+          brands={brands}
+          brandProductCounts={brandProductCounts}
+          initialProducts={baseProducts}
+        />
       </section>
     </div>
+  );
+}
+
+export default function CategoryPage({ params }: CategoryPageProps) {
+  return (
+    <React.Suspense fallback={<CategorySkeleton />}>
+      <CategoryContent params={params} />
+    </React.Suspense>
   );
 }

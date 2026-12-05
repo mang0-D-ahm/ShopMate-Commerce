@@ -51,8 +51,9 @@ export function ProductCard({
 
   const handleAddToCart = () => {
     if (!defaultVariant) return;
-    addItem({
+    const result = addItem({
       productId: product.id,
+      productSlug: product.slug,
       variantId: defaultVariant.id,
       sku: defaultVariant.sku,
       productName: product.name,
@@ -60,9 +61,11 @@ export function ProductCard({
       imageUrl: primaryImage?.url ?? "",
       unitPriceCents: defaultVariant.priceCents,
     });
-    toast.success(`Added ${product.name} to cart`, {
-      description: `${defaultVariant.title} · ${formatMoney(defaultVariant.priceCents)}`,
-    });
+    if (result.added && !result.clamped) {
+      toast.success(`Added ${product.name} to cart`, {
+        description: `${defaultVariant.title} · ${formatMoney(defaultVariant.priceCents)}`,
+      });
+    }
   };
 
   return (

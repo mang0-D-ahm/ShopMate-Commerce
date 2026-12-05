@@ -242,6 +242,7 @@ export type ShippingAddressSnapshot = Omit<Address, "id" | "userId" | "isDefault
 export interface CartItem {
   id: string;
   productId: string;
+  productSlug?: string;
   variantId: string;
   sku: string;
   productName: string;

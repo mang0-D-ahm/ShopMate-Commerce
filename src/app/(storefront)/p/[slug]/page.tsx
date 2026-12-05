@@ -2,8 +2,10 @@ import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import * as React from "react";
 import { ProductCard } from "@/components/storefront/product-card";
 import { ProductDetailClient } from "@/components/storefront/product-detail-client";
+import { Skeleton } from "@/components/ui/skeleton";
 import { mockApi } from "@/lib/api-mock";
 
 interface ProductPageProps {
@@ -29,7 +31,67 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProductPage({ params }: ProductPageProps) {
+function ProductDetailSkeleton() {
+  return (
+    <div className="bg-zinc-50 pb-20">
+      <div className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-3.5 w-10" />
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-3.5 w-40" />
+          </div>
+        </div>
+      </div>
+
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-12">
+        <div className="space-y-14">
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="space-y-4 lg:col-span-7">
+              <Skeleton className="aspect-[4/3] w-full rounded-xl" />
+              <div className="flex gap-3">
+                <Skeleton className="size-20 rounded-lg" />
+                <Skeleton className="size-20 rounded-lg" />
+              </div>
+            </div>
+
+            <div className="space-y-5 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-7 lg:col-span-5">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-7 w-28" />
+              <div className="flex gap-2">
+                <Skeleton className="h-9 w-28 rounded-lg" />
+                <Skeleton className="h-9 w-28 rounded-lg" />
+              </div>
+              <Skeleton className="h-12 w-full rounded-lg" />
+              <div className="flex gap-3">
+                <Skeleton className="h-11 w-28 rounded-lg" />
+                <Skeleton className="h-11 flex-1 rounded-lg" />
+              </div>
+              <Skeleton className="h-10 w-full rounded-lg" />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+            <Skeleton className="h-10 w-72 rounded-lg" />
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <Skeleton className="h-36 rounded-lg lg:col-span-5" />
+              <Skeleton className="h-44 rounded-lg lg:col-span-7" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+async function ProductContent({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const [detail, allCategories, allBrands] = await Promise.all([
     mockApi.store.getProductBySlug(slug),
@@ -150,5 +212,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </section>
       ) : null}
     </div>
+  );
+}
+
+export default function ProductPage({ params }: ProductPageProps) {
+  return (
+    <React.Suspense fallback={<ProductDetailSkeleton />}>
+      <ProductContent params={params} />
+    </React.Suspense>
   );
 }
