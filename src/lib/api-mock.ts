@@ -39,6 +39,18 @@ export interface ProductDetailPayload {
   availableStockByVariant: Record<string, number>;
 }
 
+export interface SearchTypeaheadResult {
+  products: Product[];
+  categories: Category[];
+  totalProducts: number;
+}
+
+export interface CategoryDetailPayload {
+  category: Category;
+  parentCategory: Category | null;
+  subcategories: Category[];
+}
+
 export interface OrderTrackingPayload {
   order: Order;
   shipments: Shipment[];
@@ -114,15 +126,32 @@ export const mockApi = {
         brandId = brand.id;
       }
 
-      const q = filters.query?.trim().toLowerCase() ?? "";
+      const brandIdSet =
+        filters.brandIds && filters.brandIds.length > 0
+          ? new Set(filters.brandIds)
+          : null;
+
+      const q = (filters.q ?? filters.query)?.trim().toLowerCase() ?? "";
+
+      const brandNameById = new Map(
+        mockDb.brands.map((b) => [b.id, b.name.toLowerCase()])
+      );
+      const categoryById = new Map(mockDb.categories.map((c) => [c.id, c]));
 
       const filtered = mockDb.products.filter((product) => {
         if (product.status !== targetStatus) return false;
         if (categoryIds && !categoryIds.has(product.categoryId)) return false;
         if (brandId && product.brandId !== brandId) return false;
+        if (brandIdSet && !brandIdSet.has(product.brandId)) return false;
         if (filters.featuredOnly && !product.isFeatured) return false;
         if (filters.bestSellerOnly && !product.isBestSeller) return false;
         if (filters.newArrivalOnly && !product.isNewArrival) return false;
+        if (
+          typeof filters.minRating === "number" &&
+          product.ratingAvg < filters.minRating
+        ) {
+          return false;
+        }
 
         const basePrice = getDefaultVariantPrice(product);
         if (
@@ -147,14 +176,18 @@ export const mockApi = {
         }
 
         if (q) {
-          const brandName =
-            mockDb.brands.find((b) => b.id === product.brandId)?.name.toLowerCase() ??
-            "";
+          const brandName = brandNameById.get(product.brandId) ?? "";
+          const cat = categoryById.get(product.categoryId);
+          const parentCat = cat?.parentId
+            ? categoryById.get(cat.parentId)
+            : undefined;
           const haystack = [
             product.name,
             product.shortDesc,
             product.description,
             brandName,
+            cat?.name.toLowerCase() ?? "",
+            parentCat?.name.toLowerCase() ?? "",
             ...product.tags,
             ...product.variants.map((v) => v.sku),
           ]
@@ -168,6 +201,13 @@ export const mockApi = {
 
       const sorted = [...filtered];
       switch (filters.sort) {
+        case "best_selling":
+          sorted.sort((a, b) => {
+            const bestA = a.isBestSeller ? 1 : 0;
+            const bestB = b.isBestSeller ? 1 : 0;
+            return bestB - bestA || b.ratingCount - a.ratingCount;
+          });
+          break;
         case "price_asc":
           sorted.sort((a, b) => getDefaultVariantPrice(a) - getDefaultVariantPrice(b));
           break;
@@ -239,12 +279,48 @@ export const mockApi = {
       return rows.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
     },
 
+    async getCategoryBySlug(slug: string): Promise<CategoryDetailPayload | null> {
+      const category = mockDb.categories.find(
+        (c) => c.slug.toLowerCase() === slug.toLowerCase()
+      );
+      if (!category) return null;
+
+      const parentCategory = category.parentId
+        ? mockDb.categories.find((c) => c.id === category.parentId) ?? null
+        : null;
+      const subcategories = mockDb.categories
+        .filter((c) => c.parentId === category.id)
+        .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+
+      return { category, parentCategory, subcategories };
+    },
+
     async getBrands(): Promise<Brand[]> {
       return [...mockDb.brands];
     },
 
-    async searchProducts(query: string): Promise<Product[]> {
-      return mockApi.store.getProducts({ query });
+    async searchProducts(q: string, limit = 5): Promise<SearchTypeaheadResult> {
+      const trimmed = q.trim();
+      if (!trimmed) {
+        return { products: [], categories: [], totalProducts: 0 };
+      }
+
+      const lower = trimmed.toLowerCase();
+      const matchingCategories = mockDb.categories
+        .filter(
+          (c) =>
+            c.name.toLowerCase().includes(lower) ||
+            c.description.toLowerCase().includes(lower)
+        )
+        .slice(0, 6);
+
+      const matchingProducts = await mockApi.store.getProducts({ q: trimmed });
+
+      return {
+        products: matchingProducts.slice(0, limit),
+        categories: matchingCategories,
+        totalProducts: matchingProducts.length,
+      };
     },
 
     async getShippingMethods(): Promise<ShippingMethod[]> {

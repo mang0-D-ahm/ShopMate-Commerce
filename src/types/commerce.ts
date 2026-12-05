@@ -499,16 +499,25 @@ export interface ProductQueryFilters {
   categorySlug?: string;
   categoryId?: string;
   brandId?: string;
+  brandIds?: string[];
   brandSlug?: string;
+  q?: string;
   query?: string;
   minPriceCents?: number;
   maxPriceCents?: number;
+  minRating?: number;
   inStockOnly?: boolean;
   featuredOnly?: boolean;
   bestSellerOnly?: boolean;
   newArrivalOnly?: boolean;
   status?: ProductStatus;
-  sort?: "featured" | "price_asc" | "price_desc" | "rating" | "newest";
+  sort?:
+    | "featured"
+    | "best_selling"
+    | "newest"
+    | "price_asc"
+    | "price_desc"
+    | "rating";
 }
 
 export interface AdminDashboardKpis {

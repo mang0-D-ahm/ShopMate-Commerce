@@ -14,6 +14,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -32,6 +39,7 @@ import { useCart } from "@/context/cart-context";
 import { formatMoney } from "@/lib/format";
 import type { Category } from "@/types/commerce";
 import { BrandLogo } from "./brand-logo";
+import { SearchTypeahead } from "./search-typeahead";
 
 const PRIMARY_NAV_LINKS = [
   { label: "Shop All", href: "/search" },
@@ -51,6 +59,7 @@ export function StorefrontNavbar({ categories }: StorefrontNavbarProps) {
   const { itemCount, subtotalCents, setIsDrawerOpen } = useCart();
   const [categoriesOpen, setCategoriesOpen] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -267,14 +276,14 @@ export function StorefrontNavbar({ categories }: StorefrontNavbarProps) {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
-                asChild
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search catalog"
                 className="text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
               >
-                <Link href="/search" aria-label="Search catalog">
-                  <Search className="size-4.5" />
-                </Link>
+                <Search className="size-4.5" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">Search catalog</TooltipContent>
@@ -315,6 +324,24 @@ export function StorefrontNavbar({ categories }: StorefrontNavbarProps) {
           </Tooltip>
         </div>
       </div>
+      {/* Quick Search Dialog */}
+      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+        <DialogContent className="top-[22%] translate-y-0 overflow-visible bg-white p-5 sm:max-w-xl">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-base font-semibold text-zinc-900">
+              Search ShopMate Catalog
+            </DialogTitle>
+            <DialogDescription className="text-xs text-zinc-500">
+              Find electronics, home goods, apparel, SKUs, or jump directly to a
+              department.
+            </DialogDescription>
+          </DialogHeader>
+          <SearchTypeahead
+            autoFocus
+            onNavigate={() => setSearchOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }
