@@ -3,6 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { INVENTORY_LEVELS, SHIPPING_METHODS } from "@/data/mock-db";
+import { useIsHydrated } from "@/hooks/use-hydrated";
 import type { CartItem } from "@/types/commerce";
 
 const CART_STORAGE_KEY = "shopmate_cart_v1";
@@ -452,5 +453,18 @@ export function useCart(): CartContextValue {
   if (!ctx) {
     throw new Error("useCart must be used within a CartProvider");
   }
-  return ctx;
+  const isHydrated = useIsHydrated();
+
+  return React.useMemo<CartContextValue>(() => {
+    if (isHydrated) {
+      return ctx;
+    }
+    return {
+      ...ctx,
+      items: EMPTY_CART,
+      itemCount: 0,
+      subtotalCents: 0,
+      selectedShippingMethodId: DEFAULT_SHIPPING_METHOD_ID,
+    };
+  }, [ctx, isHydrated]);
 }
