@@ -30,13 +30,27 @@ import type {
   Warehouse,
 } from "@/types/commerce";
 
+export interface VariantWarehouseStock {
+  warehouseId: string;
+  code: string;
+  name: string;
+  city: string;
+  state: string;
+  available: number;
+  reorderPoint: number;
+}
+
 export interface ProductDetailPayload {
   product: Product;
   category: Category | null;
+  parentCategory: Category | null;
   brand: Brand | null;
   reviews: Review[];
   questions: ProductQuestion[];
   availableStockByVariant: Record<string, number>;
+  reorderPointByVariant: Record<string, number>;
+  warehouseStockByVariant: Record<string, VariantWarehouseStock[]>;
+  relatedProducts: Product[];
 }
 
 export interface SearchTypeaheadResult {
@@ -243,6 +257,9 @@ export const mockApi = {
 
       const category =
         mockDb.categories.find((c) => c.id === product.categoryId) ?? null;
+      const parentCategory = category?.parentId
+        ? mockDb.categories.find((c) => c.id === category.parentId) ?? null
+        : null;
       const brand = mockDb.brands.find((b) => b.id === product.brandId) ?? null;
       const reviews = mockDb.reviews.filter(
         (r) => r.productId === product.id && r.status === "approved"
@@ -251,18 +268,82 @@ export const mockApi = {
         (q) => q.productId === product.id
       );
 
+      const warehouseById = new Map(mockDb.warehouses.map((w) => [w.id, w]));
       const availableStockByVariant: Record<string, number> = {};
+      const reorderPointByVariant: Record<string, number> = {};
+      const warehouseStockByVariant: Record<string, VariantWarehouseStock[]> = {};
+
       for (const variant of product.variants) {
-        availableStockByVariant[variant.id] = getAvailableStockForVariant(variant.id);
+        const levels = mockDb.inventoryLevels.filter(
+          (lvl) => lvl.variantId === variant.id
+        );
+        const breakdown: VariantWarehouseStock[] = levels.map((lvl) => {
+          const wh = warehouseById.get(lvl.warehouseId);
+          return {
+            warehouseId: lvl.warehouseId,
+            code: wh?.code ?? lvl.warehouseId,
+            name: wh?.name ?? "US Warehouse",
+            city: wh?.city ?? "Newark",
+            state: wh?.state ?? "NJ",
+            available: Math.max(0, lvl.onHand - lvl.reserved),
+            reorderPoint: lvl.reorderPoint,
+          };
+        });
+
+        warehouseStockByVariant[variant.id] = breakdown;
+        availableStockByVariant[variant.id] = breakdown.reduce(
+          (sum, row) => sum + row.available,
+          0
+        );
+        reorderPointByVariant[variant.id] = breakdown.reduce(
+          (max, row) => Math.max(max, row.reorderPoint),
+          0
+        );
       }
+
+      // Related products: same subcategory -> same root parent -> active backfill (up to 4)
+      const siblingCategoryIds = parentCategory
+        ? new Set(
+            mockDb.categories
+              .filter((c) => c.parentId === parentCategory.id)
+              .map((c) => c.id)
+          )
+        : new Set<string>([product.categoryId]);
+
+      const activeOthers = mockDb.products.filter(
+        (p) => p.id !== product.id && p.status === "active"
+      );
+      const sameCategory = activeOthers.filter(
+        (p) => p.categoryId === product.categoryId
+      );
+      const sameParent = activeOthers.filter(
+        (p) =>
+          p.categoryId !== product.categoryId &&
+          siblingCategoryIds.has(p.categoryId)
+      );
+      const fallbackOthers = activeOthers.filter(
+        (p) =>
+          p.categoryId !== product.categoryId &&
+          !siblingCategoryIds.has(p.categoryId)
+      );
+
+      const relatedProducts = [
+        ...sameCategory,
+        ...sameParent,
+        ...fallbackOthers,
+      ].slice(0, 4);
 
       return {
         product,
         category,
+        parentCategory,
         brand,
         reviews,
         questions,
         availableStockByVariant,
+        reorderPointByVariant,
+        warehouseStockByVariant,
+        relatedProducts,
       };
     },
 
