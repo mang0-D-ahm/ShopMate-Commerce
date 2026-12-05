@@ -1,173 +1,110 @@
-import { Database, Package } from "lucide-react";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { SampleCartButton } from "@/components/storefront/sample-cart-button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { FeaturedCategories } from "@/components/storefront/featured-categories";
+import { HeroSection } from "@/components/storefront/hero-section";
+import { ProductGridSection } from "@/components/storefront/product-grid-section";
+import { TrustStrip } from "@/components/storefront/trust-strip";
 import { mockApi } from "@/lib/api-mock";
-import { formatDate, formatMoney } from "@/lib/format";
+import type { Product } from "@/types/commerce";
 
-export default async function Home() {
-  const [
-    categories,
-    brands,
-    products,
-    warehouses,
-    orders,
-    returns,
-    tickets,
-    kpis,
-  ] = await Promise.all([
-    mockApi.store.getCategories(),
-    mockApi.store.getBrands(),
-    mockApi.store.getProducts(),
-    mockApi.admin.getWarehouses(),
-    mockApi.admin.getOrders(),
-    mockApi.admin.getReturns(),
-    mockApi.admin.getTickets(),
-    mockApi.admin.getDashboardKpis(),
-  ]);
+function buildBalancedRow(
+  primary: Product[],
+  fallbackPool: Product[],
+  targetCount = 4
+): Product[] {
+  const seen = new Set(primary.map((item) => item.id));
+  const result = [...primary];
 
-  const variantCount = products.reduce(
-    (sum, product) => sum + product.variants.length,
-    0
+  for (const candidate of fallbackPool) {
+    if (result.length >= targetCount) break;
+    if (!seen.has(candidate.id)) {
+      seen.add(candidate.id);
+      result.push(candidate);
+    }
+  }
+
+  return result.slice(0, targetCount);
+}
+
+export default async function HomePage() {
+  const [categories, brands, allProducts, bestSellerPool, newArrivalPool] =
+    await Promise.all([
+      mockApi.store.getCategories(),
+      mockApi.store.getBrands(),
+      mockApi.store.getProducts({ sort: "featured" }),
+      mockApi.store.getProducts({ bestSellerOnly: true, sort: "rating" }),
+      mockApi.store.getProducts({ newArrivalOnly: true, sort: "newest" }),
+    ]);
+
+  const brandNamesById = Object.fromEntries(
+    brands.map((brand) => [brand.id, brand.name])
+  );
+  const categoryNamesById = Object.fromEntries(
+    categories.map((category) => [category.id, category.name])
   );
 
-  const sampleOrder =
-    orders.find((order) => order.orderNumber === "SM-100245") ?? orders[0];
-  const sampleProduct = products[0];
-  const sampleVariant =
-    sampleProduct?.variants.find((variant) => variant.isDefault) ??
-    sampleProduct?.variants[0];
-  const sampleImage =
-    sampleProduct?.images.find((image) => image.isPrimary)?.url ??
-    sampleProduct?.images[0]?.url ??
-    "";
+  const rootCategories = categories
+    .filter((category) => category.parentId === null)
+    .slice(0, 8)
+    .map((root) => ({
+      ...root,
+      subcategoryCount: categories.filter((c) => c.parentId === root.id).length,
+    }));
 
-  const metrics = [
-    { label: "Categories", value: categories.length },
-    { label: "Brands", value: brands.length },
-    { label: "Products", value: products.length },
-    { label: "Variants", value: variantCount },
-    { label: "Warehouses", value: warehouses.length },
-    { label: "Orders", value: orders.length },
-    { label: "Returns", value: returns.length },
-    { label: "Tickets", value: tickets.length },
-  ];
+  const featuredProduct =
+    allProducts.find((product) => product.slug === "kova-studio-anc-headphones") ??
+    allProducts.find((product) => product.isFeatured) ??
+    allProducts[0];
+
+  const secondaryProducts = allProducts
+    .filter(
+      (product) =>
+        product.id !== featuredProduct.id &&
+        (product.slug === "hearthstone-stagg-pour-over-kettle" ||
+          product.slug === "northline-transit-22l-backpack")
+    )
+    .slice(0, 2);
+
+  const resolvedSecondary =
+    secondaryProducts.length >= 2
+      ? secondaryProducts
+      : allProducts
+          .filter((product) => product.id !== featuredProduct.id)
+          .slice(0, 2);
+
+  const bestSellers = buildBalancedRow(bestSellerPool, allProducts, 4);
+  const newArrivals = buildBalancedRow(newArrivalPool, allProducts, 4);
 
   return (
-    <section className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-zinc-50 px-4 py-12">
-      <Card className="w-full max-w-2xl bg-white shadow-sm">
-        <CardHeader className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-indigo-600 uppercase">
-            <Database className="size-4" />
-            <span>Step 3 · Storefront Shell &amp; Cart Ready</span>
-          </div>
-          <CardTitle className="text-xl font-semibold tracking-tight text-zinc-900">
-            ShopMate Commerce — Storefront Shell Ready
-          </CardTitle>
-          <CardDescription className="text-sm text-zinc-600">
-            Navbar, responsive drawer, footer, floating quick-cart trigger, and{" "}
-            <span className="font-mono text-xs">CartProvider</span> are mounted
-            over the <span className="font-mono text-xs">mockApi</span> data
-            layer.
-          </CardDescription>
-        </CardHeader>
+    <>
+      <HeroSection
+        featuredProduct={featuredProduct}
+        secondaryProducts={resolvedSecondary}
+      />
 
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {metrics.map((metric) => (
-              <div
-                key={metric.label}
-                className="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3.5 py-3"
-              >
-                <p className="text-xs font-medium text-zinc-600">
-                  {metric.label}
-                </p>
-                <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-zinc-900">
-                  {metric.value}
-                </p>
-              </div>
-            ))}
-          </div>
+      <TrustStrip />
 
-          <Separator />
+      <FeaturedCategories categories={rootCategories} />
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-zinc-600">
-                  Sample Catalog Price
-                </span>
-                <span className="font-mono text-xs text-zinc-600">
-                  {sampleVariant?.sku}
-                </span>
-              </div>
-              <p className="mt-1.5 truncate text-sm font-medium text-zinc-900">
-                {sampleProduct?.name}
-              </p>
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <p className="font-mono text-base font-semibold text-indigo-600">
-                  {formatMoney(sampleVariant?.priceCents ?? 0)}
-                </p>
-                {sampleProduct && sampleVariant ? (
-                  <SampleCartButton
-                    item={{
-                      productId: sampleProduct.id,
-                      variantId: sampleVariant.id,
-                      sku: sampleVariant.sku,
-                      productName: sampleProduct.name,
-                      variantTitle: sampleVariant.title,
-                      imageUrl: sampleImage,
-                      unitPriceCents: sampleVariant.priceCents,
-                    }}
-                  />
-                ) : null}
-              </div>
-            </div>
+      <ProductGridSection
+        eyebrow="Customer Favorites"
+        title="Best Sellers"
+        subtitle="Top-rated everyday essentials with verified stock across our US hubs."
+        viewAllHref="/search?sort=best_selling"
+        products={bestSellers}
+        brandNamesById={brandNamesById}
+        categoryNamesById={categoryNamesById}
+        surface="white"
+      />
 
-            {sampleOrder ? (
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold text-zinc-900">
-                    {sampleOrder.orderNumber}
-                  </span>
-                  <StatusBadge
-                    status={sampleOrder.status}
-                    icon={<Package className="size-3" />}
-                  />
-                </div>
-                <p className="mt-1.5 text-sm font-medium text-zinc-900">
-                  {sampleOrder.customerName} ·{" "}
-                  <span className="font-mono">
-                    {formatMoney(sampleOrder.totalCents)}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs text-zinc-600">
-                  Placed {formatDate(sampleOrder.createdAt)} ·{" "}
-                  {sampleOrder.items.length} items
-                </p>
-              </div>
-            ) : null}
-          </div>
-        </CardContent>
-
-        <CardFooter className="flex-wrap justify-between gap-2 bg-zinc-50/60">
-          <span className="font-mono text-xs text-zinc-600">
-            Low-stock SKUs: {kpis.lowStockSkuCount} · Open tickets:{" "}
-            {kpis.openTicketsCount}
-          </span>
-          <span className="font-mono text-xs font-medium text-zinc-900">
-            Gross revenue: {formatMoney(kpis.grossRevenueCents)}
-          </span>
-        </CardFooter>
-      </Card>
-    </section>
+      <ProductGridSection
+        eyebrow="Just Landed"
+        title="New Arrivals"
+        subtitle="Fresh releases in studio audio, kitchen gear, merino knitwear, and workspace tools."
+        viewAllHref="/search?sort=newest"
+        products={newArrivals}
+        brandNamesById={brandNamesById}
+        categoryNamesById={categoryNamesById}
+        surface="zinc"
+      />
+    </>
   );
 }
