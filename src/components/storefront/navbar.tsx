@@ -4,6 +4,7 @@ import { cn } from "cn";
 import {
   ChevronDown,
   LayoutGrid,
+  LogOut,
   Menu,
   Search,
   ShieldCheck,
@@ -35,6 +36,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useAuth } from "@/context/auth-context";
 import { useCart } from "@/context/cart-context";
 import { formatMoney } from "@/lib/format";
 import type { Category } from "@/types/commerce";
@@ -54,8 +56,16 @@ interface StorefrontNavbarProps {
   categories: Category[];
 }
 
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "SM";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function StorefrontNavbar({ categories }: StorefrontNavbarProps) {
   const pathname = usePathname();
+  const { currentUser, logout } = useAuth();
   const { itemCount, subtotalCents, setIsDrawerOpen } = useCart();
   const [categoriesOpen, setCategoriesOpen] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -177,22 +187,60 @@ export function StorefrontNavbar({ categories }: StorefrontNavbarProps) {
                   <p className="px-2 pb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">
                     Portals
                   </p>
-                  <Link
-                    href="/account"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-                  >
-                    <User className="size-4 text-zinc-500" />
-                    <span>Customer Account</span>
-                  </Link>
-                  <Link
-                    href="/admin"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-                  >
-                    <ShieldCheck className="size-4 text-zinc-500" />
-                    <span>Staff Portal</span>
-                  </Link>
+                  {currentUser ? (
+                    <>
+                      <Link
+                        href={
+                          currentUser.userType === "staff"
+                            ? "/admin"
+                            : "/account"
+                        }
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-indigo-600 transition-colors hover:bg-indigo-50"
+                      >
+                        <span className="flex size-6 items-center justify-center rounded-full bg-indigo-100 font-mono text-[11px] font-semibold text-indigo-700">
+                          {getInitials(currentUser.fullName)}
+                        </span>
+                        <span className="truncate">
+                          {currentUser.fullName} (
+                          {currentUser.userType === "staff"
+                            ? "Admin"
+                            : "Account"}
+                          )
+                        </span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          logout();
+                          setMobileMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                      >
+                        <LogOut className="size-4 text-zinc-500" />
+                        <span>Sign Out</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                      >
+                        <User className="size-4 text-zinc-500" />
+                        <span>Sign In / Account</span>
+                      </Link>
+                      <Link
+                        href="/admin/login"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                      >
+                        <ShieldCheck className="size-4 text-zinc-500" />
+                        <span>Staff Portal</span>
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             </SheetContent>
@@ -309,18 +357,45 @@ export function StorefrontNavbar({ categories }: StorefrontNavbarProps) {
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                asChild
-                className="text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-              >
-                <Link href="/account" aria-label="Customer account">
-                  <User className="size-4.5" />
+              {currentUser ? (
+                <Link
+                  href={currentUser.userType === "staff" ? "/admin" : "/account"}
+                  aria-label={
+                    currentUser.userType === "staff"
+                      ? `${currentUser.fullName} — Admin Portal`
+                      : `${currentUser.fullName} — Customer Account`
+                  }
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                    currentUser.userType === "staff"
+                      ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                  )}
+                >
+                  <span className="font-mono">
+                    {getInitials(currentUser.fullName)}
+                  </span>
                 </Link>
-              </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  asChild
+                  className="text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                >
+                  <Link href="/login" aria-label="Sign in or create account">
+                    <User className="size-4.5" />
+                  </Link>
+                </Button>
+              )}
             </TooltipTrigger>
-            <TooltipContent side="bottom">Customer Account</TooltipContent>
+            <TooltipContent side="bottom">
+              {currentUser
+                ? currentUser.userType === "staff"
+                  ? `${currentUser.fullName} · Admin Portal`
+                  : `${currentUser.fullName} · Account`
+                : "Sign in / Account"}
+            </TooltipContent>
           </Tooltip>
         </div>
       </div>

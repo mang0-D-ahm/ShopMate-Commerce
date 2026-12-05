@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/context/auth-context";
 import { CartProvider } from "@/context/cart-context";
 import { OrdersProvider } from "@/context/orders-context";
 import "./globals.css";
@@ -33,14 +34,16 @@ export default function RootLayout({
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background font-sans text-foreground">
-        <OrdersProvider>
-          <CartProvider>
-            <TooltipProvider>
-              {children}
-              <Toaster theme="light" position="bottom-right" />
-            </TooltipProvider>
-          </CartProvider>
-        </OrdersProvider>
+        <AuthProvider>
+          <OrdersProvider>
+            <CartProvider>
+              <TooltipProvider>
+                {children}
+                <Toaster theme="light" position="bottom-right" />
+              </TooltipProvider>
+            </CartProvider>
+          </OrdersProvider>
+        </AuthProvider>
       </body>
     </html>
   );
