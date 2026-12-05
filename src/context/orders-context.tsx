@@ -4,11 +4,13 @@ import * as React from "react";
 import { getVariantAvailableStock } from "@/context/cart-context";
 import { ORDERS, SHIPMENTS, SHIPPING_METHODS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import { canCustomerCancelOrder } from "@/lib/commerce-rules";
 import type {
   CartItem,
   Order,
   OrderItem,
   OrderStatus,
+  OrderStatusHistoryEntry,
   PaymentStatus,
   Shipment,
   ShippingAddressSnapshot,
@@ -134,10 +136,20 @@ export interface TrackedOrderResult {
   shipments: Shipment[];
 }
 
+export type CancelOrderResult =
+  | { ok: true; order: Order }
+  | { ok: false; error: string };
+
 export interface OrdersContextValue {
   orders: Order[];
   placeOrder: (input: PlaceOrderInput) => PlaceOrderResult;
+  cancelOrder: (
+    orderNumber: string,
+    reason: string,
+    actorName?: string
+  ) => CancelOrderResult;
   getOrderByNumber: (orderNumber: string) => Order | null;
+  getCustomerOrders: (customerEmail: string) => Order[];
   trackOrder: (orderNumber: string, email: string) => TrackedOrderResult | null;
   getShipmentsForOrder: (orderId: string) => Shipment[];
 }
@@ -211,8 +223,17 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
   );
 
   const orders = React.useMemo<Order[]>(() => {
-    const combined: Order[] = [...localOrders, ...ORDERS];
-    return combined.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const byNumber = new Map<string, Order>();
+    for (const seeded of ORDERS) {
+      byNumber.set(seeded.orderNumber.toUpperCase(), seeded);
+    }
+    // Local orders and local overrides take precedence over seeded rows
+    for (const local of localOrders) {
+      byNumber.set(local.orderNumber.toUpperCase(), local);
+    }
+    return Array.from(byNumber.values()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
   }, [localOrders]);
 
   const placeOrder = React.useCallback(
@@ -340,6 +361,84 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const cancelOrder = React.useCallback(
+    (
+      orderNumber: string,
+      reason: string,
+      actorName?: string
+    ): CancelOrderResult => {
+      const normalized = orderNumber.trim().toUpperCase();
+      if (!normalized) {
+        return { ok: false, error: "Order number is required." };
+      }
+
+      const currentLocal = readLocalOrdersSnapshot();
+      const target =
+        currentLocal.find(
+          (o) => o.orderNumber.toUpperCase() === normalized
+        ) ??
+        ORDERS.find((o) => o.orderNumber.toUpperCase() === normalized) ??
+        null;
+
+      if (!target) {
+        return { ok: false, error: `Order ${orderNumber} was not found.` };
+      }
+
+      if (!canCustomerCancelOrder(target.status)) {
+        return {
+          ok: false,
+          error: `Orders in "${target.status}" status can no longer be self-cancelled. Please contact support.`,
+        };
+      }
+
+      const cleanReason = reason.trim() || "Cancelled by customer";
+      const nowIso = new Date().toISOString();
+      const fromStatus = target.status;
+      const nextPaymentStatus: PaymentStatus =
+        target.paymentStatus === "unpaid" ||
+        target.paymentStatus === "authorized" ||
+        target.paymentStatus === "pending"
+          ? "voided"
+          : target.paymentStatus;
+
+      const historyEntry: OrderStatusHistoryEntry = {
+        id: `sh-${target.orderNumber}-${target.statusHistory.length + 1}`,
+        status: "cancelled",
+        fromStatus,
+        toStatus: "cancelled",
+        reason: cleanReason,
+        note: `Order cancelled (${cleanReason})${
+          nextPaymentStatus === "voided" ? " · Authorization voided" : ""
+        }`,
+        actorName: actorName?.trim() || target.customerName,
+        createdAt: nowIso,
+      };
+
+      const updatedOrder: StoredLocalOrder = {
+        ...target,
+        status: "cancelled",
+        paymentStatus: nextPaymentStatus,
+        cancelledAt: nowIso,
+        cancellationReason: cleanReason,
+        updatedAt: nowIso,
+        statusHistory: [...target.statusHistory, historyEntry],
+      };
+
+      const existsInLocal = currentLocal.some(
+        (o) => o.orderNumber.toUpperCase() === normalized
+      );
+      const nextLocal = existsInLocal
+        ? currentLocal.map((o) =>
+            o.orderNumber.toUpperCase() === normalized ? updatedOrder : o
+          )
+        : [updatedOrder, ...currentLocal];
+
+      writeLocalOrdersSnapshot(nextLocal);
+      return { ok: true, order: updatedOrder };
+    },
+    []
+  );
+
   const getOrderByNumber = React.useCallback(
     (orderNumber: string): Order | null => {
       const normalized = orderNumber.trim().toUpperCase();
@@ -348,6 +447,17 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
         orders.find(
           (order) => order.orderNumber.toUpperCase() === normalized
         ) ?? null
+      );
+    },
+    [orders]
+  );
+
+  const getCustomerOrders = React.useCallback(
+    (customerEmail: string): Order[] => {
+      const normalized = customerEmail.trim().toLowerCase();
+      if (!normalized) return [];
+      return orders.filter(
+        (order) => order.customerEmail.toLowerCase() === normalized
       );
     },
     [orders]
@@ -382,11 +492,21 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
     () => ({
       orders,
       placeOrder,
+      cancelOrder,
       getOrderByNumber,
+      getCustomerOrders,
       trackOrder,
       getShipmentsForOrder,
     }),
-    [orders, placeOrder, getOrderByNumber, trackOrder, getShipmentsForOrder]
+    [
+      orders,
+      placeOrder,
+      cancelOrder,
+      getOrderByNumber,
+      getCustomerOrders,
+      trackOrder,
+      getShipmentsForOrder,
+    ]
   );
 
   return (
@@ -415,6 +535,13 @@ export function useOrders(): OrdersContextValue {
           SEEDED_ORDERS_SORTED.find(
             (order) => order.orderNumber.toUpperCase() === normalized
           ) ?? null
+        );
+      },
+      getCustomerOrders: (customerEmail: string) => {
+        const normalized = customerEmail.trim().toLowerCase();
+        if (!normalized) return [];
+        return SEEDED_ORDERS_SORTED.filter(
+          (order) => order.customerEmail.toLowerCase() === normalized
         );
       },
       trackOrder: (orderNumber: string, email: string) => {

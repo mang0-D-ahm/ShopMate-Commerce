@@ -279,6 +279,9 @@ export interface OrderItem {
 export interface OrderStatusHistoryEntry {
   id: string;
   status: OrderStatus;
+  fromStatus?: OrderStatus;
+  toStatus?: OrderStatus;
+  reason?: string;
   note: string;
   actorName: string;
   createdAt: string;
@@ -304,6 +307,8 @@ export interface Order {
   discountCents: number;
   totalCents: number;
   notes?: string;
+  cancelledAt?: string;
+  cancellationReason?: string;
   createdAt: string;
   updatedAt: string;
 }
