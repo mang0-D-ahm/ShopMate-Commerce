@@ -9,10 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountOverviewPage() {
-  const [allReturns, allTickets] = await Promise.all([
-    mockApi.admin.getReturns(),
-    mockApi.admin.getTickets(),
-  ]);
+  const allTickets = await mockApi.admin.getTickets();
 
-  return <OverviewClient allReturns={allReturns} allTickets={allTickets} />;
+  return <OverviewClient allTickets={allTickets} />;
 }

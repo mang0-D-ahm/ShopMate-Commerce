@@ -21,20 +21,18 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
 import { useOrders } from "@/context/orders-context";
+import { useReturns } from "@/context/returns-context";
 import { formatDate, formatMoney } from "@/lib/format";
-import type { ReturnRequest, SupportTicket } from "@/types/commerce";
+import type { SupportTicket } from "@/types/commerce";
 
 interface OverviewClientProps {
-  allReturns: ReturnRequest[];
   allTickets: SupportTicket[];
 }
 
-export function OverviewClient({
-  allReturns,
-  allTickets,
-}: OverviewClientProps) {
+export function OverviewClient({ allTickets }: OverviewClientProps) {
   const { currentUser } = useAuth();
   const { getCustomerOrders } = useOrders();
+  const { getCustomerReturns } = useReturns();
 
   if (!currentUser) return null;
 
@@ -53,8 +51,9 @@ export function OverviewClient({
     (o) => o.status === "shipped" || o.status === "partially_shipped"
   ).length;
 
-  const customerReturns = allReturns.filter(
-    (r) => r.customerId === currentUser.id
+  const customerReturns = getCustomerReturns(
+    currentUser.id,
+    currentUser.email
   );
   const activeReturnsCount = customerReturns.filter(
     (r) =>
@@ -283,9 +282,12 @@ export function OverviewClient({
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-zinc-900">
+                      <Link
+                        href={`/account/returns/${rma.rmaNumber}`}
+                        className="font-mono text-sm font-semibold text-zinc-900 hover:text-indigo-600"
+                      >
                         {rma.rmaNumber}
-                      </span>
+                      </Link>
                       <span className="text-xs text-zinc-400">·</span>
                       <Link
                         href={`/account/orders/${rma.orderNumber}`}

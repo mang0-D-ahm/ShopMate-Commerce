@@ -355,6 +355,21 @@ export interface ReturnItem {
   reasonDetail?: string;
 }
 
+export interface ReturnTimelineEvent {
+  id: string;
+  status: ReturnStatus;
+  note: string;
+  actorName: string;
+  createdAt: string;
+}
+
+export interface ReturnShippingLabel {
+  carrier: CarrierCode;
+  trackingNumber: string;
+  destinationWarehouse: string;
+  issuedAt: string;
+}
+
 export interface ReturnRequest {
   id: string;
   rmaNumber: string; // e.g., "RMA-10012"
@@ -362,13 +377,18 @@ export interface ReturnRequest {
   orderNumber: string;
   customerId: string;
   customerName: string;
+  customerEmail?: string;
   reason: string;
+  preferredResolution?: "refund" | "exchange";
+  customerNotes?: string;
   status: ReturnStatus;
   items: ReturnItem[];
   refundAmountCents: number;
   inspectionCondition?: "unopened" | "like_new" | "used" | "damaged" | "defective";
   refundStatus?: RefundStatus;
   resolutionNote?: string;
+  returnLabel?: ReturnShippingLabel;
+  timeline?: ReturnTimelineEvent[];
   createdAt: string;
   updatedAt: string;
 }
