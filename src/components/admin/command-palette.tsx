@@ -20,8 +20,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useCatalog } from "@/context/catalog-context";
 import { useOrders } from "@/context/orders-context";
-import { PRODUCTS, USERS } from "@/data/mock-db";
+import { USERS } from "@/data/mock-db";
 import { ALL_ADMIN_NAV_ITEMS } from "@/lib/admin-nav";
 import {
   hasAdminAreaPermission,
@@ -62,6 +63,7 @@ export function CommandPalette({
   activeRole,
 }: CommandPaletteProps) {
   const router = useRouter();
+  const { products } = useCatalog();
   const { orders } = useOrders();
   const [query, setQuery] = React.useState("");
   const [selectedIndex, setSelectedIndex] = React.useState(0);
@@ -133,7 +135,7 @@ export function CommandPalette({
     // 3. Products & SKUs
     if (canProducts) {
       const matchedSkus: CommandResultItem[] = [];
-      for (const product of PRODUCTS) {
+      for (const product of products) {
         if (!q) break;
         for (const variant of product.variants) {
           const haystack =
@@ -185,7 +187,7 @@ export function CommandPalette({
     }
 
     return items;
-  }, [query, activeRole, canOrders, canProducts, canCustomers, orders, maskPii]);
+  }, [query, activeRole, canOrders, canProducts, canCustomers, orders, products, maskPii]);
 
   const grouped = React.useMemo(() => {
     const order: CommandResultItem["category"][] = [

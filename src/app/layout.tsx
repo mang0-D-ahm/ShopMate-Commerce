@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/context/auth-context";
 import { CartProvider } from "@/context/cart-context";
+import { CatalogProvider } from "@/context/catalog-context";
 import { OrdersProvider } from "@/context/orders-context";
 import { ReturnsProvider } from "@/context/returns-context";
 import { TicketsProvider } from "@/context/tickets-context";
@@ -37,18 +38,20 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background font-sans text-foreground">
         <AuthProvider>
-          <OrdersProvider>
-            <ReturnsProvider>
-              <TicketsProvider>
-                <CartProvider>
-                  <TooltipProvider>
-                    {children}
-                    <Toaster theme="light" position="bottom-right" />
-                  </TooltipProvider>
-                </CartProvider>
-              </TicketsProvider>
-            </ReturnsProvider>
-          </OrdersProvider>
+          <CatalogProvider>
+            <OrdersProvider>
+              <ReturnsProvider>
+                <TicketsProvider>
+                  <CartProvider>
+                    <TooltipProvider>
+                      {children}
+                      <Toaster theme="light" position="bottom-right" />
+                    </TooltipProvider>
+                  </CartProvider>
+                </TicketsProvider>
+              </ReturnsProvider>
+            </OrdersProvider>
+          </CatalogProvider>
         </AuthProvider>
       </body>
     </html>

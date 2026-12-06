@@ -169,6 +169,14 @@ export function isReadOnlyStaffRole(role?: StaffRole): boolean {
   return role === "analyst";
 }
 
+export function canWriteCatalog(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "catalog"
+  );
+}
+
 export function shouldMaskCustomerPii(role?: StaffRole): boolean {
   return role === "analyst";
 }
