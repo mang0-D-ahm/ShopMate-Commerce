@@ -3,12 +3,13 @@ import { cn } from "cn";
 
 interface BrandLogoProps {
   className?: string;
+  href?: string;
 }
 
-export function BrandLogo({ className }: BrandLogoProps) {
+export function BrandLogo({ className, href = "/" }: BrandLogoProps) {
   return (
     <Link
-      href="/"
+      href={href}
       className={cn(
         "group inline-flex items-center gap-2.5 text-zinc-900 transition-opacity hover:opacity-90",
         className

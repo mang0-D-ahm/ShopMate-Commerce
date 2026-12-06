@@ -4,7 +4,7 @@ import * as React from "react";
 import { USERS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
 import { ROLE_PERMISSIONS } from "@/lib/commerce-rules";
-import type { UserProfile } from "@/types/commerce";
+import type { StaffRole, UserProfile } from "@/types/commerce";
 
 const AUTH_STORAGE_KEY = "shopmate_auth_v1";
 const REGISTERED_USERS_KEY = "shopmate_registered_users_v1";
@@ -240,6 +240,7 @@ export interface AuthContextValue {
   updateProfile: (input: UpdateProfileInput) => AuthActionResult;
   changePassword: (input: ChangePasswordInput) => AuthActionResult;
   deleteAccount: () => AuthActionResult;
+  switchStaffRole: (role: StaffRole) => AuthActionResult;
   logout: () => void;
 }
 
@@ -637,6 +638,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, user: deletedProfile };
   }, []);
 
+  const switchStaffRole = React.useCallback(
+    (role: StaffRole): AuthActionResult => {
+      const current = readAuthSnapshot();
+      if (!current || current.userType !== "staff") {
+        return {
+          ok: false,
+          error: "Only authenticated staff sessions can switch RBAC roles.",
+        };
+      }
+      const updatedStaff: UserProfile = {
+        ...current,
+        staffRole: role,
+        permissions: ROLE_PERMISSIONS[role],
+      };
+      writeAuthSnapshot(updatedStaff);
+      return { ok: true, user: updatedStaff };
+    },
+    []
+  );
+
   const logout = React.useCallback(() => {
     writeAuthSnapshot(null);
   }, []);
@@ -651,6 +672,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateProfile,
       changePassword,
       deleteAccount,
+      switchStaffRole,
       logout,
     }),
     [
@@ -662,6 +684,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateProfile,
       changePassword,
       deleteAccount,
+      switchStaffRole,
       logout,
     ]
   );

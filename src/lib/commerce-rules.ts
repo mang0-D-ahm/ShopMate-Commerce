@@ -42,12 +42,15 @@ export type AdminArea =
   | "cms"
   | "analytics"
   | "ai_usage"
+  | "ai_prompts"
   | "staff"
   | "audit_logs"
   | "settings";
 
 /**
  * Maps each StaffRole to the admin portal modules it is authorized to access.
+ * - Staff & Roles, Settings, and AI Prompts are restricted to super_admin only.
+ * - Analyst receives read-only analytics + masked-PII views across orders, inventory, and customers.
  */
 export const ROLE_PERMISSIONS: Record<StaffRole, AdminArea[]> = {
   super_admin: [
@@ -63,6 +66,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, AdminArea[]> = {
     "cms",
     "analytics",
     "ai_usage",
+    "ai_prompts",
     "staff",
     "audit_logs",
     "settings",
@@ -86,12 +90,101 @@ export const ROLE_PERMISSIONS: Record<StaffRole, AdminArea[]> = {
   inventory: ["dashboard", "inventory", "catalog", "fulfillment"],
   fulfillment: ["dashboard", "orders", "fulfillment", "returns", "inventory"],
   support: ["dashboard", "orders", "returns", "customers", "support", "reviews"],
-  analyst: ["dashboard", "orders", "inventory", "analytics", "ai_usage", "audit_logs"],
+  analyst: [
+    "dashboard",
+    "orders",
+    "inventory",
+    "customers",
+    "analytics",
+    "ai_usage",
+    "audit_logs",
+  ],
 };
 
+export interface StaffRoleMeta {
+  role: StaffRole;
+  label: string;
+  description: string;
+  badgeClass: string;
+}
+
+export const STAFF_ROLE_LIST: StaffRoleMeta[] = [
+  {
+    role: "super_admin",
+    label: "Super Admin",
+    description: "Full access including Staff, Settings, and AI Prompts.",
+    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  },
+  {
+    role: "store_manager",
+    label: "Store Manager",
+    description: "Full operations, catalog, support, and analytics access.",
+    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  },
+  {
+    role: "catalog",
+    label: "Catalog",
+    description: "Products, categories, brands, reviews, and CMS.",
+    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
+  },
+  {
+    role: "inventory",
+    label: "Inventory",
+    description: "Stock levels, warehouses, movements, and catalog SKUs.",
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-700",
+  },
+  {
+    role: "fulfillment",
+    label: "Fulfillment",
+    description: "Orders, shipments, returns, and warehouse inventory.",
+    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
+  },
+  {
+    role: "support",
+    label: "Support",
+    description: "Orders, returns, customers, support inbox, and moderation.",
+    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  },
+  {
+    role: "analyst",
+    label: "Analyst (Read-Only)",
+    description: "Read-only reporting & metrics with masked customer PII.",
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-700",
+  },
+];
+
+export const STAFF_ROLE_META: Record<StaffRole, StaffRoleMeta> = Object.fromEntries(
+  STAFF_ROLE_LIST.map((item) => [item.role, item])
+) as Record<StaffRole, StaffRoleMeta>;
+
 export function hasAdminAreaPermission(
-  role: StaffRole,
+  role: StaffRole | undefined,
   area: AdminArea
 ): boolean {
+  if (!role) return false;
   return ROLE_PERMISSIONS[role].includes(area);
+}
+
+export function isReadOnlyStaffRole(role?: StaffRole): boolean {
+  return role === "analyst";
+}
+
+export function shouldMaskCustomerPii(role?: StaffRole): boolean {
+  return role === "analyst";
+}
+
+export function maskEmail(email: string): string {
+  const trimmed = email.trim();
+  const atIdx = trimmed.indexOf("@");
+  if (atIdx <= 0) return "***";
+  const local = trimmed.slice(0, atIdx);
+  const domain = trimmed.slice(atIdx + 1);
+  return `${local.charAt(0)}***@${domain}`;
+}
+
+export function maskPhone(phone?: string): string {
+  if (!phone) return "—";
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 4) return "(***) ***-****";
+  return `(***) ***-${digits.slice(-4)}`;
 }
