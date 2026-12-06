@@ -39,12 +39,36 @@ class CustomerUserResponse(CamelModel):
     avatar_url: str | None = Field(default=None, alias="avatarUrl")
     user_type: str = Field(..., alias="userType")
     status: str
+    email_verified_at: datetime | None = Field(default=None, alias="emailVerifiedAt")
     created_at: datetime = Field(..., alias="createdAt")
     last_login_at: datetime | None = Field(default=None, alias="lastLoginAt")
 
 
 class CustomerSessionResponse(CamelModel):
     user: CustomerUserResponse
+
+
+class ForgotPasswordRequest(CamelModel):
+    email: EmailStr
+
+
+class ForgotPasswordResponse(CamelModel):
+    ok: bool = True
+    message: str
+    dev_token: str | None = Field(default=None, alias="devToken")
+
+
+class ResetPasswordRequest(CamelModel):
+    token: str = Field(..., min_length=10, max_length=256)
+    new_password: str = Field(..., alias="newPassword", min_length=1, max_length=128)
+
+
+class VerifyEmailRequest(CamelModel):
+    token: str = Field(..., min_length=10, max_length=256)
+
+
+class CsrfTokenResponse(CamelModel):
+    csrf_token: str = Field(..., alias="csrfToken")
 
 
 class StaffMfaChallengeResponse(CamelModel):

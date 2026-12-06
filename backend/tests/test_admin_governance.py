@@ -1,26 +1,18 @@
 from __future__ import annotations
 
-from collections.abc import Generator
 from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pyotp
-import pytest
 from sqlalchemy import delete, select
 
 from app.core.database import SessionLocal
-from app.main import app
+from app.core.security import decrypt_mfa_secret
 from app.models.catalog import Product
 from app.models.support import ProductQuestion, Review, SupportTicket, TicketMessage
 from app.models.system import AuditLog, StoreSettings
 from app.models.users import User
-
-
-@pytest.fixture
-def client() -> Generator[TestClient, None, None]:
-    with TestClient(app) as c:
-        yield c
 
 
 def _login_staff(client: TestClient, role: str) -> str:
@@ -32,7 +24,8 @@ def _login_staff(client: TestClient, role: str) -> str:
         )
         assert staff is not None and staff.mfa_secret
         email = staff.email
-        secret = staff.mfa_secret
+        secret = decrypt_mfa_secret(staff.mfa_secret)
+        assert secret
 
     s1 = client.post(
         "/v1/auth/admin/login",
@@ -318,6 +311,21 @@ def test_reports_metrics_and_csv_export(client: TestClient) -> None:
 
 def test_staff_safeguards_and_strict_super_admin_gates(client: TestClient) -> None:
     invited_staff_id: str | None = None
+    demoted_other_supers: list[str] = []
+
+    with SessionLocal() as db:
+        other_supers = db.scalars(
+            select(User).where(
+                User.user_type == "staff",
+                User.staff_role == "super_admin",
+                User.status == "active",
+                User.id != "staff-01",
+            )
+        ).all()
+        for other in other_supers:
+            demoted_other_supers.append(other.id)
+            other.status = "suspended"
+        db.commit()
 
     try:
         # store_manager & analyst get 403 on /staff & /settings
@@ -379,6 +387,16 @@ def test_staff_safeguards_and_strict_super_admin_gates(client: TestClient) -> No
         assert mfa_reset.json()["mfaEnabled"] is False
     finally:
         with SessionLocal() as db:
+            for sup_id in demoted_other_supers:
+                sup = db.get(User, sup_id)
+                if sup:
+                    sup.status = "active"
+            primary_sa = db.get(User, "staff-01")
+            if primary_sa:
+                primary_sa.staff_role = "super_admin"
+                primary_sa.status = "active"
+                from app.core.rbac import get_permissions_for_role
+                primary_sa.permissions = get_permissions_for_role("super_admin")
             if invited_staff_id:
                 db.execute(delete(User).where(User.id == invited_staff_id))
             db.execute(

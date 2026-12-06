@@ -348,6 +348,10 @@ class AuditLogOut(CamelModel):
     entity_id: str = Field(..., alias="entityId")
     summary: str
     metadata: dict[str, Any] | None = None
+    before_json: dict[str, Any] | None = Field(default=None, alias="beforeJson")
+    after_json: dict[str, Any] | None = Field(default=None, alias="afterJson")
+    ip_address: str | None = Field(default=None, alias="ipAddress")
+    user_agent: str | None = Field(default=None, alias="userAgent")
     created_at: datetime = Field(..., alias="createdAt")
 
 
@@ -357,6 +361,7 @@ class PaginatedAuditLogsOut(CamelModel):
     page: int
     page_size: int = Field(..., alias="pageSize")
     total_pages: int = Field(..., alias="totalPages")
+    next_cursor: str | None = Field(default=None, alias="nextCursor")
 
 
 class GeneralSettingsSchema(CamelModel):

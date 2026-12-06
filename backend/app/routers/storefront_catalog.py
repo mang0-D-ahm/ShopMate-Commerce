@@ -8,6 +8,7 @@ from sqlalchemy import Text, cast, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
+from app.core.pagination import decode_cursor, encode_cursor
 from app.models.catalog import Brand, Category, Product, ProductVariant
 from app.models.content import Banner, CmsPage, Faq
 from app.models.enums import ProductStatus, ReviewStatus
@@ -169,8 +170,25 @@ def list_products(
     ),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=12, ge=1, le=50),
+    cursor: str | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=50),
     db: Session = Depends(get_db),
 ) -> PaginatedProductsOut:
+    eff_size = limit if limit is not None else page_size
+    if cursor is not None:
+        cursor_data = decode_cursor(cursor)
+        raw_offset = cursor_data.get("o")
+        if not isinstance(raw_offset, int) or raw_offset < 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid product pagination cursor.",
+            )
+        offset = raw_offset
+        eff_page = (offset // eff_size) + 1
+    else:
+        offset = (page - 1) * eff_size
+        eff_page = page
+
     stmt = (
         select(Product)
         .options(
@@ -269,16 +287,21 @@ def list_products(
         )
 
     total = len(filtered)
-    total_pages = math.ceil(total / page_size) if total > 0 else 0
-    offset = (page - 1) * page_size
-    paginated = filtered[offset : offset + page_size]
+    total_pages = math.ceil(total / eff_size) if total > 0 else 0
+    paginated = filtered[offset : offset + eff_size]
+    next_cursor = (
+        encode_cursor({"o": offset + len(paginated)})
+        if (offset + len(paginated)) < total
+        else None
+    )
 
     return PaginatedProductsOut(
         items=paginated,
         total=total,
-        page=page,
-        pageSize=page_size,
+        page=eff_page,
+        pageSize=eff_size,
         totalPages=total_pages,
+        nextCursor=next_cursor,
     )
 
 

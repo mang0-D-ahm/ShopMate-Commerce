@@ -11,6 +11,7 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.deps import require_permission, require_staff_roles
 from app.core.rbac import mask_pii_for_role
+from app.core.sanitize import sanitize_html
 from app.models.enums import (
     TicketSenderType,
     TicketStatus,
@@ -232,7 +233,7 @@ def admin_post_ticket_message(
             sender_id=staff.id,
             sender_name=staff.full_name,
             sender_type=TicketSenderType.STAFF.value,
-            body=payload.body.strip(),
+            body=sanitize_html(payload.body),
             is_internal_note=payload.is_internal_note,
             created_at=now,
         )

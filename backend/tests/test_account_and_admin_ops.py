@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Generator
 from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pyotp
-import pytest
 from sqlalchemy import delete, func, select
 
 from app.core.database import SessionLocal
-from app.main import app
+from app.core.security import decrypt_mfa_secret
 from app.models.catalog import Brand, Category, Product, ProductVariant
 from app.models.enums import InventoryMovementType, OrderStatus, ProductStatus
 from app.models.inventory import InventoryLevel, InventoryMovement, Warehouse
@@ -19,12 +17,6 @@ from app.models.returns import ReturnRequest
 from app.models.support import SupportTicket, TicketMessage
 from app.models.system import AuditLog
 from app.models.users import Address, User
-
-
-@pytest.fixture
-def client() -> Generator[TestClient, None, None]:
-    with TestClient(app) as c:
-        yield c
 
 
 def _login_customer(
@@ -46,7 +38,8 @@ def _login_staff_role(client: TestClient, role: str) -> str:
         )
         assert staff is not None and staff.mfa_secret
         email = staff.email
-        secret = staff.mfa_secret
+        secret = decrypt_mfa_secret(staff.mfa_secret)
+        assert secret
 
     step1 = client.post(
         "/v1/auth/admin/login",
@@ -342,15 +335,14 @@ def test_admin_inventory_adjustment_guard_and_transfer(client: TestClient) -> No
     with SessionLocal() as db:
         warehouses = db.scalars(select(Warehouse).order_by(Warehouse.code.asc())).all()
         assert len(warehouses) >= 2
-        from_wh, to_wh = warehouses[0], warehouses[1]
-
         src_lvl = db.scalar(
             select(InventoryLevel).where(
-                InventoryLevel.warehouse_id == from_wh.id,
                 (InventoryLevel.on_hand - InventoryLevel.reserved) >= 5,
             )
         )
         assert src_lvl is not None
+        from_wh = next(w for w in warehouses if w.id == src_lvl.warehouse_id)
+        to_wh = next(w for w in warehouses if w.id != from_wh.id)
         variant_id = src_lvl.variant_id
         orig_src_on_hand = src_lvl.on_hand
         orig_src_reserved = src_lvl.reserved

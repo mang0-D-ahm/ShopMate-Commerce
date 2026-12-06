@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import math
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.audit import log_audit_event
@@ -15,6 +16,7 @@ from app.core.commerce_rules import (
 )
 from app.core.database import get_db
 from app.core.deps import require_permission, require_staff_roles
+from app.core.pagination import decode_time_id_cursor, encode_cursor
 from app.core.rbac import mask_pii_for_role
 from app.models.enums import (
     FulfillmentStatus,
@@ -74,23 +76,23 @@ def admin_list_orders(
     status_filter: str | None = Query(default=None, alias="status"),
     payment_status: str | None = Query(default=None),
     fulfillment_status: str | None = Query(default=None),
+    cursor: str | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=100),
+    page: int | None = Query(default=None, ge=1),
+    page_size: int | None = Query(default=None, ge=1, le=100),
     staff: User = Depends(require_permission("orders", "read")),
     db: Session = Depends(get_db),
-) -> list[dict[str, object]]:
-    stmt = select(Order).options(
-        selectinload(Order.items),
-        selectinload(Order.status_history),
-        selectinload(Order.shipments).selectinload(Shipment.events),
-    )
+) -> list[dict[str, object]] | dict[str, object]:
+    base_stmt = select(Order)
     if status_filter and status_filter != "all":
-        stmt = stmt.where(Order.status == status_filter)
+        base_stmt = base_stmt.where(Order.status == status_filter)
     if payment_status and payment_status != "all":
-        stmt = stmt.where(Order.payment_status == payment_status)
+        base_stmt = base_stmt.where(Order.payment_status == payment_status)
     if fulfillment_status and fulfillment_status != "all":
-        stmt = stmt.where(Order.fulfillment_status == fulfillment_status)
+        base_stmt = base_stmt.where(Order.fulfillment_status == fulfillment_status)
     if q and q.strip():
         pat = f"%{q.strip()}%"
-        stmt = stmt.where(
+        base_stmt = base_stmt.where(
             or_(
                 Order.order_number.ilike(pat),
                 Order.customer_name.ilike(pat),
@@ -98,8 +100,69 @@ def admin_list_orders(
             )
         )
 
-    orders = db.scalars(stmt.order_by(Order.created_at.desc())).all()
-    return [_to_admin_order_payload(o, staff.staff_role) for o in orders]
+    use_pagination = any(x is not None for x in (cursor, limit, page, page_size))
+    load_opts = (
+        selectinload(Order.items),
+        selectinload(Order.status_history),
+        selectinload(Order.shipments).selectinload(Shipment.events),
+    )
+
+    if not use_pagination:
+        orders = db.scalars(
+            base_stmt.options(*load_opts).order_by(
+                Order.created_at.desc(), Order.id.desc()
+            )
+        ).all()
+        return [_to_admin_order_payload(o, staff.staff_role) for o in orders]
+
+    total = int(
+        db.scalar(select(func.count()).select_from(base_stmt.subquery())) or 0
+    )
+    eff_limit = limit or page_size or 25
+    eff_page = page or 1
+    total_pages = math.ceil(total / eff_limit) if total > 0 else 0
+
+    paged_stmt = base_stmt.options(*load_opts)
+    if cursor is not None:
+        c_dt, c_id = decode_time_id_cursor(cursor)
+        paged_stmt = paged_stmt.where(
+            or_(
+                Order.created_at < c_dt,
+                and_(Order.created_at == c_dt, Order.id < c_id),
+            )
+        )
+        rows = db.scalars(
+            paged_stmt.order_by(Order.created_at.desc(), Order.id.desc()).limit(
+                eff_limit + 1
+            )
+        ).all()
+        has_more = len(rows) > eff_limit
+        page_rows = rows[:eff_limit]
+    else:
+        offset = (eff_page - 1) * eff_limit
+        rows = db.scalars(
+            paged_stmt.order_by(Order.created_at.desc(), Order.id.desc())
+            .offset(offset)
+            .limit(eff_limit + 1)
+        ).all()
+        has_more = len(rows) > eff_limit
+        page_rows = rows[:eff_limit]
+
+    next_cursor = (
+        encode_cursor(
+            {"ts": page_rows[-1].created_at.isoformat(), "id": page_rows[-1].id}
+        )
+        if has_more and page_rows
+        else None
+    )
+    return {
+        "items": [_to_admin_order_payload(o, staff.staff_role) for o in page_rows],
+        "total": total,
+        "page": eff_page,
+        "pageSize": eff_limit,
+        "totalPages": total_pages,
+        "nextCursor": next_cursor,
+    }
 
 
 @router.get("/orders/{order_number}")

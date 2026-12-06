@@ -3,13 +3,14 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.deps import require_permission
+from app.core.sanitize import sanitize_html, sanitize_plain, sanitize_safe_url
 from app.models.content import Banner, CmsPage, Faq
 from app.models.users import User
 from app.schemas.admin_governance import (
@@ -55,6 +56,7 @@ def admin_list_cms_pages(
 @router.post("/pages", response_model=CmsPageOut, status_code=status.HTTP_201_CREATED)
 def admin_create_cms_page(
     payload: CmsPageIn,
+    request: Request,
     staff: User = Depends(require_permission("cms", "write")),
     db: Session = Depends(get_db),
 ) -> CmsPageOut:
@@ -69,9 +71,9 @@ def admin_create_cms_page(
     page = CmsPage(
         id=f"cms-{uuid4().hex[:10]}",
         slug=norm_slug,
-        title=payload.title.strip(),
-        summary=payload.summary.strip(),
-        body=payload.body.strip(),
+        title=sanitize_plain(payload.title),
+        summary=sanitize_plain(payload.summary),
+        body=sanitize_html(payload.body),
         is_published=payload.is_published,
         updated_at=now,
     )
@@ -83,6 +85,12 @@ def admin_create_cms_page(
         resource_type="CmsPage",
         resource_id=page.id,
         summary=f"Created CMS page '{page.title}' (/pages/{page.slug})",
+        after={
+            "slug": page.slug,
+            "title": page.title,
+            "isPublished": page.is_published,
+        },
+        request=request,
     )
     db.commit()
     db.refresh(page)
@@ -101,6 +109,7 @@ def admin_create_cms_page(
 def admin_update_cms_page(
     page_id: str,
     payload: CmsPageUpdateIn,
+    request: Request,
     staff: User = Depends(require_permission("cms", "write")),
     db: Session = Depends(get_db),
 ) -> CmsPageOut:
@@ -108,6 +117,12 @@ def admin_update_cms_page(
     if not page:
         raise HTTPException(status_code=404, detail="CMS page not found.")
 
+    before_snap = {
+        "slug": page.slug,
+        "title": page.title,
+        "summary": page.summary,
+        "isPublished": page.is_published,
+    }
     if payload.slug is not None:
         norm = payload.slug.strip().lower()
         if db.scalar(
@@ -118,11 +133,11 @@ def admin_update_cms_page(
             raise HTTPException(status_code=409, detail="CMS page slug already exists.")
         page.slug = norm
     if payload.title is not None:
-        page.title = payload.title.strip()
+        page.title = sanitize_plain(payload.title)
     if payload.summary is not None:
-        page.summary = payload.summary.strip()
+        page.summary = sanitize_plain(payload.summary)
     if payload.body is not None:
-        page.body = payload.body.strip()
+        page.body = sanitize_html(payload.body)
     if payload.is_published is not None:
         page.is_published = payload.is_published
 
@@ -134,6 +149,14 @@ def admin_update_cms_page(
         resource_type="CmsPage",
         resource_id=page.id,
         summary=f"Updated CMS page '{page.title}'",
+        before=before_snap,
+        after={
+            "slug": page.slug,
+            "title": page.title,
+            "summary": page.summary,
+            "isPublished": page.is_published,
+        },
+        request=request,
     )
     db.commit()
     db.refresh(page)
@@ -206,11 +229,11 @@ def admin_create_banner(
 ) -> BannerOut:
     banner = Banner(
         id=f"ban-{uuid4().hex[:10]}",
-        title=payload.title.strip(),
-        subtitle=payload.subtitle.strip(),
-        cta_label=payload.cta_label.strip(),
-        cta_href=payload.cta_href.strip(),
-        image_url=payload.image_url.strip(),
+        title=sanitize_plain(payload.title),
+        subtitle=sanitize_plain(payload.subtitle),
+        cta_label=sanitize_plain(payload.cta_label),
+        cta_href=sanitize_safe_url(payload.cta_href),
+        image_url=sanitize_safe_url(payload.image_url),
         placement=payload.placement,
         is_active=payload.is_active,
         sort_order=payload.sort_order,
@@ -251,15 +274,15 @@ def admin_update_banner(
         raise HTTPException(status_code=404, detail="Banner not found.")
 
     if payload.title is not None:
-        banner.title = payload.title.strip()
+        banner.title = sanitize_plain(payload.title)
     if payload.subtitle is not None:
-        banner.subtitle = payload.subtitle.strip()
+        banner.subtitle = sanitize_plain(payload.subtitle)
     if payload.cta_label is not None:
-        banner.cta_label = payload.cta_label.strip()
+        banner.cta_label = sanitize_plain(payload.cta_label)
     if payload.cta_href is not None:
-        banner.cta_href = payload.cta_href.strip()
+        banner.cta_href = sanitize_safe_url(payload.cta_href)
     if payload.image_url is not None:
-        banner.image_url = payload.image_url.strip()
+        banner.image_url = sanitize_safe_url(payload.image_url)
     if payload.placement is not None:
         banner.placement = payload.placement
     if payload.is_active is not None:
@@ -349,9 +372,9 @@ def admin_create_faq(
 ) -> FaqOut:
     faq = Faq(
         id=f"faq-{uuid4().hex[:10]}",
-        category=payload.category.strip(),
-        question=payload.question.strip(),
-        answer=payload.answer.strip(),
+        category=sanitize_plain(payload.category),
+        question=sanitize_plain(payload.question),
+        answer=sanitize_html(payload.answer),
         sort_order=payload.sort_order,
         is_published=payload.is_published,
     )
@@ -388,11 +411,11 @@ def admin_update_faq(
         raise HTTPException(status_code=404, detail="FAQ not found.")
 
     if payload.category is not None:
-        faq.category = payload.category.strip()
+        faq.category = sanitize_plain(payload.category)
     if payload.question is not None:
-        faq.question = payload.question.strip()
+        faq.question = sanitize_plain(payload.question)
     if payload.answer is not None:
-        faq.answer = payload.answer.strip()
+        faq.answer = sanitize_html(payload.answer)
     if payload.sort_order is not None:
         faq.sort_order = payload.sort_order
     if payload.is_published is not None:

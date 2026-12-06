@@ -4,13 +4,15 @@ from datetime import datetime, timezone
 import re
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.commerce_rules import can_customer_cancel_order
 from app.core.database import get_db
 from app.core.deps import get_current_customer
+from app.core.sanitize import sanitize_html, sanitize_plain
+from app.models.account import NotificationPreference, WishlistItem
 from app.models.catalog import Product
 from app.models.enums import (
     OrderStatus,
@@ -41,15 +43,24 @@ from app.schemas.account import (
     CustomerOrderSummaryOut,
     CustomerReviewOut,
     CustomerTicketOut,
+    NotificationPreferencesOut,
+    NotificationPreferencesUpdateIn,
     ReturnItemOut,
     ReturnOut,
     TicketMessageOut,
     TicketReplyIn,
+    WishlistAddIn,
+    WishlistItemOut,
+    WishlistRemoveOut,
 )
 from app.schemas.auth import CustomerUserResponse, MessageResponse
 from app.schemas.storefront import ProductQuestionOut
 from app.services.inventory_service import release_order_reservations
-from app.services.storefront_helpers import enum_str
+from app.services.storefront_helpers import (
+    enum_str,
+    get_variant_available_stock_map,
+    resolve_product_primary_image,
+)
 
 router = APIRouter(prefix="/v1/account", tags=["Customer Portal"])
 
@@ -680,7 +691,7 @@ def create_customer_ticket(
         customer_id=customer.id,
         customer_name=customer.full_name,
         customer_email=customer.email,
-        subject=payload.subject.strip(),
+        subject=sanitize_plain(payload.subject),
         category=payload.category,
         priority=payload.priority,
         status=TicketStatus.OPEN.value,
@@ -701,7 +712,7 @@ def create_customer_ticket(
             sender_id=customer.id,
             sender_name=customer.full_name,
             sender_type=TicketSenderType.CUSTOMER.value,
-            body=payload.message.strip(),
+            body=sanitize_html(payload.message),
             is_internal_note=False,
             created_at=now,
         )
@@ -754,7 +765,7 @@ def reply_customer_ticket(
             sender_id=customer.id,
             sender_name=customer.full_name,
             sender_type=TicketSenderType.CUSTOMER.value,
-            body=payload.body.strip(),
+            body=sanitize_html(payload.body),
             is_internal_note=False,
             created_at=now,
         )
@@ -839,8 +850,8 @@ def submit_customer_review(
         customer_id=customer.id,
         author_name=customer.full_name,
         rating=payload.rating,
-        title=payload.title.strip(),
-        body=payload.body.strip(),
+        title=sanitize_plain(payload.title),
+        body=sanitize_html(payload.body),
         verified_purchase=verified,
         status=ReviewStatus.PENDING.value,
         helpful_count=0,
@@ -885,7 +896,7 @@ def submit_product_question(
         product_id=product.id,
         customer_id=customer.id,
         author_name=customer.full_name,
-        question=payload.question.strip(),
+        question=sanitize_html(payload.question),
         answers=[],
         created_at=datetime.now(timezone.utc),
     )
@@ -901,6 +912,244 @@ def submit_product_question(
         answers=pq.answers or [],
         createdAt=pq.created_at,
     )
+
+
+# ---------------------------------------------------------------------------
+# Wishlist & Notification Preferences
+# ---------------------------------------------------------------------------
+
+
+def _hydrate_wishlist_items(
+    db: Session, rows: list[WishlistItem]
+) -> list[WishlistItemOut]:
+    if not rows:
+        return []
+    product_ids = list({r.product_id for r in rows})
+    products = db.scalars(
+        select(Product)
+        .options(
+            selectinload(Product.variants),
+            selectinload(Product.brand),
+            selectinload(Product.category),
+        )
+        .where(Product.id.in_(product_ids))
+    ).all()
+    products_by_id = {p.id: p for p in products}
+    all_variant_ids = [v.id for p in products for v in p.variants]
+    stock_map = get_variant_available_stock_map(db, all_variant_ids)
+
+    items: list[WishlistItemOut] = []
+    for w in rows:
+        product = products_by_id.get(w.product_id)
+        if not product or enum_str(product.status) != ProductStatus.ACTIVE.value:
+            continue
+        selected_variant = next(
+            (v for v in product.variants if w.variant_id and v.id == w.variant_id),
+            None,
+        ) or next(
+            (v for v in product.variants if v.is_default),
+            product.variants[0] if product.variants else None,
+        )
+        price_cents = (
+            selected_variant.price_cents
+            if selected_variant
+            else (min((v.price_cents for v in product.variants), default=0))
+        )
+        compare_at = selected_variant.compare_at_cents if selected_variant else None
+        avail = (
+            sum(stock_map.get(v.id, 0) for v in product.variants)
+            if not selected_variant
+            else stock_map.get(selected_variant.id, 0)
+        )
+        items.append(
+            WishlistItemOut(
+                id=w.id,
+                productId=product.id,
+                variantId=selected_variant.id if selected_variant else w.variant_id,
+                slug=product.slug,
+                productName=product.name,
+                shortDesc=product.short_desc,
+                brandName=product.brand.name if product.brand else "",
+                categoryName=product.category.name if product.category else "",
+                imageUrl=resolve_product_primary_image(product),
+                priceCents=price_cents,
+                compareAtCents=compare_at,
+                availableStock=avail,
+                ratingAvg=product.rating_avg,
+                ratingCount=product.rating_count,
+                createdAt=w.created_at,
+            )
+        )
+    return items
+
+
+def _get_or_create_notification_prefs(
+    db: Session, user_id: str
+) -> NotificationPreference:
+    prefs = db.get(NotificationPreference, user_id)
+    if prefs is None:
+        prefs = NotificationPreference(
+            user_id=user_id,
+            order_updates=True,
+            shipment_updates=True,
+            return_updates=True,
+            support_replies=True,
+            back_in_stock=False,
+            marketing_emails=False,
+            sms_enabled=False,
+            updated_at=datetime.now(timezone.utc),
+        )
+        db.add(prefs)
+        db.commit()
+        db.refresh(prefs)
+    return prefs
+
+
+def _to_prefs_out(prefs: NotificationPreference) -> NotificationPreferencesOut:
+    return NotificationPreferencesOut(
+        userId=prefs.user_id,
+        orderUpdates=prefs.order_updates,
+        shipmentUpdates=prefs.shipment_updates,
+        returnUpdates=prefs.return_updates,
+        supportReplies=prefs.support_replies,
+        backInStock=prefs.back_in_stock,
+        marketingEmails=prefs.marketing_emails,
+        smsEnabled=prefs.sms_enabled,
+        updatedAt=prefs.updated_at,
+    )
+
+
+@router.get("/wishlist", response_model=list[WishlistItemOut])
+def list_wishlist(
+    customer: User = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+) -> list[WishlistItemOut]:
+    rows = db.scalars(
+        select(WishlistItem)
+        .where(WishlistItem.user_id == customer.id)
+        .order_by(WishlistItem.created_at.desc())
+    ).all()
+    return _hydrate_wishlist_items(db, rows)
+
+
+@router.post(
+    "/wishlist/{product_id}",
+    response_model=WishlistItemOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_to_wishlist(
+    product_id: str,
+    variant_id: str | None = Query(default=None),
+    payload: WishlistAddIn | None = Body(default=None),
+    customer: User = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+) -> WishlistItemOut:
+    product = db.scalar(
+        select(Product)
+        .options(selectinload(Product.variants))
+        .where(Product.id == product_id)
+    )
+    if not product or enum_str(product.status) != ProductStatus.ACTIVE.value:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Active product not found."
+        )
+
+    chosen_variant_id = (payload.variant_id if payload else None) or variant_id
+    if chosen_variant_id:
+        valid_ids = {v.id for v in product.variants}
+        if chosen_variant_id not in valid_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Specified variant does not belong to this product.",
+            )
+
+    existing = db.scalar(
+        select(WishlistItem).where(
+            WishlistItem.user_id == customer.id,
+            WishlistItem.product_id == product_id,
+        )
+    )
+    if existing is None:
+        existing = WishlistItem(
+            id=f"wish-{uuid4().hex[:10]}",
+            user_id=customer.id,
+            product_id=product_id,
+            variant_id=chosen_variant_id,
+            created_at=datetime.now(timezone.utc),
+        )
+        db.add(existing)
+        db.commit()
+        db.refresh(existing)
+    elif chosen_variant_id and existing.variant_id != chosen_variant_id:
+        existing.variant_id = chosen_variant_id
+        db.commit()
+        db.refresh(existing)
+
+    hydrated = _hydrate_wishlist_items(db, [existing])
+    if not hydrated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Active product not found."
+        )
+    return hydrated[0]
+
+
+@router.delete("/wishlist/{product_id}", response_model=WishlistRemoveOut)
+def remove_from_wishlist(
+    product_id: str,
+    customer: User = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+) -> WishlistRemoveOut:
+    existing = db.scalar(
+        select(WishlistItem).where(
+            WishlistItem.user_id == customer.id,
+            WishlistItem.product_id == product_id,
+        )
+    )
+    if existing is None:
+        return WishlistRemoveOut(
+            ok=True, removed=False, message="Item was not in wishlist."
+        )
+    db.delete(existing)
+    db.commit()
+    return WishlistRemoveOut(
+        ok=True, removed=True, message="Removed item from wishlist."
+    )
+
+
+@router.get("/notification-preferences", response_model=NotificationPreferencesOut)
+def get_notification_preferences(
+    customer: User = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+) -> NotificationPreferencesOut:
+    prefs = _get_or_create_notification_prefs(db, customer.id)
+    return _to_prefs_out(prefs)
+
+
+@router.patch("/notification-preferences", response_model=NotificationPreferencesOut)
+def update_notification_preferences(
+    payload: NotificationPreferencesUpdateIn,
+    customer: User = Depends(get_current_customer),
+    db: Session = Depends(get_db),
+) -> NotificationPreferencesOut:
+    prefs = _get_or_create_notification_prefs(db, customer.id)
+    if payload.order_updates is not None:
+        prefs.order_updates = payload.order_updates
+    if payload.shipment_updates is not None:
+        prefs.shipment_updates = payload.shipment_updates
+    if payload.return_updates is not None:
+        prefs.return_updates = payload.return_updates
+    if payload.support_replies is not None:
+        prefs.support_replies = payload.support_replies
+    if payload.back_in_stock is not None:
+        prefs.back_in_stock = payload.back_in_stock
+    if payload.marketing_emails is not None:
+        prefs.marketing_emails = payload.marketing_emails
+    if payload.sms_enabled is not None:
+        prefs.sms_enabled = payload.sms_enabled
+    prefs.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(prefs)
+    return _to_prefs_out(prefs)
 
 
 # ---------------------------------------------------------------------------
@@ -958,6 +1207,12 @@ def export_customer_data(
         .where(Review.customer_id == customer.id)
         .order_by(Review.created_at.desc())
     ).all()
+    wish_rows = db.scalars(
+        select(WishlistItem)
+        .where(WishlistItem.user_id == customer.id)
+        .order_by(WishlistItem.created_at.desc())
+    ).all()
+    prefs = _get_or_create_notification_prefs(db, customer.id)
 
     return CcpaExportOut(
         exportedAt=datetime.now(timezone.utc),
@@ -991,4 +1246,6 @@ def export_customer_data(
             )
             for r in reviews
         ],
+        wishlist=_hydrate_wishlist_items(db, wish_rows),
+        notificationPreferences=_to_prefs_out(prefs),
     )

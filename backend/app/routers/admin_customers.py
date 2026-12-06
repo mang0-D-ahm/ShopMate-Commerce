@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -11,6 +11,7 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.deps import require_permission, require_staff_roles
 from app.core.rbac import mask_pii_for_role
+from app.core.sanitize import sanitize_html
 from app.models.catalog import Product
 from app.models.enums import OrderStatus, ReviewStatus, UserStatus, UserType
 from app.models.orders import Order, Shipment
@@ -346,6 +347,7 @@ def admin_list_reviews(
 def admin_moderate_review(
     review_id: str,
     payload: ReviewModerationIn,
+    request: Request,
     staff: User = Depends(require_permission("reviews", "write")),
     db: Session = Depends(get_db),
 ) -> AdminReviewOut:
@@ -369,6 +371,9 @@ def admin_moderate_review(
         resource_id=review.id,
         summary=f"Moderated review '{review.title}' ({prev_status} -> {target_status})",
         metadata={"requestedStatus": payload.status, "appliedStatus": target_status},
+        before={"status": prev_status},
+        after={"status": target_status},
+        request=request,
     )
     db.commit()
     db.refresh(review)
@@ -446,7 +451,7 @@ def admin_answer_question(
         "id": f"ans-{uuid4().hex[:10]}",
         "authorName": staff.full_name,
         "authorRole": "staff",
-        "body": payload.body.strip(),
+        "body": sanitize_html(payload.body),
         "createdAt": now.isoformat(),
     }
     pq.answers = [*(pq.answers or []), answer_entry]

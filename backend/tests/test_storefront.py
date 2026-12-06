@@ -1,25 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Generator
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-import pytest
 from sqlalchemy import delete, func, select
 
 from app.core.database import SessionLocal
-from app.main import app
 from app.models.catalog import Product, ProductVariant
 from app.models.enums import InventoryMovementType, ProductStatus
 from app.models.inventory import InventoryLevel, InventoryMovement
 from app.models.orders import Cart, Order, ShippingMethod
 from app.models.support import Review
-
-
-@pytest.fixture
-def client() -> Generator[TestClient, None, None]:
-    with TestClient(app) as c:
-        yield c
 
 
 def _find_in_stock_variant(min_stock: int = 5) -> tuple[str, str, int, int]:

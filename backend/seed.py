@@ -10,6 +10,7 @@ from argon2 import PasswordHasher
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
+from app.core.security import MFA_ENC_PREFIX, encrypt_mfa_secret
 from app.models import (
     Address,
     AiPrompt,
@@ -184,15 +185,20 @@ def seed_database(db: Session) -> dict[str, int]:
                     status_reason=raw_user.get("statusReason"),
                     password_hash=staff_hash if is_staff else customer_hash,
                     mfa_enabled=mfa_enabled,
-                    mfa_secret=pyotp.random_base32() if is_staff else None,
+                    mfa_secret=(
+                        encrypt_mfa_secret(pyotp.random_base32()) if is_staff else None
+                    ),
                     created_at=parse_dt(raw_user.get("createdAt"))
                     or datetime.now(timezone.utc),
                     last_login_at=parse_dt(raw_user.get("lastLoginAt")),
                 )
             )
             bump("users")
-        elif existing_user.user_type == "staff" and not existing_user.mfa_secret:
-            existing_user.mfa_secret = pyotp.random_base32()
+        elif existing_user.user_type == "staff":
+            if not existing_user.mfa_secret:
+                existing_user.mfa_secret = encrypt_mfa_secret(pyotp.random_base32())
+            elif not existing_user.mfa_secret.startswith(MFA_ENC_PREFIX):
+                existing_user.mfa_secret = encrypt_mfa_secret(existing_user.mfa_secret)
     db.flush()
 
     # 2. Addresses

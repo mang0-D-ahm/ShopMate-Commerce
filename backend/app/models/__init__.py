@@ -1,3 +1,9 @@
+from app.models.account import (
+    AuthActionToken,
+    AuthSession,
+    NotificationPreference,
+    WishlistItem,
+)
 from app.models.catalog import Brand, Category, Product, ProductVariant
 from app.models.content import Banner, CmsPage, Faq
 from app.models.inventory import InventoryLevel, InventoryMovement, Warehouse
@@ -21,6 +27,8 @@ __all__ = [
     "AiPrompt",
     "AiUsageLog",
     "AuditLog",
+    "AuthActionToken",
+    "AuthSession",
     "Banner",
     "Brand",
     "Cart",
@@ -30,6 +38,7 @@ __all__ = [
     "Faq",
     "InventoryLevel",
     "InventoryMovement",
+    "NotificationPreference",
     "Order",
     "OrderItem",
     "OrderStatusHistory",
@@ -47,4 +56,5 @@ __all__ = [
     "TrackingEvent",
     "User",
     "Warehouse",
+    "WishlistItem",
 ]

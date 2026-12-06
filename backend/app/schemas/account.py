@@ -222,6 +222,56 @@ class CreateQuestionIn(CamelModel):
     question: str = Field(..., min_length=5, max_length=1500)
 
 
+class WishlistAddIn(CamelModel):
+    variant_id: str | None = Field(default=None, alias="variantId")
+
+
+class WishlistItemOut(CamelModel):
+    id: str
+    product_id: str = Field(..., alias="productId")
+    variant_id: str | None = Field(default=None, alias="variantId")
+    slug: str
+    product_name: str = Field(..., alias="productName")
+    short_desc: str = Field(..., alias="shortDesc")
+    brand_name: str = Field(..., alias="brandName")
+    category_name: str = Field(..., alias="categoryName")
+    image_url: str = Field(..., alias="imageUrl")
+    price_cents: int = Field(..., alias="priceCents")
+    compare_at_cents: int | None = Field(default=None, alias="compareAtCents")
+    available_stock: int = Field(..., alias="availableStock")
+    rating_avg: float = Field(..., alias="ratingAvg")
+    rating_count: int = Field(..., alias="ratingCount")
+    created_at: datetime = Field(..., alias="createdAt")
+
+
+class WishlistRemoveOut(CamelModel):
+    ok: bool = True
+    removed: bool
+    message: str
+
+
+class NotificationPreferencesOut(CamelModel):
+    user_id: str = Field(..., alias="userId")
+    order_updates: bool = Field(..., alias="orderUpdates")
+    shipment_updates: bool = Field(..., alias="shipmentUpdates")
+    return_updates: bool = Field(..., alias="returnUpdates")
+    support_replies: bool = Field(..., alias="supportReplies")
+    back_in_stock: bool = Field(..., alias="backInStock")
+    marketing_emails: bool = Field(..., alias="marketingEmails")
+    sms_enabled: bool = Field(..., alias="smsEnabled")
+    updated_at: datetime = Field(..., alias="updatedAt")
+
+
+class NotificationPreferencesUpdateIn(CamelModel):
+    order_updates: bool | None = Field(default=None, alias="orderUpdates")
+    shipment_updates: bool | None = Field(default=None, alias="shipmentUpdates")
+    return_updates: bool | None = Field(default=None, alias="returnUpdates")
+    support_replies: bool | None = Field(default=None, alias="supportReplies")
+    back_in_stock: bool | None = Field(default=None, alias="backInStock")
+    marketing_emails: bool | None = Field(default=None, alias="marketingEmails")
+    sms_enabled: bool | None = Field(default=None, alias="smsEnabled")
+
+
 class CcpaExportOut(CamelModel):
     exported_at: datetime = Field(..., alias="exportedAt")
     profile: CustomerUserResponse
@@ -230,3 +280,7 @@ class CcpaExportOut(CamelModel):
     returns: list[ReturnOut]
     tickets: list[CustomerTicketOut]
     reviews: list[CustomerReviewOut]
+    wishlist: list[WishlistItemOut] = Field(default_factory=list)
+    notification_preferences: NotificationPreferencesOut | None = Field(
+        default=None, alias="notificationPreferences"
+    )

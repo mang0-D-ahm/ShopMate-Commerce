@@ -17,12 +17,18 @@ class Settings(BaseSettings):
     # Separate signing secrets strictly prevent cross-realm JWT reuse
     JWT_CUSTOMER_SECRET: str = "dev-customer-secret-do-not-use-in-production-32b"
     JWT_STAFF_SECRET: str = "dev-staff-secret-do-not-use-in-production-32b"
+    MFA_ENCRYPTION_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
 
+    ACCESS_TOKEN_TTL_MINUTES: int = 15
+    CUSTOMER_REFRESH_TTL_DAYS: int = 30
+    STAFF_REFRESH_TTL_HOURS: int = 12
     CUSTOMER_SESSION_TTL_DAYS: int = 30
     STAFF_SESSION_TTL_HOURS: int = 8
     MFA_CHALLENGE_TTL_MINUTES: int = 5
     ALLOW_DEV_MFA_BYPASS: bool = True
+    RATE_LIMIT_ENABLED: bool = True
+    CSRF_ENABLED: bool = True
 
     GEMINI_API_KEY: str = ""
 

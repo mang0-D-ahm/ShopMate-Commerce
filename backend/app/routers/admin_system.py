@@ -8,19 +8,20 @@ import secrets
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import Text, cast, func, or_, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from sqlalchemy import Text, and_, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.deps import require_staff_roles
+from app.core.pagination import decode_time_id_cursor, encode_cursor
 from app.core.rbac import (
     ROLE_PERMISSIONS,
     get_permissions_for_role,
     mask_pii_for_role,
 )
-from app.core.security import generate_mfa_secret, hash_password
+from app.core.security import encrypt_mfa_secret, generate_mfa_secret, hash_password
 from app.models.enums import StaffRole, UserStatus, UserType
 from app.models.orders import ShippingMethod
 from app.models.system import AuditLog, StoreSettings
@@ -154,7 +155,7 @@ def admin_invite_staff(
         status=UserStatus.INVITED.value,
         password_hash=hash_password(temp_password),
         mfa_enabled=False,
-        mfa_secret=generate_mfa_secret(),
+        mfa_secret=encrypt_mfa_secret(generate_mfa_secret()),
         created_at=now,
     )
     db.add(new_staff)
@@ -179,6 +180,7 @@ def admin_invite_staff(
 def admin_update_staff_role(
     staff_id: str,
     payload: UpdateStaffRoleIn,
+    request: Request,
     staff: User = Depends(require_staff_roles("super_admin")),
     db: Session = Depends(get_db),
 ) -> StaffMemberOut:
@@ -213,6 +215,9 @@ def admin_update_staff_role(
         resource_id=target.id,
         summary=f"Updated {target.email} role {curr_role} -> {payload.role}",
         metadata={"fromRole": curr_role, "toRole": payload.role},
+        before={"staffRole": curr_role},
+        after={"staffRole": payload.role},
+        request=request,
     )
     db.commit()
     db.refresh(target)
@@ -277,7 +282,7 @@ def admin_reset_staff_mfa(
         raise HTTPException(status_code=404, detail="Staff member not found.")
 
     target.mfa_enabled = False
-    target.mfa_secret = generate_mfa_secret()
+    target.mfa_secret = encrypt_mfa_secret(generate_mfa_secret())
     log_audit_event(
         db,
         actor=staff,
@@ -296,15 +301,16 @@ def admin_reset_staff_mfa(
 # ---------------------------------------------------------------------------
 
 
-def _query_filtered_audit_logs(
-    db: Session,
+def _build_audit_log_stmt(
     q: str | None,
     resource_type: str | None,
     actor_role: str | None,
-) -> list[AuditLog]:
+):
     stmt = select(AuditLog)
     if resource_type and resource_type != "all":
-        stmt = stmt.where(func.lower(AuditLog.entity_type) == resource_type.strip().lower())
+        stmt = stmt.where(
+            func.lower(AuditLog.entity_type) == resource_type.strip().lower()
+        )
     if actor_role and actor_role != "all":
         stmt = stmt.where(AuditLog.actor_role == actor_role.strip())
     if q and q.strip():
@@ -318,7 +324,17 @@ def _query_filtered_audit_logs(
                 cast(AuditLog.metadata_json, Text).ilike(pat),
             )
         )
-    return db.scalars(stmt.order_by(AuditLog.created_at.desc())).all()
+    return stmt
+
+
+def _query_filtered_audit_logs(
+    db: Session,
+    q: str | None,
+    resource_type: str | None,
+    actor_role: str | None,
+) -> list[AuditLog]:
+    stmt = _build_audit_log_stmt(q, resource_type, actor_role)
+    return db.scalars(stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())).all()
 
 
 @router.get("/audit-logs", response_model=PaginatedAuditLogsOut)
@@ -328,16 +344,52 @@ def admin_list_audit_logs(
     actor_role: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
+    cursor: str | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=100),
     staff: User = Depends(
         require_staff_roles("super_admin", "store_manager", "analyst")
     ),
     db: Session = Depends(get_db),
 ) -> PaginatedAuditLogsOut:
-    all_logs = _query_filtered_audit_logs(db, q, resource_type, actor_role)
-    total = len(all_logs)
-    total_pages = math.ceil(total / page_size) if total > 0 else 0
-    offset = (page - 1) * page_size
-    page_items = all_logs[offset : offset + page_size]
+    base_stmt = _build_audit_log_stmt(q, resource_type, actor_role)
+    total = int(
+        db.scalar(select(func.count()).select_from(base_stmt.subquery())) or 0
+    )
+    eff_size = limit if limit is not None else page_size
+    total_pages = math.ceil(total / eff_size) if total > 0 else 0
+
+    if cursor is not None:
+        c_dt, c_id = decode_time_id_cursor(cursor)
+        paged_stmt = base_stmt.where(
+            or_(
+                AuditLog.created_at < c_dt,
+                and_(AuditLog.created_at == c_dt, AuditLog.id < c_id),
+            )
+        )
+        rows = db.scalars(
+            paged_stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(
+                eff_size + 1
+            )
+        ).all()
+        has_more = len(rows) > eff_size
+        page_items = rows[:eff_size]
+    else:
+        offset = (page - 1) * eff_size
+        rows = db.scalars(
+            base_stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+            .offset(offset)
+            .limit(eff_size + 1)
+        ).all()
+        has_more = len(rows) > eff_size
+        page_items = rows[:eff_size]
+
+    next_cursor = (
+        encode_cursor(
+            {"ts": page_items[-1].created_at.isoformat(), "id": page_items[-1].id}
+        )
+        if has_more and page_items
+        else None
+    )
 
     role_val = enum_str(staff.staff_role)
     out_items = [
@@ -353,6 +405,14 @@ def admin_list_audit_logs(
             metadata=mask_pii_for_role(role_val, log.metadata_json)
             if log.metadata_json is not None
             else None,
+            beforeJson=mask_pii_for_role(role_val, log.before_json)
+            if log.before_json is not None
+            else None,
+            afterJson=mask_pii_for_role(role_val, log.after_json)
+            if log.after_json is not None
+            else None,
+            ipAddress=log.ip_address,
+            userAgent=log.user_agent,
             createdAt=log.created_at,
         )
         for log in page_items
@@ -361,8 +421,9 @@ def admin_list_audit_logs(
         items=out_items,
         total=total,
         page=page,
-        pageSize=page_size,
+        pageSize=eff_size,
         totalPages=total_pages,
+        nextCursor=next_cursor,
     )
 
 
@@ -471,11 +532,13 @@ def admin_get_settings(
 @router.patch("/settings", response_model=StoreSettingsOut)
 def admin_update_settings(
     payload: UpdateStoreSettingsIn,
+    request: Request,
     staff: User = Depends(require_staff_roles("super_admin")),
     db: Session = Depends(get_db),
 ) -> StoreSettingsOut:
     singleton = _get_or_init_store_settings(db)
-    next_cfg = dict(singleton.config or DEFAULT_STORE_CONFIG)
+    before_cfg = dict(singleton.config or DEFAULT_STORE_CONFIG)
+    next_cfg = dict(before_cfg)
     updated_sections: list[str] = []
 
     if payload.general is not None:
@@ -502,6 +565,9 @@ def admin_update_settings(
         resource_id="default",
         summary=f"Updated store settings ({', '.join(updated_sections) or 'no-op'})",
         metadata={"sections": ", ".join(updated_sections)},
+        before=before_cfg,
+        after=next_cfg,
+        request=request,
     )
     db.commit()
     db.refresh(singleton)

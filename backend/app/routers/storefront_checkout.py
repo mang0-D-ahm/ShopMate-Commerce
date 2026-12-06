@@ -5,12 +5,13 @@ import re
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_optional_customer
+from app.core.rate_limit import checkout_rate_limit
 from app.models.catalog import ProductVariant
 from app.models.enums import (
     FulfillmentStatus,
@@ -139,13 +140,22 @@ def _build_order_out(order: Order) -> OrderOut:
 
 
 def _generate_next_order_number(db: Session) -> str:
-    existing_numbers = db.scalars(select(Order.order_number)).all()
-    max_num = 100249
-    for num in existing_numbers:
+    max_existing = 100249
+    for num in db.scalars(select(Order.order_number)).all():
         match = re.match(r"^SM-(\d+)$", num.strip().upper())
         if match:
-            max_num = max(max_num, int(match.group(1)))
-    return f"SM-{max_num + 1}"
+            val = int(match.group(1))
+            if val < 200000:
+                max_existing = max(max_existing, val)
+    while True:
+        seq_val = int(
+            db.execute(text("SELECT nextval('order_number_seq')")).scalar_one()
+        )
+        if seq_val <= max_existing:
+            continue
+        candidate = f"SM-{seq_val}"
+        if not db.scalar(select(Order.id).where(Order.order_number == candidate)):
+            return candidate
 
 
 def _load_order_with_relations(db: Session, stmt) -> Order | None:
@@ -158,7 +168,12 @@ def _load_order_with_relations(db: Session, stmt) -> Order | None:
     )
 
 
-@router.post("/checkout", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/checkout",
+    response_model=OrderOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(checkout_rate_limit)],
+)
 def checkout_order(
     payload: CheckoutIn,
     request: Request,

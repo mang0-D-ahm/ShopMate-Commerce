@@ -1,27 +1,18 @@
 from __future__ import annotations
 
-from collections.abc import Generator
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pyotp
-import pytest
 from sqlalchemy import delete, select
 
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.rbac import mask_pii_for_role
-from app.core.security import STAFF_COOKIE_NAME, verify_password
-from app.main import app
+from app.core.security import STAFF_COOKIE_NAME, decrypt_mfa_secret, verify_password
 from app.models.enums import UserStatus
 from app.models.system import AuditLog
 from app.models.users import User
-
-
-@pytest.fixture
-def client() -> Generator[TestClient, None, None]:
-    with TestClient(app) as c:
-        yield c
 
 
 def _login_staff_with_real_totp(
@@ -37,8 +28,9 @@ def _login_staff_with_real_totp(
     with SessionLocal() as db:
         staff = db.scalar(select(User).where(User.email == email))
         assert staff is not None
-        assert staff.mfa_secret
-        code = pyotp.TOTP(staff.mfa_secret).now()
+        plain_secret = decrypt_mfa_secret(staff.mfa_secret)
+        assert plain_secret
+        code = pyotp.TOTP(plain_secret).now()
 
     step2 = client.post(
         "/v1/auth/admin/mfa/verify",
@@ -234,7 +226,8 @@ def test_staff_two_step_mfa_flow(client: TestClient) -> None:
     with SessionLocal() as db:
         staff = db.scalar(select(User).where(User.email == "superadmin@example.com"))
         assert staff is not None and staff.mfa_secret
-        secret = staff.mfa_secret
+        secret = decrypt_mfa_secret(staff.mfa_secret)
+        assert secret
 
     real_code = pyotp.TOTP(secret).now()
     wrong_code = "000000" if real_code != "000000" else "999999"

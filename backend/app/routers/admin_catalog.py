@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.deps import require_permission
+from app.core.sanitize import sanitize_html, sanitize_plain
 from app.models.catalog import Brand, Category, Product, ProductVariant
 from app.models.enums import ProductStatus
 from app.models.users import User
@@ -119,9 +120,9 @@ def _create_single_product(db: Session, payload: AdminProductCreateIn) -> Produc
         category_id=payload.category_id,
         brand_id=payload.brand_id,
         slug=norm_slug,
-        name=payload.name.strip(),
-        short_desc=payload.short_desc.strip(),
-        description=payload.description.strip(),
+        name=sanitize_plain(payload.name),
+        short_desc=sanitize_plain(payload.short_desc),
+        description=sanitize_html(payload.description),
         specs=payload.specs,
         status=payload.status,
         rating_avg=0.0,
@@ -282,11 +283,11 @@ def admin_update_product(
             raise HTTPException(status_code=409, detail="Product slug already exists.")
         product.slug = norm_slug
     if payload.name is not None:
-        product.name = payload.name.strip()
+        product.name = sanitize_plain(payload.name)
     if payload.short_desc is not None:
-        product.short_desc = payload.short_desc.strip()
+        product.short_desc = sanitize_plain(payload.short_desc)
     if payload.description is not None:
-        product.description = payload.description.strip()
+        product.description = sanitize_html(payload.description)
     if payload.specs is not None:
         product.specs = payload.specs
     if payload.status is not None:

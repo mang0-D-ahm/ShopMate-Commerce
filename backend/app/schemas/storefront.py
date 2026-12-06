@@ -107,6 +107,7 @@ class PaginatedProductsOut(CamelModel):
     page: int
     page_size: int = Field(..., alias="pageSize")
     total_pages: int = Field(..., alias="totalPages")
+    next_cursor: str | None = Field(default=None, alias="nextCursor")
 
 
 class ShippingMethodOut(CamelModel):
