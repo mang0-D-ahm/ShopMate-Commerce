@@ -8,8 +8,18 @@ import type { UserProfile } from "@/types/commerce";
 
 const AUTH_STORAGE_KEY = "shopmate_auth_v1";
 const REGISTERED_USERS_KEY = "shopmate_registered_users_v1";
+const CUSTOMER_OVERRIDES_KEY = "shopmate_customer_overrides_v1";
 
 const EMPTY_REGISTERED: StoredRegisteredUser[] = [];
+
+interface CustomerOverride {
+  fullName?: string;
+  phone?: string;
+  status?: UserProfile["status"];
+  password?: string;
+}
+
+type CustomerOverridesMap = Record<string, CustomerOverride>;
 
 interface StoredRegisteredUser {
   profile: UserProfile;
@@ -143,6 +153,32 @@ function writeRegisteredUsers(users: StoredRegisteredUser[]) {
   }
 }
 
+function readCustomerOverrides(): CustomerOverridesMap {
+  if (typeof window === "undefined") {
+    return {};
+  }
+  try {
+    const raw = window.localStorage.getItem(CUSTOMER_OVERRIDES_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return parsed as CustomerOverridesMap;
+  } catch {
+    return {};
+  }
+}
+
+function writeCustomerOverrides(map: CustomerOverridesMap) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CUSTOMER_OVERRIDES_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors cleanly
+  }
+}
+
 // Convenience alias so superadmin@example.com resolves to the super_admin profile
 const SUPER_ADMIN_ALIAS: UserProfile = {
   id: "staff-01",
@@ -180,6 +216,17 @@ export interface RegisterCustomerInput {
   password: string;
 }
 
+export interface UpdateProfileInput {
+  firstName: string;
+  lastName: string;
+  phone?: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthContextValue {
   currentUser: UserProfile | null;
   loginCustomer: (email: string, password: string) => AuthActionResult;
@@ -190,6 +237,9 @@ export interface AuthContextValue {
     password: string,
     mfaCode: string
   ) => AuthActionResult;
+  updateProfile: (input: UpdateProfileInput) => AuthActionResult;
+  changePassword: (input: ChangePasswordInput) => AuthActionResult;
+  deleteAccount: () => AuthActionResult;
   logout: () => void;
 }
 
@@ -226,6 +276,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (registeredMatch.password !== password) {
           return { ok: false, error: "Invalid email or password." };
         }
+        if (registeredMatch.profile.status !== "active") {
+          return {
+            ok: false,
+            error:
+              registeredMatch.profile.status === "deleted"
+                ? "This customer account has been deleted."
+                : `This account is currently ${registeredMatch.profile.status}. Contact support for assistance.`,
+          };
+        }
         const activeProfile: UserProfile = {
           ...registeredMatch.profile,
           lastLoginAt: new Date().toISOString(),
@@ -245,15 +304,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      if (seededCustomer.status !== "active") {
+      const overrides = readCustomerOverrides();
+      const override = overrides[normalized];
+      const mergedCustomer: UserProfile = {
+        ...seededCustomer,
+        fullName: override?.fullName ?? seededCustomer.fullName,
+        phone:
+          override && "phone" in override
+            ? override.phone
+            : seededCustomer.phone,
+        status: override?.status ?? seededCustomer.status,
+      };
+
+      if (override?.password && override.password !== password) {
+        return { ok: false, error: "Invalid email or password." };
+      }
+
+      if (mergedCustomer.status !== "active") {
         return {
           ok: false,
-          error: `This account is currently ${seededCustomer.status}. Contact support for assistance.`,
+          error:
+            mergedCustomer.status === "deleted"
+              ? "This customer account has been deleted."
+              : `This account is currently ${mergedCustomer.status}. Contact support for assistance.`,
         };
       }
 
       const sessionUser: UserProfile = {
-        ...seededCustomer,
+        ...mergedCustomer,
         lastLoginAt: new Date().toISOString(),
       };
       writeAuthSnapshot(sessionUser);
@@ -395,6 +473,170 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [validateStaffCredentials]
   );
 
+  const updateProfile = React.useCallback(
+    (input: UpdateProfileInput): AuthActionResult => {
+      const current = readAuthSnapshot();
+      if (!current || current.userType !== "customer") {
+        return { ok: false, error: "No active customer session found." };
+      }
+
+      const firstName = input.firstName.trim();
+      const lastName = input.lastName.trim();
+      const phone = input.phone?.trim() || undefined;
+
+      if (!firstName || !lastName) {
+        return {
+          ok: false,
+          error: "First name and last name are required.",
+        };
+      }
+
+      const updatedProfile: UserProfile = {
+        ...current,
+        fullName: `${firstName} ${lastName}`,
+        phone,
+      };
+
+      const emailKey = current.email.toLowerCase();
+      const registered = readRegisteredUsers();
+      const regIndex = registered.findIndex(
+        (entry) => entry.profile.email.toLowerCase() === emailKey
+      );
+      if (regIndex >= 0) {
+        const nextRegistered = [...registered];
+        nextRegistered[regIndex] = {
+          ...nextRegistered[regIndex],
+          profile: updatedProfile,
+        };
+        writeRegisteredUsers(nextRegistered);
+      } else {
+        const overrides = readCustomerOverrides();
+        writeCustomerOverrides({
+          ...overrides,
+          [emailKey]: {
+            ...overrides[emailKey],
+            fullName: updatedProfile.fullName,
+            phone: updatedProfile.phone,
+          },
+        });
+      }
+
+      writeAuthSnapshot(updatedProfile);
+      return { ok: true, user: updatedProfile };
+    },
+    []
+  );
+
+  const changePassword = React.useCallback(
+    (input: ChangePasswordInput): AuthActionResult => {
+      const current = readAuthSnapshot();
+      if (!current || current.userType !== "customer") {
+        return { ok: false, error: "No active customer session found." };
+      }
+
+      const currentPassword = input.currentPassword;
+      const newPassword = input.newPassword;
+
+      if (!currentPassword) {
+        return { ok: false, error: "Enter your current password." };
+      }
+      if (newPassword.length < 12) {
+        return {
+          ok: false,
+          error: "New password must be at least 12 characters long.",
+        };
+      }
+      if (newPassword === currentPassword) {
+        return {
+          ok: false,
+          error: "New password must differ from your current password.",
+        };
+      }
+
+      const emailKey = current.email.toLowerCase();
+      const registered = readRegisteredUsers();
+      const regIndex = registered.findIndex(
+        (entry) => entry.profile.email.toLowerCase() === emailKey
+      );
+
+      if (regIndex >= 0) {
+        if (registered[regIndex].password !== currentPassword) {
+          return {
+            ok: false,
+            error: "Current password does not match your account password.",
+          };
+        }
+        const nextRegistered = [...registered];
+        nextRegistered[regIndex] = {
+          ...nextRegistered[regIndex],
+          password: newPassword,
+        };
+        writeRegisteredUsers(nextRegistered);
+      } else {
+        const overrides = readCustomerOverrides();
+        const existingOverride = overrides[emailKey];
+        if (
+          existingOverride?.password &&
+          existingOverride.password !== currentPassword
+        ) {
+          return {
+            ok: false,
+            error: "Current password does not match your account password.",
+          };
+        }
+        writeCustomerOverrides({
+          ...overrides,
+          [emailKey]: {
+            ...existingOverride,
+            password: newPassword,
+          },
+        });
+      }
+
+      return { ok: true, user: current };
+    },
+    []
+  );
+
+  const deleteAccount = React.useCallback((): AuthActionResult => {
+    const current = readAuthSnapshot();
+    if (!current || current.userType !== "customer") {
+      return { ok: false, error: "No active customer session found." };
+    }
+
+    const deletedProfile: UserProfile = {
+      ...current,
+      status: "deleted",
+    };
+
+    const emailKey = current.email.toLowerCase();
+    const registered = readRegisteredUsers();
+    const regIndex = registered.findIndex(
+      (entry) => entry.profile.email.toLowerCase() === emailKey
+    );
+
+    if (regIndex >= 0) {
+      const nextRegistered = [...registered];
+      nextRegistered[regIndex] = {
+        ...nextRegistered[regIndex],
+        profile: deletedProfile,
+      };
+      writeRegisteredUsers(nextRegistered);
+    } else {
+      const overrides = readCustomerOverrides();
+      writeCustomerOverrides({
+        ...overrides,
+        [emailKey]: {
+          ...overrides[emailKey],
+          status: "deleted",
+        },
+      });
+    }
+
+    writeAuthSnapshot(null);
+    return { ok: true, user: deletedProfile };
+  }, []);
+
   const logout = React.useCallback(() => {
     writeAuthSnapshot(null);
   }, []);
@@ -406,6 +648,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       registerCustomer,
       validateStaffCredentials,
       loginStaff,
+      updateProfile,
+      changePassword,
+      deleteAccount,
       logout,
     }),
     [
@@ -414,6 +659,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       registerCustomer,
       validateStaffCredentials,
       loginStaff,
+      updateProfile,
+      changePassword,
+      deleteAccount,
       logout,
     ]
   );
