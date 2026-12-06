@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AdminSystemProvider } from "@/context/admin-system-context";
 import { AuthProvider } from "@/context/auth-context";
 import { CartProvider } from "@/context/cart-context";
 import { CatalogProvider } from "@/context/catalog-context";
@@ -40,24 +41,26 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background font-sans text-foreground">
         <AuthProvider>
-          <CatalogProvider>
-            <InventoryProvider>
-              <OrdersProvider>
-                <ReturnsProvider>
-                  <TicketsProvider>
-                    <ContentProvider>
-                      <CartProvider>
-                        <TooltipProvider>
-                          {children}
-                          <Toaster theme="light" position="bottom-right" />
-                        </TooltipProvider>
-                      </CartProvider>
-                    </ContentProvider>
-                  </TicketsProvider>
-                </ReturnsProvider>
-              </OrdersProvider>
-            </InventoryProvider>
-          </CatalogProvider>
+          <AdminSystemProvider>
+            <CatalogProvider>
+              <InventoryProvider>
+                <OrdersProvider>
+                  <ReturnsProvider>
+                    <TicketsProvider>
+                      <ContentProvider>
+                        <CartProvider>
+                          <TooltipProvider>
+                            {children}
+                            <Toaster theme="light" position="bottom-right" />
+                          </TooltipProvider>
+                        </CartProvider>
+                      </ContentProvider>
+                    </TicketsProvider>
+                  </ReturnsProvider>
+                </OrdersProvider>
+              </InventoryProvider>
+            </CatalogProvider>
+          </AdminSystemProvider>
         </AuthProvider>
       </body>
     </html>

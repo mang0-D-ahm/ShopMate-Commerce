@@ -7,11 +7,15 @@ import type { StaffRole } from "@/types/commerce";
 interface RestrictedAccessCardProps {
   role?: StaffRole;
   areaName: string;
+  title?: string;
+  description?: string;
 }
 
 export function RestrictedAccessCard({
   role,
   areaName,
+  title = "Access Restricted for Your Role",
+  description,
 }: RestrictedAccessCardProps) {
   const roleLabel = role ? STAFF_ROLE_META[role]?.label ?? role : "Current";
 
@@ -20,12 +24,14 @@ export function RestrictedAccessCard({
       <div className="mx-auto flex size-12 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-700">
         <ShieldAlert className="size-5" />
       </div>
-      <h1 className="mt-4 text-xl font-semibold text-zinc-900">
-        Access Restricted for Your Role
-      </h1>
+      <h1 className="mt-4 text-xl font-semibold text-zinc-900">{title}</h1>
       <p className="mt-2 text-sm text-zinc-600">
-        Your active staff role (<strong>{roleLabel}</strong>) does not have
-        permission to view or manage <strong>{areaName}</strong> records.
+        {description ?? (
+          <>
+            Your active staff role (<strong>{roleLabel}</strong>) does not have
+            permission to view or manage <strong>{areaName}</strong> records.
+          </>
+        )}
       </p>
       <Button
         asChild

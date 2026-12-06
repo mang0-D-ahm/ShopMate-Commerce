@@ -111,7 +111,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, AdminArea[]> = {
     "audit_logs",
   ],
   catalog: ["dashboard", "catalog", "reviews", "cms"],
-  inventory: ["dashboard", "inventory", "catalog", "fulfillment"],
+  inventory: ["dashboard", "inventory", "catalog", "fulfillment", "analytics"],
   fulfillment: ["dashboard", "orders", "fulfillment", "returns", "inventory"],
   support: ["dashboard", "orders", "returns", "customers", "support", "reviews"],
   analyst: [
@@ -298,6 +298,27 @@ export function canEditCmsContent(role?: StaffRole): boolean {
     role === "store_manager" ||
     role === "catalog"
   );
+}
+
+export function canViewReports(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "analyst" ||
+    role === "inventory"
+  );
+}
+
+export function canViewAuditLogs(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "analyst"
+  );
+}
+
+export function isSuperAdmin(role?: StaffRole): boolean {
+  return role === "super_admin";
 }
 
 export function shouldMaskCustomerPii(role?: StaffRole): boolean {

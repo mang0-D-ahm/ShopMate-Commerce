@@ -261,6 +261,7 @@ export interface ShippingMethod {
   estimatedDays: string;
   priceCents: number;
   description?: string;
+  isActive?: boolean;
 }
 
 export interface OrderItem {
