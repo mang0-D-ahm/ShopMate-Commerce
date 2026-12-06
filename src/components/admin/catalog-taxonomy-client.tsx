@@ -186,7 +186,7 @@ export function CatalogTaxonomyClient() {
     setCatDialogOpen(true);
   };
 
-  const handleCategorySubmit = (e: React.FormEvent) => {
+  const handleCategorySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
       name: catName,
@@ -197,7 +197,7 @@ export function CatalogTaxonomyClient() {
     };
 
     if (editingCategory) {
-      const res = updateCategory(editingCategory.id, payload);
+      const res = await updateCategory(editingCategory.id, payload);
       if (res.ok) {
         toast.success(`Updated category "${res.data.name}"`);
         setCatDialogOpen(false);
@@ -207,7 +207,7 @@ export function CatalogTaxonomyClient() {
       return;
     }
 
-    const res = createCategory(payload);
+    const res = await createCategory(payload);
     if (res.ok) {
       toast.success(`Created category "${res.data.name}"`);
       setCatDialogOpen(false);
@@ -216,8 +216,8 @@ export function CatalogTaxonomyClient() {
     }
   };
 
-  const handleDeleteCategory = (cat: Category) => {
-    const res = deleteCategory(cat.id);
+  const handleDeleteCategory = async (cat: Category) => {
+    const res = await deleteCategory(cat.id);
     if (res.ok) {
       toast.success(`Deleted category "${cat.name}"`);
     } else {
@@ -246,7 +246,7 @@ export function CatalogTaxonomyClient() {
     setBrandDialogOpen(true);
   };
 
-  const handleBrandSubmit = (e: React.FormEvent) => {
+  const handleBrandSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
       name: brandName,
@@ -256,7 +256,7 @@ export function CatalogTaxonomyClient() {
     };
 
     if (editingBrand) {
-      const res = updateBrand(editingBrand.id, payload);
+      const res = await updateBrand(editingBrand.id, payload);
       if (res.ok) {
         toast.success(`Updated brand "${res.data.name}"`);
         setBrandDialogOpen(false);
@@ -266,7 +266,7 @@ export function CatalogTaxonomyClient() {
       return;
     }
 
-    const res = createBrand(payload);
+    const res = await createBrand(payload);
     if (res.ok) {
       toast.success(`Created brand "${res.data.name}"`);
       setBrandDialogOpen(false);
@@ -275,8 +275,8 @@ export function CatalogTaxonomyClient() {
     }
   };
 
-  const handleDeleteBrand = (brand: Brand) => {
-    const res = deleteBrand(brand.id);
+  const handleDeleteBrand = async (brand: Brand) => {
+    const res = await deleteBrand(brand.id);
     if (res.ok) {
       toast.success(`Deleted brand "${brand.name}"`);
     } else {
@@ -285,9 +285,9 @@ export function CatalogTaxonomyClient() {
   };
 
   // Tag handlers
-  const handleAddTagSubmit = (e: React.FormEvent) => {
+  const handleAddTagSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = addTag(newTagName);
+    const res = await addTag(newTagName);
     if (res.ok) {
       toast.success(`Added tag "${newTagName.trim().toLowerCase()}"`);
       setNewTagName("");
@@ -296,10 +296,10 @@ export function CatalogTaxonomyClient() {
     }
   };
 
-  const handleRenameTagSubmit = (e: React.FormEvent) => {
+  const handleRenameTagSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!renameDialogTag) return;
-    const res = renameTag(renameDialogTag, renameTargetValue);
+    const res = await renameTag(renameDialogTag, renameTargetValue);
     if (res.ok) {
       toast.success(
         `Renamed tag "${renameDialogTag}" to "${renameTargetValue.trim().toLowerCase()}"`
@@ -310,8 +310,8 @@ export function CatalogTaxonomyClient() {
     }
   };
 
-  const handleRemoveTag = (tag: string) => {
-    const res = deleteTag(tag);
+  const handleRemoveTag = async (tag: string) => {
+    const res = await deleteTag(tag);
     if (res.ok) {
       toast.success(`Removed tag "${tag}" across catalog`);
     }

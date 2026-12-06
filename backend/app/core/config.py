@@ -32,6 +32,16 @@ class Settings(BaseSettings):
 
     GEMINI_API_KEY: str = ""
 
+    CHATTERMATE_BASE_URL: str = ""
+    CHATTERMATE_CHAT_PATH: str = "/api/v1/chat/completions"
+    CHATTERMATE_AUTH_HEADER: str = "Authorization"
+    CHATTERMATE_AUTH_PREFIX: str = "Bearer "
+    CHATTERMATE_API_KEY: str = "mock"
+    CHATTERMATE_MODEL: str = "default"
+    CHATTERMATE_TIMEOUT_S: float = 30.0
+    AI_DAILY_TOKEN_BUDGET: int = 250000
+    AI_GUEST_DAILY_MSGS: int = 20
+
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",

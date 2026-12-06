@@ -1,8 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { USERS } from "@/data/mock-db";
+import { DEMO_CREDENTIALS, USERS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import { ROLE_PERMISSIONS } from "@/lib/commerce-rules";
 import type { StaffRole, UserProfile } from "@/types/commerce";
 
@@ -179,24 +187,10 @@ function writeCustomerOverrides(map: CustomerOverridesMap) {
   }
 }
 
-// Convenience alias so superadmin@example.com resolves to the super_admin profile
-const SUPER_ADMIN_ALIAS: UserProfile = {
-  id: "staff-01",
-  email: "superadmin@example.com",
-  fullName: "Alex Chen",
-  phone: "(973) 555-0101",
-  userType: "staff",
-  status: "active",
-  staffRole: "super_admin",
-  permissions: ROLE_PERMISSIONS.super_admin,
-  mfaEnabled: true,
-  createdAt: "2026-01-15T09:00:00Z",
-};
-
 function findStaffAccount(email: string): UserProfile | null {
   const normalized = email.trim().toLowerCase();
-  if (normalized === "superadmin@example.com") {
-    return SUPER_ADMIN_ALIAS;
+  if (normalized === "alex.chen@shopmate.com") {
+    return USERS.find((u) => u.id === "staff-01") ?? null;
   }
   return (
     USERS.find(
@@ -205,8 +199,16 @@ function findStaffAccount(email: string): UserProfile | null {
   );
 }
 
+export interface StaffMfaChallenge {
+  mfaRequired: boolean;
+  mfaSetupRequired: boolean;
+  challengeToken: string;
+  otpauthUri?: string | null;
+  staffEmail: string;
+}
+
 export type AuthActionResult =
-  | { ok: true; user: UserProfile }
+  | { ok: true; user: UserProfile; mfaChallenge?: StaffMfaChallenge }
   | { ok: false; error: string };
 
 export interface RegisterCustomerInput {
@@ -229,22 +231,32 @@ export interface ChangePasswordInput {
 
 export interface AuthContextValue {
   currentUser: UserProfile | null;
-  loginCustomer: (email: string, password: string) => AuthActionResult;
-  registerCustomer: (input: RegisterCustomerInput) => AuthActionResult;
-  validateStaffCredentials: (email: string, password: string) => AuthActionResult;
+  isAuthLoading: boolean;
+  loginCustomer: (email: string, password: string) => Promise<AuthActionResult>;
+  registerCustomer: (input: RegisterCustomerInput) => Promise<AuthActionResult>;
+  validateStaffCredentials: (
+    email: string,
+    password: string
+  ) => Promise<AuthActionResult>;
   loginStaff: (
     email: string,
     password: string,
     mfaCode: string
-  ) => AuthActionResult;
-  updateProfile: (input: UpdateProfileInput) => AuthActionResult;
-  changePassword: (input: ChangePasswordInput) => AuthActionResult;
-  deleteAccount: () => AuthActionResult;
+  ) => Promise<AuthActionResult>;
+  updateProfile: (input: UpdateProfileInput) => Promise<AuthActionResult>;
+  changePassword: (input: ChangePasswordInput) => Promise<AuthActionResult>;
+  deleteAccount: () => Promise<AuthActionResult>;
   switchStaffRole: (role: StaffRole) => AuthActionResult;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
+
+function dispatchAuthChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("shopmate:auth-changed"));
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const storedUser = React.useSyncExternalStore(
@@ -253,11 +265,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     getServerAuthSnapshot
   );
 
+  const [apiUser, setApiUser] = React.useState<UserProfile | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = React.useState<boolean>(IS_API_MODE);
+  const mfaChallengeRef = React.useRef<StaffMfaChallenge | null>(null);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    let cancelled = false;
+
+    async function hydrateSession() {
+      const isAdminRoute =
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/admin");
+
+      const primaryEndpoint = isAdminRoute
+        ? "/v1/auth/admin/me"
+        : "/v1/auth/customer/me";
+      const primaryRealm = isAdminRoute ? "admin" : "customer";
+
+      try {
+        const res = await apiGet<{ user: UserProfile }>(primaryEndpoint, {
+          realm: primaryRealm,
+        });
+        if (!cancelled) {
+          setApiUser(res.user);
+        }
+      } catch {
+        if (!cancelled) {
+          setApiUser(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsAuthLoading(false);
+        }
+      }
+    }
+
+    void hydrateSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const loginCustomer = React.useCallback(
-    (email: string, password: string): AuthActionResult => {
+    async (email: string, password: string): Promise<AuthActionResult> => {
       const normalized = email.trim().toLowerCase();
       if (!normalized || !password) {
         return { ok: false, error: "Please enter both email and password." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const res = await apiPost<{ user: UserProfile }>(
+            "/v1/auth/customer/login",
+            { email: normalized, password },
+            { realm: "customer", skipRefresh: true }
+          );
+          setApiUser(res.user);
+          dispatchAuthChanged();
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return { ok: false, error: getErrorMessage(err, "Sign in failed.") };
+        }
       }
 
       // Enforce strict realm separation
@@ -317,7 +386,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         status: override?.status ?? seededCustomer.status,
       };
 
-      if (override?.password && override.password !== password) {
+      const expectedPassword =
+        override?.password ?? DEMO_CREDENTIALS.customer.password;
+      if (password !== expectedPassword) {
         return { ok: false, error: "Invalid email or password." };
       }
 
@@ -342,7 +413,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const registerCustomer = React.useCallback(
-    (input: RegisterCustomerInput): AuthActionResult => {
+    async (input: RegisterCustomerInput): Promise<AuthActionResult> => {
       const firstName = input.firstName.trim();
       const lastName = input.lastName.trim();
       const email = input.email.trim().toLowerCase();
@@ -358,6 +429,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error: "Password must be at least 12 characters long.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const res = await apiPost<{ user: UserProfile }>(
+            "/v1/auth/customer/register",
+            {
+              firstName,
+              lastName,
+              email,
+              password: input.password,
+            },
+            { realm: "customer", skipRefresh: true }
+          );
+          setApiUser(res.user);
+          dispatchAuthChanged();
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create customer account."),
+          };
+        }
       }
 
       if (findStaffAccount(email)) {
@@ -405,13 +499,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const validateStaffCredentials = React.useCallback(
-    (email: string, password: string): AuthActionResult => {
+    async (email: string, password: string): Promise<AuthActionResult> => {
       const normalized = email.trim().toLowerCase();
       if (!normalized || !password) {
         return {
           ok: false,
           error: "Enter your staff email and password.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const challenge = await apiPost<StaffMfaChallenge>(
+            "/v1/auth/admin/login",
+            { email: normalized, password },
+            { realm: "admin", skipRefresh: true }
+          );
+          mfaChallengeRef.current = challenge;
+          const placeholderUser: UserProfile = {
+            id: "pending-mfa",
+            email: challenge.staffEmail,
+            fullName: challenge.staffEmail,
+            userType: "staff",
+            status: "active",
+            mfaEnabled: true,
+            createdAt: new Date().toISOString(),
+          };
+          return { ok: true, user: placeholderUser, mfaChallenge: challenge };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Invalid staff credentials."),
+          };
+        }
       }
 
       const registeredCustomer = readRegisteredUsers().find(
@@ -432,8 +552,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!staffMatch) {
         return {
           ok: false,
-          error:
-            "Staff account not recognized. Try superadmin@example.com or alex.chen@shopmate.com.",
+          error: "Staff account not recognized. Try superadmin@example.com.",
         };
       }
 
@@ -444,14 +563,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
+      if (password !== DEMO_CREDENTIALS.staff.password) {
+        return {
+          ok: false,
+          error: "Invalid staff email or password.",
+        };
+      }
+
       return { ok: true, user: staffMatch };
     },
     []
   );
 
   const loginStaff = React.useCallback(
-    (email: string, password: string, mfaCode: string): AuthActionResult => {
-      const credCheck = validateStaffCredentials(email, password);
+    async (
+      email: string,
+      password: string,
+      mfaCode: string
+    ): Promise<AuthActionResult> => {
+      if (IS_API_MODE) {
+        const cleanCode = mfaCode.trim();
+        if (!/^\d{6}$/.test(cleanCode)) {
+          return {
+            ok: false,
+            error: "Enter a valid 6-digit authenticator code.",
+          };
+        }
+        const challengeToken = mfaChallengeRef.current?.challengeToken;
+        if (!challengeToken) {
+          return {
+            ok: false,
+            error: "MFA challenge expired. Re-enter your credentials.",
+          };
+        }
+        try {
+          const res = await apiPost<{ user: UserProfile }>(
+            "/v1/auth/admin/mfa/verify",
+            { challengeToken, code: cleanCode },
+            { realm: "admin", skipRefresh: true }
+          );
+          mfaChallengeRef.current = null;
+          setApiUser(res.user);
+          dispatchAuthChanged();
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Invalid authenticator code."),
+          };
+        }
+      }
+
+      const credCheck = await validateStaffCredentials(email, password);
       if (!credCheck.ok) {
         return credCheck;
       }
@@ -475,12 +638,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateProfile = React.useCallback(
-    (input: UpdateProfileInput): AuthActionResult => {
-      const current = readAuthSnapshot();
-      if (!current || current.userType !== "customer") {
-        return { ok: false, error: "No active customer session found." };
-      }
-
+    async (input: UpdateProfileInput): Promise<AuthActionResult> => {
       const firstName = input.firstName.trim();
       const lastName = input.lastName.trim();
       const phone = input.phone?.trim() || undefined;
@@ -490,6 +648,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error: "First name and last name are required.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const res = await apiPatch<{ user: UserProfile }>(
+            "/v1/auth/customer/profile",
+            { firstName, lastName, phone: phone ?? null },
+            { realm: "customer" }
+          );
+          setApiUser(res.user);
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update profile."),
+          };
+        }
+      }
+
+      const current = readAuthSnapshot();
+      if (!current || current.userType !== "customer") {
+        return { ok: false, error: "No active customer session found." };
       }
 
       const updatedProfile: UserProfile = {
@@ -529,12 +709,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const changePassword = React.useCallback(
-    (input: ChangePasswordInput): AuthActionResult => {
-      const current = readAuthSnapshot();
-      if (!current || current.userType !== "customer") {
-        return { ok: false, error: "No active customer session found." };
-      }
-
+    async (input: ChangePasswordInput): Promise<AuthActionResult> => {
       const currentPassword = input.currentPassword;
       const newPassword = input.newPassword;
 
@@ -552,6 +727,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error: "New password must differ from your current password.",
         };
+      }
+
+      if (IS_API_MODE) {
+        if (!apiUser || apiUser.userType !== "customer") {
+          return { ok: false, error: "No active customer session found." };
+        }
+        try {
+          await apiPost(
+            "/v1/auth/customer/change-password",
+            { currentPassword, newPassword },
+            { realm: "customer" }
+          );
+          return { ok: true, user: apiUser };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to change password."),
+          };
+        }
+      }
+
+      const current = readAuthSnapshot();
+      if (!current || current.userType !== "customer") {
+        return { ok: false, error: "No active customer session found." };
       }
 
       const emailKey = current.email.toLowerCase();
@@ -576,10 +775,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         const overrides = readCustomerOverrides();
         const existingOverride = overrides[emailKey];
-        if (
-          existingOverride?.password &&
-          existingOverride.password !== currentPassword
-        ) {
+        const expectedCurrent =
+          existingOverride?.password ?? DEMO_CREDENTIALS.customer.password;
+        if (currentPassword !== expectedCurrent) {
           return {
             ok: false,
             error: "Current password does not match your account password.",
@@ -596,10 +794,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true, user: current };
     },
-    []
+    [apiUser]
   );
 
-  const deleteAccount = React.useCallback((): AuthActionResult => {
+  const deleteAccount = React.useCallback(async (): Promise<AuthActionResult> => {
+    if (IS_API_MODE) {
+      if (!apiUser || apiUser.userType !== "customer") {
+        return { ok: false, error: "No active customer session found." };
+      }
+      try {
+        await apiDelete("/v1/auth/customer/account", { realm: "customer" });
+        const deletedProfile: UserProfile = {
+          ...apiUser,
+          status: "deleted",
+        };
+        setApiUser(null);
+        dispatchAuthChanged();
+        return { ok: true, user: deletedProfile };
+      } catch (err) {
+        return {
+          ok: false,
+          error: getErrorMessage(err, "Unable to delete customer account."),
+        };
+      }
+    }
+
     const current = readAuthSnapshot();
     if (!current || current.userType !== "customer") {
       return { ok: false, error: "No active customer session found." };
@@ -636,10 +855,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     writeAuthSnapshot(null);
     return { ok: true, user: deletedProfile };
-  }, []);
+  }, [apiUser]);
 
   const switchStaffRole = React.useCallback(
     (role: StaffRole): AuthActionResult => {
+      if (IS_API_MODE) {
+        return {
+          ok: false,
+          error:
+            "Role switching is disabled in live API mode. Sign in with a dedicated staff account.",
+        };
+      }
       const current = readAuthSnapshot();
       if (!current || current.userType !== "staff") {
         return {
@@ -658,13 +884,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const logout = React.useCallback(() => {
+  const logout = React.useCallback(async () => {
+    if (IS_API_MODE) {
+      const endpoint =
+        apiUser?.userType === "staff"
+          ? "/v1/auth/admin/logout"
+          : "/v1/auth/customer/logout";
+      const realm = apiUser?.userType === "staff" ? "admin" : "customer";
+      try {
+        await apiPost(endpoint, {}, { realm, skipRefresh: true });
+      } catch {
+        // Always clear client session state cleanly
+      }
+      setApiUser(null);
+      dispatchAuthChanged();
+      return;
+    }
     writeAuthSnapshot(null);
-  }, []);
+  }, [apiUser?.userType]);
+
+  const effectiveUser = IS_API_MODE ? apiUser : storedUser;
 
   const value = React.useMemo<AuthContextValue>(
     () => ({
-      currentUser: storedUser,
+      currentUser: effectiveUser,
+      isAuthLoading,
       loginCustomer,
       registerCustomer,
       validateStaffCredentials,
@@ -676,7 +920,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
     }),
     [
-      storedUser,
+      effectiveUser,
+      isAuthLoading,
       loginCustomer,
       registerCustomer,
       validateStaffCredentials,
@@ -706,6 +951,7 @@ export function useAuth(): AuthContextValue {
     return {
       ...ctx,
       currentUser: null,
+      isAuthLoading: IS_API_MODE,
     };
   }, [ctx, isHydrated]);
 }

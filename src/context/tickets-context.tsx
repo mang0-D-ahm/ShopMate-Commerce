@@ -4,6 +4,13 @@ import * as React from "react";
 import { useAuth } from "@/context/auth-context";
 import { SUPPORT_TICKETS, USERS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import type {
   SupportTicket,
   TicketMessage,
@@ -170,21 +177,68 @@ export interface TicketsContextValue {
     customerEmail?: string
   ) => SupportTicket[];
   getTicketById: (ticketId: string) => SupportTicket | null;
-  createTicket: (input: CreateTicketInput) => TicketActionResult;
-  addTicketMessage: (ticketId: string, body: string) => TicketActionResult;
-  resolveTicket: (ticketId: string) => TicketActionResult;
+  createTicket: (input: CreateTicketInput) => Promise<TicketActionResult>;
+  addTicketMessage: (
+    ticketId: string,
+    body: string
+  ) => Promise<TicketActionResult>;
+  resolveTicket: (ticketId: string) => Promise<TicketActionResult>;
   assignTicket: (
     ticketId: string,
     staffMemberNameOrId: string | null
-  ) => TicketActionResult;
+  ) => Promise<TicketActionResult>;
   updateTicketStatus: (
     ticketId: string,
     status: TicketStatus
-  ) => TicketActionResult;
+  ) => Promise<TicketActionResult>;
   addStaffReply: (
     ticketId: string,
     input: AddStaffReplyInput
-  ) => TicketActionResult;
+  ) => Promise<TicketActionResult>;
+  reloadTickets: () => Promise<void>;
+}
+
+interface BackendTicketMessageShape {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderType?: string;
+  senderRole?: TicketMessage["senderRole"];
+  body: string;
+  isInternalNote?: boolean;
+  createdAt: string;
+}
+
+interface BackendTicketShape
+  extends Omit<SupportTicket, "customerId" | "messages"> {
+  customerId?: string;
+  messages?: BackendTicketMessageShape[];
+}
+
+function mapBackendTicket(raw: BackendTicketShape): SupportTicket {
+  const mappedMessages: TicketMessage[] = (raw.messages ?? []).map((m) => {
+    const role: TicketMessage["senderRole"] =
+      m.senderRole ??
+      (m.senderType === "ai" || m.senderType === "ai_assistant"
+        ? "ai_assistant"
+        : m.senderType === "staff"
+          ? "staff"
+          : "customer");
+    return {
+      id: m.id,
+      senderId: m.senderId,
+      senderName: m.senderName,
+      senderRole: role,
+      body: m.body,
+      isInternalNote: m.isInternalNote,
+      createdAt: m.createdAt,
+    };
+  });
+  return {
+    ...raw,
+    customerId: raw.customerId ?? "customer",
+    messages: mappedMessages,
+  };
 }
 
 const TicketsContext = React.createContext<TicketsContextValue | null>(null);
@@ -232,14 +286,73 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     getServerTicketsSnapshot
   );
 
+  const [apiTickets, setApiTickets] = React.useState<SupportTicket[]>([]);
+
+  const reloadTickets = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    const isAdminRoute =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin");
+
+    try {
+      if (isAdminRoute) {
+        const summaries = await apiGet<BackendTicketShape[]>(
+          "/v1/admin/tickets",
+          { realm: "admin" }
+        );
+        const details = await Promise.all(
+          summaries.slice(0, 40).map((t) =>
+            apiGet<BackendTicketShape>(
+              `/v1/admin/tickets/${encodeURIComponent(t.id)}`,
+              { realm: "admin" }
+            )
+          )
+        );
+        setApiTickets(
+          details
+            .map(mapBackendTicket)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        );
+      } else {
+        const list = await apiGet<BackendTicketShape[]>("/v1/account/tickets", {
+          realm: "customer",
+        });
+        setApiTickets(
+          list
+            .map(mapBackendTicket)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        );
+      }
+    } catch {
+      setApiTickets([]);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadTickets();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadTickets();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadTickets]);
+
   const tickets = React.useMemo(
-    () => mergeTickets(localTickets),
-    [localTickets]
+    () => (IS_API_MODE ? apiTickets : mergeTickets(localTickets)),
+    [apiTickets, localTickets]
   );
 
   const getCustomerTickets = React.useCallback(
     (userIdOrEmail: string, customerEmail?: string) =>
-      filterCustomerTickets(tickets, userIdOrEmail, customerEmail),
+      IS_API_MODE
+        ? tickets
+        : filterCustomerTickets(tickets, userIdOrEmail, customerEmail),
     [tickets]
   );
 
@@ -249,7 +362,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createTicket = React.useCallback(
-    (input: CreateTicketInput): TicketActionResult => {
+    async (input: CreateTicketInput): Promise<TicketActionResult> => {
       const subject = input.subject.trim();
       const message = input.message.trim();
       if (!subject) {
@@ -257,6 +370,31 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       }
       if (!message) {
         return { ok: false, error: "Please describe your issue or question." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<BackendTicketShape>(
+            "/v1/account/tickets",
+            {
+              subject,
+              category: input.category,
+              priority: "medium",
+              message,
+              orderNumber: input.orderNumber?.trim() || null,
+              rmaNumber: input.rmaNumber?.trim() || null,
+            },
+            { realm: "customer" }
+          );
+          const mapped = mapBackendTicket(created);
+          setApiTickets((prev) => [mapped, ...prev]);
+          return { ok: true, ticket: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to open support ticket."),
+          };
+        }
       }
 
       const customerId = input.customerId ?? currentUser?.id ?? "guest";
@@ -304,10 +442,30 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addTicketMessage = React.useCallback(
-    (ticketId: string, body: string): TicketActionResult => {
+    async (ticketId: string, body: string): Promise<TicketActionResult> => {
       const trimmed = body.trim();
       if (!trimmed) {
         return { ok: false, error: "Reply message cannot be empty." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<BackendTicketShape>(
+            `/v1/account/tickets/${encodeURIComponent(ticketId)}/messages`,
+            { body: trimmed },
+            { realm: "customer" }
+          );
+          const mapped = mapBackendTicket(updated);
+          setApiTickets((prev) =>
+            prev.map((t) => (t.id === mapped.id ? mapped : t))
+          );
+          return { ok: true, ticket: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to post ticket reply."),
+          };
+        }
       }
 
       const currentLocal = readLocalTicketsSnapshot();
@@ -357,7 +515,42 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resolveTicket = React.useCallback(
-    (ticketId: string): TicketActionResult => {
+    async (ticketId: string): Promise<TicketActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          if (currentUser?.userType === "staff") {
+            const updated = await apiPatch<BackendTicketShape>(
+              `/v1/admin/tickets/${encodeURIComponent(ticketId)}`,
+              { status: "resolved" },
+              { realm: "admin" }
+            );
+            const mapped = mapBackendTicket(updated);
+            setApiTickets((prev) =>
+              prev.map((t) => (t.id === mapped.id ? mapped : t))
+            );
+            return { ok: true, ticket: mapped };
+          }
+          const updated = await apiPost<BackendTicketShape>(
+            `/v1/account/tickets/${encodeURIComponent(ticketId)}/messages`,
+            { body: "Customer marked this issue as resolved." },
+            { realm: "customer" }
+          );
+          const mapped = {
+            ...mapBackendTicket(updated),
+            status: "resolved" as TicketStatus,
+          };
+          setApiTickets((prev) =>
+            prev.map((t) => (t.id === mapped.id ? mapped : t))
+          );
+          return { ok: true, ticket: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to resolve ticket."),
+          };
+        }
+      }
+
       const currentLocal = readLocalTicketsSnapshot();
       const merged = mergeTickets(currentLocal);
       const target = findTicketByIdOrNumber(merged, ticketId);
@@ -383,14 +576,34 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       writeLocalTicketsSnapshot(nextLocal);
       return { ok: true, ticket: updatedTicket };
     },
-    []
+    [currentUser]
   );
 
   const assignTicket = React.useCallback(
-    (
+    async (
       ticketId: string,
       staffMemberNameOrId: string | null
-    ): TicketActionResult => {
+    ): Promise<TicketActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<BackendTicketShape>(
+            `/v1/admin/tickets/${encodeURIComponent(ticketId)}`,
+            { assignedStaffId: staffMemberNameOrId?.trim() || "" },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendTicket(updated);
+          setApiTickets((prev) =>
+            prev.map((t) => (t.id === mapped.id ? mapped : t))
+          );
+          return { ok: true, ticket: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to assign ticket."),
+          };
+        }
+      }
+
       const currentLocal = readLocalTicketsSnapshot();
       const target = findTicketByIdOrNumber(
         mergeTickets(currentLocal),
@@ -429,7 +642,30 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateTicketStatus = React.useCallback(
-    (ticketId: string, status: TicketStatus): TicketActionResult => {
+    async (
+      ticketId: string,
+      status: TicketStatus
+    ): Promise<TicketActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<BackendTicketShape>(
+            `/v1/admin/tickets/${encodeURIComponent(ticketId)}`,
+            { status },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendTicket(updated);
+          setApiTickets((prev) =>
+            prev.map((t) => (t.id === mapped.id ? mapped : t))
+          );
+          return { ok: true, ticket: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update ticket status."),
+          };
+        }
+      }
+
       const currentLocal = readLocalTicketsSnapshot();
       const target = findTicketByIdOrNumber(
         mergeTickets(currentLocal),
@@ -455,10 +691,36 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addStaffReply = React.useCallback(
-    (ticketId: string, input: AddStaffReplyInput): TicketActionResult => {
+    async (
+      ticketId: string,
+      input: AddStaffReplyInput
+    ): Promise<TicketActionResult> => {
       const cleanBody = input.body.trim();
       if (!cleanBody) {
         return { ok: false, error: "Message cannot be empty." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<BackendTicketShape>(
+            `/v1/admin/tickets/${encodeURIComponent(ticketId)}/messages`,
+            {
+              body: cleanBody,
+              isInternalNote: Boolean(input.isInternalNote),
+            },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendTicket(updated);
+          setApiTickets((prev) =>
+            prev.map((t) => (t.id === mapped.id ? mapped : t))
+          );
+          return { ok: true, ticket: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to post staff reply."),
+          };
+        }
       }
 
       const currentLocal = readLocalTicketsSnapshot();
@@ -515,6 +777,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       assignTicket,
       updateTicketStatus,
       addStaffReply,
+      reloadTickets,
     }),
     [
       tickets,
@@ -526,6 +789,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       assignTicket,
       updateTicketStatus,
       addStaffReply,
+      reloadTickets,
     ]
   );
 
@@ -544,6 +808,14 @@ export function useTickets(): TicketsContextValue {
   return React.useMemo<TicketsContextValue>(() => {
     if (isHydrated) {
       return ctx;
+    }
+    if (IS_API_MODE) {
+      return {
+        ...ctx,
+        tickets: [],
+        getCustomerTickets: () => [],
+        getTicketById: () => null,
+      };
     }
     return {
       ...ctx,

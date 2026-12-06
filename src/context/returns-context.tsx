@@ -5,6 +5,12 @@ import { useInventory } from "@/context/inventory-context";
 import { useOrders } from "@/context/orders-context";
 import { RETURN_REQUESTS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiGet,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import { canTransitionReturnStatus } from "@/lib/commerce-rules";
 import { generateTrackingNumber } from "@/lib/simulated-carrier";
 import type {
@@ -200,20 +206,33 @@ export interface ReturnsContextValue {
   ) => EligibleReturnOrder[];
   createReturnRequest: (
     input: CreateReturnRequestInput
-  ) => ReturnMutationResult;
+  ) => Promise<ReturnMutationResult>;
   transitionReturnStatus: (
     rmaNumber: string,
     nextStatus: ReturnStatus,
     input: TransitionReturnInput
-  ) => ReturnMutationResult;
+  ) => Promise<ReturnMutationResult>;
   recordReturnInspection: (
     rmaNumber: string,
     input: RecordReturnInspectionInput
-  ) => ReturnMutationResult;
+  ) => Promise<ReturnMutationResult>;
   processSimulatedRefund: (
     rmaNumber: string,
     input: ProcessSimulatedRefundInput
-  ) => ReturnMutationResult;
+  ) => Promise<ReturnMutationResult>;
+  reloadReturns: () => Promise<void>;
+}
+
+type BackendReturnShape = Omit<ReturnRequest, "timeline"> & {
+  timeline?: ReturnTimelineEvent[];
+  activityLog?: ReturnTimelineEvent[];
+};
+
+function mapBackendReturn(raw: BackendReturnShape): ReturnRequest {
+  return {
+    ...raw,
+    timeline: raw.timeline ?? raw.activityLog ?? [],
+  };
 }
 
 const ReturnsContext = React.createContext<ReturnsContextValue | null>(null);
@@ -303,8 +322,9 @@ function generateNextRmaNumber(existingReturns: ReturnRequest[]): string {
 }
 
 export function ReturnsProvider({ children }: { children: React.ReactNode }) {
-  const { warehouses, adjustStock } = useInventory();
-  const { getOrderByNumber, syncOrderReturnSettlement } = useOrders();
+  const { warehouses, adjustStock, reloadInventory } = useInventory();
+  const { getOrderByNumber, syncOrderReturnSettlement, reloadOrders } =
+    useOrders();
 
   const localReturns = React.useSyncExternalStore(
     subscribeToReturns,
@@ -312,9 +332,57 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
     getServerReturnsSnapshot
   );
 
+  const [apiReturns, setApiReturns] = React.useState<ReturnRequest[]>([]);
+
+  const reloadReturns = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    const isAdminRoute =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin");
+
+    try {
+      if (isAdminRoute) {
+        const list = await apiGet<BackendReturnShape[]>("/v1/admin/returns", {
+          realm: "admin",
+        });
+        setApiReturns(
+          list
+            .map(mapBackendReturn)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        );
+      } else {
+        const list = await apiGet<BackendReturnShape[]>("/v1/account/returns", {
+          realm: "customer",
+        });
+        setApiReturns(
+          list
+            .map(mapBackendReturn)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        );
+      }
+    } catch {
+      setApiReturns([]);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadReturns();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadReturns();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadReturns]);
+
   const returns = React.useMemo<ReturnRequest[]>(
-    () => mergeReturnsList(localReturns),
-    [localReturns]
+    () => (IS_API_MODE ? apiReturns : mergeReturnsList(localReturns)),
+    [apiReturns, localReturns]
   );
 
   const getCustomerReturns = React.useCallback(
@@ -349,7 +417,7 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createReturnRequest = React.useCallback(
-    (input: CreateReturnRequestInput): ReturnMutationResult => {
+    async (input: CreateReturnRequestInput): Promise<ReturnMutationResult> => {
       if (input.order.status !== "delivered") {
         return {
           ok: false,
@@ -361,6 +429,34 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error: "Select at least one item to return.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<BackendReturnShape>(
+            "/v1/account/returns",
+            {
+              orderNumber: input.order.orderNumber,
+              reason: input.reason,
+              preferredResolution: input.preferredResolution,
+              customerNotes: input.customerNotes?.trim() || null,
+              items: input.items.map((sel) => ({
+                orderItemId: sel.orderItem.id,
+                quantity: sel.quantity,
+                reasonDetail: input.customerNotes?.trim() || null,
+              })),
+            },
+            { realm: "customer" }
+          );
+          const mapped = mapBackendReturn(created);
+          setApiReturns((prev) => [mapped, ...prev]);
+          return { ok: true, returnRequest: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create return request."),
+          };
+        }
       }
 
       const currentLocal = readLocalReturnsSnapshot();
@@ -438,12 +534,39 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const transitionReturnStatus = React.useCallback(
-    (
+    async (
       rmaNumber: string,
       nextStatus: ReturnStatus,
       input: TransitionReturnInput
-    ): ReturnMutationResult => {
+    ): Promise<ReturnMutationResult> => {
       const normalized = rmaNumber.trim().toUpperCase();
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<BackendReturnShape>(
+            `/v1/admin/returns/${encodeURIComponent(normalized)}/transition`,
+            {
+              status: nextStatus,
+              note: input.note?.trim() || "",
+              carrier: input.carrier || "UPS",
+            },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendReturn(updated);
+          setApiReturns((prev) =>
+            prev.map((r) =>
+              r.rmaNumber.toUpperCase() === normalized ? mapped : r
+            )
+          );
+          return { ok: true, returnRequest: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to transition RMA status."),
+          };
+        }
+      }
+
       const currentLocal = readLocalReturnsSnapshot();
       const target =
         mergeReturnsList(currentLocal).find(
@@ -521,11 +644,50 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const recordReturnInspection = React.useCallback(
-    (
+    async (
       rmaNumber: string,
       input: RecordReturnInspectionInput
-    ): ReturnMutationResult => {
+    ): Promise<ReturnMutationResult> => {
       const normalized = rmaNumber.trim().toUpperCase();
+      const notes = input.notes.trim();
+      if (!notes) {
+        return {
+          ok: false,
+          error: "Enter inspection findings before saving outcome.",
+        };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<BackendReturnShape>(
+            `/v1/admin/returns/${encodeURIComponent(normalized)}/inspect`,
+            {
+              condition: input.condition,
+              outcome: input.outcome,
+              notes,
+              restockWarehouseId:
+                input.condition === "resellable"
+                  ? input.restockWarehouseId ?? null
+                  : null,
+            },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendReturn(updated);
+          setApiReturns((prev) =>
+            prev.map((r) =>
+              r.rmaNumber.toUpperCase() === normalized ? mapped : r
+            )
+          );
+          void reloadInventory();
+          return { ok: true, returnRequest: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to record return inspection."),
+          };
+        }
+      }
+
       const currentLocal = readLocalReturnsSnapshot();
       const target =
         mergeReturnsList(currentLocal).find(
@@ -540,14 +702,6 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
         return {
           ok: false,
           error: `RMA must be in "received" or "inspected" status before recording inspection.`,
-        };
-      }
-
-      const notes = input.notes.trim();
-      if (!notes) {
-        return {
-          ok: false,
-          error: "Enter inspection findings before saving outcome.",
         };
       }
 
@@ -622,15 +776,43 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
       writeLocalReturnsSnapshot(upsertLocalReturn(currentLocal, updated));
       return { ok: true, returnRequest: updated };
     },
-    [adjustStock]
+    [adjustStock, reloadInventory]
   );
 
   const processSimulatedRefund = React.useCallback(
-    (
+    async (
       rmaNumber: string,
       input: ProcessSimulatedRefundInput
-    ): ReturnMutationResult => {
+    ): Promise<ReturnMutationResult> => {
       const normalized = rmaNumber.trim().toUpperCase();
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<BackendReturnShape>(
+            `/v1/admin/returns/${encodeURIComponent(normalized)}/refund`,
+            {
+              refundStatus: input.refundStatus,
+              refundAmountCents: Math.max(0, Math.round(input.amountCents)),
+              note: input.note?.trim() || "",
+            },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendReturn(updated);
+          setApiReturns((prev) =>
+            prev.map((r) =>
+              r.rmaNumber.toUpperCase() === normalized ? mapped : r
+            )
+          );
+          void reloadOrders();
+          return { ok: true, returnRequest: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to record refund status."),
+          };
+        }
+      }
+
       const currentLocal = readLocalReturnsSnapshot();
       const target =
         mergeReturnsList(currentLocal).find(
@@ -697,7 +879,7 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
       writeLocalReturnsSnapshot(upsertLocalReturn(currentLocal, updated));
       return { ok: true, returnRequest: updated };
     },
-    [getOrderByNumber, syncOrderReturnSettlement]
+    [getOrderByNumber, reloadOrders, syncOrderReturnSettlement]
   );
 
   const value = React.useMemo<ReturnsContextValue>(
@@ -710,6 +892,7 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
       transitionReturnStatus,
       recordReturnInspection,
       processSimulatedRefund,
+      reloadReturns,
     }),
     [
       returns,
@@ -720,6 +903,7 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
       transitionReturnStatus,
       recordReturnInspection,
       processSimulatedRefund,
+      reloadReturns,
     ]
   );
 
@@ -738,6 +922,15 @@ export function useReturns(): ReturnsContextValue {
   return React.useMemo<ReturnsContextValue>(() => {
     if (isHydrated) {
       return ctx;
+    }
+    if (IS_API_MODE) {
+      return {
+        ...ctx,
+        returns: [],
+        getCustomerReturns: () => [],
+        getReturnByNumber: () => null,
+        getEligibleOrdersForReturn: () => [],
+      };
     }
     return {
       ...ctx,

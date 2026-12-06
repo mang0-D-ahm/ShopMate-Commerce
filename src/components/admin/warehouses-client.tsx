@@ -122,7 +122,7 @@ export function WarehousesClient() {
     setDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -140,7 +140,7 @@ export function WarehousesClient() {
     };
 
     if (editingWarehouse) {
-      const res = updateWarehouse(editingWarehouse.id, payload);
+      const res = await updateWarehouse(editingWarehouse.id, payload);
       if (res.ok) {
         toast.success(`Updated warehouse ${res.data.code}`);
         setDialogOpen(false);
@@ -151,7 +151,7 @@ export function WarehousesClient() {
       return;
     }
 
-    const res = createWarehouse(payload);
+    const res = await createWarehouse(payload);
     if (res.ok) {
       toast.success(`Created warehouse ${res.data.code}`);
       setDialogOpen(false);
@@ -161,8 +161,8 @@ export function WarehousesClient() {
     }
   };
 
-  const handleDelete = (wh: Warehouse) => {
-    const res = deleteWarehouse(wh.id);
+  const handleDelete = async (wh: Warehouse) => {
+    const res = await deleteWarehouse(wh.id);
     if (res.ok) {
       toast.success(`Deleted warehouse ${wh.code}`);
     } else {

@@ -43,6 +43,7 @@ import { useCatalog } from "@/context/catalog-context";
 import { useInventory } from "@/context/inventory-context";
 import { useOrders } from "@/context/orders-context";
 import { useReturns } from "@/context/returns-context";
+import { apiGet, getErrorMessage, IS_API_MODE } from "@/lib/api-client";
 import { canViewReports, shouldMaskCustomerPii } from "@/lib/commerce-rules";
 import { formatMoney } from "@/lib/format";
 import type { CarrierCode } from "@/types/commerce";
@@ -437,60 +438,77 @@ export function ReportsClient() {
     );
   }
 
-  const handleExportActiveReport = () => {
+  const handleExportActiveReport = async () => {
     let filename = `shopmate-report-${activeTab}.csv`;
-    let csvLines: string[] = [];
+    let csvText = "";
 
-    if (activeTab === "sales") {
-      filename = `shopmate-sales-report-${dateRange}.csv`;
-      csvLines = [
-        ["Category", "Units Sold", "Gross Revenue (USD)"].join(","),
-        ...salesMetrics.categoryRows.map((row) =>
-          [row.name, row.units, row.revenueUsd.toFixed(2)]
-            .map(escapeCsv)
-            .join(",")
-        ),
-      ];
-    } else if (activeTab === "inventory") {
-      filename = `shopmate-inventory-valuation.csv`;
-      csvLines = [
-        ["SKU", "Product", "Warehouse", "Available", "Reorder Point", "Retail Value (USD)"].join(","),
-        ...inventoryMetrics.atRiskRows.map((row) =>
-          [
-            row.sku,
-            row.productName,
-            row.warehouseCode,
-            row.available,
-            row.reorderPoint,
-            (row.valueAtRiskCents / 100).toFixed(2),
-          ]
-            .map(escapeCsv)
-            .join(",")
-        ),
-      ];
-    } else if (activeTab === "returns") {
-      filename = `shopmate-returns-report-${dateRange}.csv`;
-      csvLines = [
-        ["Resolution Bucket", "RMA Count", "Simulated Refund Value (USD)"].join(","),
-        ...returnsMetrics.resolutionRows.map((row) =>
-          [row.label, row.count, (row.cents / 100).toFixed(2)]
-            .map(escapeCsv)
-            .join(",")
-        ),
-      ];
+    if (IS_API_MODE) {
+      const apiReportType = activeTab === "carriers" ? "fulfillment" : activeTab;
+      const apiRange = dateRange === "all" ? "90d" : dateRange;
+      filename = `shopmate-${apiReportType}-report-${dateRange}.csv`;
+      try {
+        csvText = await apiGet<string>(
+          `/v1/admin/reports/${apiReportType}/export.csv?range=${encodeURIComponent(apiRange)}`,
+          { realm: "admin", responseType: "text" }
+        );
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Unable to export report CSV."));
+        return;
+      }
     } else {
-      filename = `shopmate-carrier-performance-${dateRange}.csv`;
-      csvLines = [
-        ["Carrier", "Total Shipments", "Delivered", "Active In Transit", "Delayed / Exceptions"].join(","),
-        ...carrierMetrics.carrierRows.map((row) =>
-          [row.carrier, row.total, row.delivered, row.inTransit, row.exceptions]
-            .map(escapeCsv)
-            .join(",")
-        ),
-      ];
+      let csvLines: string[] = [];
+      if (activeTab === "sales") {
+        filename = `shopmate-sales-report-${dateRange}.csv`;
+        csvLines = [
+          ["Category", "Units Sold", "Gross Revenue (USD)"].join(","),
+          ...salesMetrics.categoryRows.map((row) =>
+            [row.name, row.units, row.revenueUsd.toFixed(2)]
+              .map(escapeCsv)
+              .join(",")
+          ),
+        ];
+      } else if (activeTab === "inventory") {
+        filename = `shopmate-inventory-valuation.csv`;
+        csvLines = [
+          ["SKU", "Product", "Warehouse", "Available", "Reorder Point", "Retail Value (USD)"].join(","),
+          ...inventoryMetrics.atRiskRows.map((row) =>
+            [
+              row.sku,
+              row.productName,
+              row.warehouseCode,
+              row.available,
+              row.reorderPoint,
+              (row.valueAtRiskCents / 100).toFixed(2),
+            ]
+              .map(escapeCsv)
+              .join(",")
+          ),
+        ];
+      } else if (activeTab === "returns") {
+        filename = `shopmate-returns-report-${dateRange}.csv`;
+        csvLines = [
+          ["Resolution Bucket", "RMA Count", "Simulated Refund Value (USD)"].join(","),
+          ...returnsMetrics.resolutionRows.map((row) =>
+            [row.label, row.count, (row.cents / 100).toFixed(2)]
+              .map(escapeCsv)
+              .join(",")
+          ),
+        ];
+      } else {
+        filename = `shopmate-carrier-performance-${dateRange}.csv`;
+        csvLines = [
+          ["Carrier", "Total Shipments", "Delivered", "Active In Transit", "Delayed / Exceptions"].join(","),
+          ...carrierMetrics.carrierRows.map((row) =>
+            [row.carrier, row.total, row.delivered, row.inTransit, row.exceptions]
+              .map(escapeCsv)
+              .join(",")
+          ),
+        ];
+      }
+      csvText = csvLines.join("\n");
     }
 
-    const blob = new Blob([csvLines.join("\n")], {
+    const blob = new Blob([csvText], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);

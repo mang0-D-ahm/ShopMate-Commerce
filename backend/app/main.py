@@ -33,6 +33,7 @@ from app.routers import (
     admin_returns,
     admin_support,
     admin_system,
+    ai,
     auth_admin,
     auth_customer,
     storefront_cart,
@@ -115,6 +116,7 @@ app.include_router(admin_support.router)
 app.include_router(admin_cms.router)
 app.include_router(admin_reports.router)
 app.include_router(admin_system.router)
+app.include_router(ai.router)
 
 
 @app.get("/health")

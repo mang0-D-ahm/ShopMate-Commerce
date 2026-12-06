@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import {
+  AlertTriangle,
   ArrowUpRight,
   Bot,
   ChevronDown,
@@ -12,6 +13,8 @@ import {
   Send,
   ShoppingCart,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   TicketCheck,
   Wrench,
   X,
@@ -33,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { useAi, type AiUserType } from "@/context/ai-context";
 import { useAuth } from "@/context/auth-context";
-import { useCart } from "@/context/cart-context";
+import { setLiveVariantStock, useCart } from "@/context/cart-context";
 import { useCatalog } from "@/context/catalog-context";
 import { useContent } from "@/context/content-context";
 import { useInventory } from "@/context/inventory-context";
@@ -46,13 +49,21 @@ import {
   type AiToolExecution,
   runAiAssistantTurn,
 } from "@/lib/ai-assistant-engine";
+import {
+  ApiError,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
-import type { SupportTicket } from "@/types/commerce";
+import type { Product, ProductVariant, SupportTicket } from "@/types/commerce";
 
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
+  backendMessageId?: string;
+  feedbackRating?: "up" | "down";
   toolsUsed?: AiToolExecution[];
   recommendedProducts?: AiProductRecommendation[];
   orderSnapshot?: AiOrderSnapshot;
@@ -175,12 +186,16 @@ export function AiAssistantWidget() {
   const { orders, shipments } = useOrders();
   const { cmsPages, faqs } = useContent();
   const { addItem } = useCart();
-  const { createTicket } = useTickets();
+  const { createTicket, reloadTickets } = useTickets();
 
   const [isOpen, setIsOpen] = React.useState(false);
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = React.useState("");
   const [isThinking, setIsThinking] = React.useState(false);
+  const [conversationId, setConversationId] = React.useState<string | null>(null);
+  const [unavailableBanner, setUnavailableBanner] = React.useState<string | null>(
+    null
+  );
 
   // Inline Handoff Panel State
   const [handoffOpen, setHandoffOpen] = React.useState(false);
@@ -262,14 +277,38 @@ export function AiAssistantWidget() {
     }
     setIsThinking(false);
     setMessages([]);
+    setConversationId(null);
+    setUnavailableBanner(null);
     setHandoffOpen(false);
     setHandoffError(null);
     sessionIdRef.current = createSessionId();
   };
 
-  const sendMessage = (rawText: string) => {
+  const handleFeedback = async (
+    msgId: string,
+    backendMessageId: string,
+    rating: "up" | "down"
+  ) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, feedbackRating: rating } : m))
+    );
+    if (!IS_API_MODE || !conversationId) return;
+    try {
+      await apiPost(
+        "/v1/ai/feedback",
+        { conversationId, messageId: backendMessageId, rating },
+        { realm: "customer" }
+      );
+      toast.success("Thanks for your feedback");
+    } catch {
+      // Non-blocking
+    }
+  };
+
+  const sendMessage = async (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed || isThinking) return;
+    setUnavailableBanner(null);
 
     const activeSessionId = getActiveSessionId();
     messageSeqRef.current += 1;
@@ -292,6 +331,179 @@ export function AiAssistantWidget() {
     setMessages((prev) => [...prev, userMsg]);
     setInputValue("");
     setIsThinking(true);
+
+    if (IS_API_MODE) {
+      try {
+        const res = await apiPost<{
+          conversationId: string;
+          messageId: string;
+          replyText: string;
+          intent: string;
+          toolsUsed: AiToolExecution[];
+          recommendedProducts: Array<{
+            productId: string;
+            variantId: string;
+            slug: string;
+            sku: string;
+            name: string;
+            variantTitle: string;
+            priceCents: number;
+            compareAtCents?: number | null;
+            availableStock: number;
+            imageUrl: string;
+            ratingAvg: number;
+            ratingCount: number;
+          }>;
+          orderSnapshot?: AiOrderSnapshot | null;
+          policyLinks?: AiPolicyLink[];
+          suggestHandoff?: boolean;
+          status: string;
+          promptTokens: number;
+          completionTokens: number;
+          latencyMs: number;
+          estimatedCostCents: number;
+        }>(
+          "/v1/ai/storefront/chat",
+          {
+            message: trimmed,
+            conversationId,
+            history: priorHistory,
+          },
+          { realm: "customer" }
+        );
+
+        setConversationId(res.conversationId);
+        const mappedRecs: AiProductRecommendation[] = (
+          res.recommendedProducts ?? []
+        ).map((card) => {
+          setLiveVariantStock(card.variantId, card.availableStock);
+          const matchedProd = products.find((p) => p.id === card.productId);
+          const variantObj: ProductVariant = matchedProd?.variants.find(
+            (v) => v.id === card.variantId
+          ) ?? {
+            id: card.variantId,
+            productId: card.productId,
+            sku: card.sku,
+            title: card.variantTitle,
+            priceCents: card.priceCents,
+            compareAtCents: card.compareAtCents ?? undefined,
+            weightGrams: 0,
+            options: {},
+            isDefault: true,
+          };
+          const productObj: Product = matchedProd ?? {
+            id: card.productId,
+            categoryId: "",
+            brandId: "",
+            slug: card.slug,
+            name: card.name,
+            shortDesc: "",
+            description: "",
+            specs: {},
+            status: "active",
+            ratingAvg: card.ratingAvg,
+            ratingCount: card.ratingCount,
+            tags: [],
+            images: card.imageUrl
+              ? [
+                  {
+                    id: `img-${card.productId}`,
+                    url: card.imageUrl,
+                    alt: card.name,
+                    sortOrder: 1,
+                    isPrimary: true,
+                  },
+                ]
+              : [],
+            variants: [variantObj],
+            isFeatured: false,
+            isBestSeller: false,
+            isNewArrival: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+          return {
+            product: productObj,
+            variant: variantObj,
+            availableStock: card.availableStock,
+            priceCents: card.priceCents,
+            imageUrl: card.imageUrl,
+          };
+        });
+
+        messageSeqRef.current += 1;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `msg-a-${messageSeqRef.current}`,
+            role: "assistant",
+            text: res.replyText,
+            backendMessageId: res.messageId,
+            toolsUsed: res.toolsUsed,
+            recommendedProducts: mappedRecs,
+            orderSnapshot: res.orderSnapshot ?? undefined,
+            policyLinks: res.policyLinks,
+            suggestHandoff: res.suggestHandoff,
+          },
+        ]);
+        const normalizedIntent = (
+          ["product_search", "order_status", "policy_faq", "return_help", "handoff", "guardrail_blocked"].includes(res.intent)
+            ? res.intent
+            : "policy_faq"
+        ) as
+          | "product_search"
+          | "order_status"
+          | "policy_faq"
+          | "return_help"
+          | "handoff"
+          | "guardrail_blocked";
+        const normalizedStatus = (
+          res.status === "blocked_guardrail" || res.status === "rate_limited"
+            ? res.status
+            : res.status === "budget_exceeded" || res.status === "disabled"
+              ? "rate_limited"
+              : "success"
+        ) as "success" | "blocked_guardrail" | "rate_limited";
+
+        recordInteraction({
+          sessionId: activeSessionId,
+          userType,
+          intent: normalizedIntent,
+          toolsUsed: (res.toolsUsed ?? []).map((t) => t.tool),
+          promptTokens: res.promptTokens ?? 0,
+          completionTokens: res.completionTokens ?? 0,
+          latencyMs: res.latencyMs ?? 0,
+          estimatedCostCents: res.estimatedCostCents ?? 0,
+          handedOff: false,
+          status: normalizedStatus,
+          queryPreview: trimmed.slice(0, 100),
+        });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 503) {
+          setUnavailableBanner(
+            "Assistant unavailable — browse or contact support."
+          );
+        } else {
+          const msgText = getErrorMessage(
+            err,
+            "Unable to reach ShopMate AI right now."
+          );
+          messageSeqRef.current += 1;
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `msg-a-${messageSeqRef.current}`,
+              role: "assistant",
+              text: msgText,
+              suggestHandoff: true,
+            },
+          ]);
+        }
+      } finally {
+        setIsThinking(false);
+      }
+      return;
+    }
 
     if (replyTimerRef.current !== null) {
       window.clearTimeout(replyTimerRef.current);
@@ -348,11 +560,11 @@ export function AiAssistantWidget() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    sendMessage(inputValue);
+    void sendMessage(inputValue);
   };
 
-  const handleProductAddToCart = (rec: AiProductRecommendation) => {
-    const result = addItem({
+  const handleProductAddToCart = async (rec: AiProductRecommendation) => {
+    const result = await addItem({
       productId: rec.product.id,
       productSlug: rec.product.slug,
       variantId: rec.variant.id,
@@ -370,7 +582,7 @@ export function AiAssistantWidget() {
     }
   };
 
-  const handleSubmitHandoff = (event: React.FormEvent) => {
+  const handleSubmitHandoff = async (event: React.FormEvent) => {
     event.preventDefault();
     setHandoffError(null);
 
@@ -393,20 +605,65 @@ export function AiAssistantWidget() {
     }
 
     const transcript = formatTranscriptForTicket(messages, handoffNote);
-    const created = createTicket({
-      subject,
-      category: handoffCategory,
-      message: transcript,
-      orderNumber: handoffOrderNumber.trim() || undefined,
-      customerId: isSignedInCustomer ? currentUser.id : "guest",
-      customerName: effectiveName,
-      customerEmail: effectiveEmail,
-      aiHandoff: true,
-    });
 
-    if (!created.ok) {
-      setHandoffError(created.error);
-      return;
+    let ticketIdentity: {
+      id: string;
+      ticketNumber: string;
+      subject: string;
+    };
+
+    if (IS_API_MODE) {
+      try {
+        const res = await apiPost<{
+          ticketId: string;
+          ticketNumber: string;
+        }>(
+          "/v1/ai/handoff",
+          {
+            conversationId,
+            subject,
+            category: handoffCategory,
+            customerName: effectiveName,
+            customerEmail: effectiveEmail,
+            orderNumber: handoffOrderNumber.trim() || null,
+            note: handoffNote.trim(),
+            transcript,
+          },
+          { realm: "customer" }
+        );
+        ticketIdentity = {
+          id: res.ticketId,
+          ticketNumber: res.ticketNumber,
+          subject,
+        };
+        void reloadTickets();
+      } catch (err) {
+        setHandoffError(
+          getErrorMessage(err, "Unable to escalate to human support.")
+        );
+        return;
+      }
+    } else {
+      const created = await createTicket({
+        subject,
+        category: handoffCategory,
+        message: transcript,
+        orderNumber: handoffOrderNumber.trim() || undefined,
+        customerId: isSignedInCustomer ? currentUser.id : "guest",
+        customerName: effectiveName,
+        customerEmail: effectiveEmail,
+        aiHandoff: true,
+      });
+
+      if (!created.ok) {
+        setHandoffError(created.error);
+        return;
+      }
+      ticketIdentity = {
+        id: created.ticket.id,
+        ticketNumber: created.ticket.ticketNumber,
+        subject: created.ticket.subject,
+      };
     }
 
     recordInteraction({
@@ -420,7 +677,7 @@ export function AiAssistantWidget() {
       estimatedCostCents: 1,
       handedOff: true,
       status: "success",
-      queryPreview: `Escalated ticket ${created.ticket.ticketNumber}: ${subject.slice(0, 75)}`,
+      queryPreview: `Escalated ticket ${ticketIdentity.ticketNumber}: ${subject.slice(0, 75)}`,
     });
 
     messageSeqRef.current += 1;
@@ -430,24 +687,24 @@ export function AiAssistantWidget() {
       {
         id: ticketMsgId,
         role: "assistant",
-        text: `Support ticket ${created.ticket.ticketNumber} has been created with your chat transcript and routed to our Support Inbox.`,
+        text: `Support ticket ${ticketIdentity.ticketNumber} has been created with your chat transcript and routed to our Support Inbox.`,
         toolsUsed: [
           {
             tool: "create_support_ticket",
-            summary: `Created ${created.ticket.ticketNumber} (aiHandoff=true)`,
+            summary: `Created ${ticketIdentity.ticketNumber} (aiHandoff=true)`,
           },
         ],
         ticketCreated: {
-          id: created.ticket.id,
-          ticketNumber: created.ticket.ticketNumber,
-          subject: created.ticket.subject,
+          id: ticketIdentity.id,
+          ticketNumber: ticketIdentity.ticketNumber,
+          subject: ticketIdentity.subject,
           isSignedInCustomer: Boolean(isSignedInCustomer),
         },
       },
     ]);
 
     setHandoffOpen(false);
-    toast.success(`Support ticket ${created.ticket.ticketNumber} created`, {
+    toast.success(`Support ticket ${ticketIdentity.ticketNumber} created`, {
       description: "Full AI chat context attached for our support team.",
     });
   };
@@ -551,6 +808,35 @@ export function AiAssistantWidget() {
 
           {/* Conversation Stream */}
           <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
+            {unavailableBanner ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+              >
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
+                <div className="space-y-1">
+                  <p className="font-medium">{unavailableBanner}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href="/search"
+                      onClick={() => setIsOpen(false)}
+                      className="font-semibold text-indigo-700 hover:underline"
+                    >
+                      Browse Catalog
+                    </Link>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={openHandoffForm}
+                      className="font-semibold text-indigo-700 hover:underline"
+                    >
+                      Contact Support
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
             {messages.length === 0 ? (
               <div className="space-y-4">
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-sm text-zinc-800">
@@ -777,6 +1063,50 @@ export function AiAssistantWidget() {
                           <Headset className="size-3.5" />
                           <span>Open Human Support Ticket</span>
                         </Button>
+                      </div>
+                    ) : null}
+
+                    {/* Assistant Turn Feedback */}
+                    {msg.backendMessageId ? (
+                      <div className="mt-2 flex items-center justify-end gap-1 border-t border-zinc-200/70 pt-1.5">
+                        <button
+                          type="button"
+                          aria-label="Helpful response"
+                          onClick={() =>
+                            void handleFeedback(
+                              msg.id,
+                              msg.backendMessageId!,
+                              "up"
+                            )
+                          }
+                          className={cn(
+                            "rounded p-1 transition-colors",
+                            msg.feedbackRating === "up"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : "text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700"
+                          )}
+                        >
+                          <ThumbsUp className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Unhelpful response"
+                          onClick={() =>
+                            void handleFeedback(
+                              msg.id,
+                              msg.backendMessageId!,
+                              "down"
+                            )
+                          }
+                          className={cn(
+                            "rounded p-1 transition-colors",
+                            msg.feedbackRating === "down"
+                              ? "bg-rose-100 text-rose-700"
+                              : "text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700"
+                          )}
+                        >
+                          <ThumbsDown className="size-3.5" />
+                        </button>
                       </div>
                     ) : null}
                   </div>

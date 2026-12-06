@@ -19,7 +19,9 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useOrders } from "@/context/orders-context";
+import { apiGet, IS_API_MODE } from "@/lib/api-client";
 import { formatDate, formatMoney } from "@/lib/format";
+import type { Order } from "@/types/commerce";
 
 interface OrderConfirmationClientProps {
   orderNumber: string;
@@ -29,8 +31,26 @@ export function OrderConfirmationClient({
   orderNumber,
 }: OrderConfirmationClientProps) {
   const { getOrderByNumber } = useOrders();
-  const order = getOrderByNumber(orderNumber);
+  const contextOrder = getOrderByNumber(orderNumber);
+  const [fetchedOrder, setFetchedOrder] = React.useState<Order | null>(null);
+  const order = contextOrder ?? fetchedOrder;
   const [copied, setCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE || contextOrder) return;
+    let cancelled = false;
+    void apiGet<Order>(
+      `/v1/account/orders/${encodeURIComponent(orderNumber)}`,
+      { realm: "customer" }
+    )
+      .then((res) => {
+        if (!cancelled) setFetchedOrder(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [contextOrder, orderNumber]);
 
   const handleCopyOrderNumber = async () => {
     if (!order) return;

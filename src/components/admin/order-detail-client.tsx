@@ -179,8 +179,8 @@ export function AdminOrderDetailClient({
     return false;
   };
 
-  const handleTransition = (nextStatus: OrderStatus) => {
-    const res = transitionOrderStatus(order.orderNumber, nextStatus, {
+  const handleTransition = async (nextStatus: OrderStatus) => {
+    const res = await transitionOrderStatus(order.orderNumber, nextStatus, {
       actorName,
       actorId: currentUser?.id,
       reason: transitionReason.trim() || undefined,
@@ -195,9 +195,9 @@ export function AdminOrderDetailClient({
     }
   };
 
-  const handlePaymentUpdate = (e: React.FormEvent) => {
+  const handlePaymentUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = updateSimulatedPaymentStatus(
+    const res = await updateSimulatedPaymentStatus(
       order.orderNumber,
       selectedPayment,
       {
@@ -216,9 +216,9 @@ export function AdminOrderDetailClient({
     }
   };
 
-  const handleNoteSubmit = (e: React.FormEvent) => {
+  const handleNoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = addOrderNote(order.orderNumber, {
+    const res = await addOrderNote(order.orderNumber, {
       actorName,
       body: noteBody,
     });
@@ -230,7 +230,7 @@ export function AdminOrderDetailClient({
     }
   };
 
-  const handleSimulateNextTracking = (shipment: Shipment) => {
+  const handleSimulateNextTracking = async (shipment: Shipment) => {
     const wh = warehouses.find((w) => w.id === shipment.warehouseId);
     const origin = wh ? `${wh.city}, ${wh.state}` : "Origin Hub";
     const dest = `${order.shippingAddressSnapshot.city}, ${order.shippingAddressSnapshot.state}`;
@@ -245,7 +245,7 @@ export function AdminOrderDetailClient({
       return;
     }
 
-    const res = addShipmentTrackingEvent(order.orderNumber, shipment.id, {
+    const res = await addShipmentTrackingEvent(order.orderNumber, shipment.id, {
       status: step.nextStatus,
       location: step.location,
       description: step.description,
@@ -269,10 +269,10 @@ export function AdminOrderDetailClient({
     setEventDescription(DEFAULT_SHIPMENT_DESCRIPTIONS.in_transit);
   };
 
-  const handleCustomEventSubmit = (e: React.FormEvent) => {
+  const handleCustomEventSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eventShipment) return;
-    const res = addShipmentTrackingEvent(
+    const res = await addShipmentTrackingEvent(
       order.orderNumber,
       eventShipment.id,
       {

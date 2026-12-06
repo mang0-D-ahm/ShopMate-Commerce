@@ -166,7 +166,7 @@ export function TicketsListClient() {
     setDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim()) {
       setFormError("Please enter a concise subject for your ticket.");
@@ -190,7 +190,7 @@ export function TicketsListClient() {
       }
     }
 
-    const result = createTicket({
+    const result = await createTicket({
       subject,
       category,
       message,

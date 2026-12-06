@@ -49,9 +49,9 @@ export function ProductCard({
         ? "Sale"
         : null;
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!defaultVariant) return;
-    const result = addItem({
+    const result = await addItem({
       productId: product.id,
       productSlug: product.slug,
       variantId: defaultVariant.id,

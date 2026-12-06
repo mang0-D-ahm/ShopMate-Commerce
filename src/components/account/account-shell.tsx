@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
+import { AccountSupportDrawer } from "@/components/account/account-support-drawer";
 import { BrandLogo } from "@/components/storefront/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isHydrated = useIsHydrated();
-  const { currentUser, logout } = useAuth();
+  const { currentUser, isAuthLoading, logout } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
   const isNavActive = (href: string, exact: boolean) => {
@@ -96,7 +97,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  if (!isHydrated) {
+  if (!isHydrated || isAuthLoading) {
     return <AccountShellSkeleton />;
   }
 
@@ -213,8 +214,8 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  logout();
+                onClick={async () => {
+                  await logout();
                   router.push("/login?next=/account");
                 }}
                 className="h-10 w-full border-zinc-200"
@@ -309,6 +310,8 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <AccountSupportDrawer />
+
             <Link
               href="/"
               className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:inline-flex"
@@ -331,8 +334,8 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => {
-                logout();
+              onClick={async () => {
+                await logout();
                 router.push("/");
               }}
               className="border-zinc-200 text-xs text-zinc-700 hover:bg-zinc-100"

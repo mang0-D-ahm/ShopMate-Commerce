@@ -50,6 +50,17 @@ export {
 
 export const VARIANTS = PRODUCTS.flatMap((product) => product.variants);
 
+export const DEMO_CREDENTIALS = {
+  customer: {
+    email: "customer@example.com",
+    password: "ShopMateDemo123!",
+  },
+  staff: {
+    email: "superadmin@example.com",
+    password: "AdminShopMate123!",
+  },
+} as const;
+
 export const mockDb = {
   categories: CATEGORIES,
   brands: BRANDS,

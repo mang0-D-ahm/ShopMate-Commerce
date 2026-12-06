@@ -19,11 +19,22 @@ from app.models.orders import (
 )
 from app.models.returns import ReturnItem, ReturnRequest
 from app.models.support import ProductQuestion, Review, SupportTicket, TicketMessage
-from app.models.system import AiPrompt, AiUsageLog, AuditLog, StoreSettings
+from app.models.system import (
+    AiConversation,
+    AiFeedback,
+    AiMessage,
+    AiPrompt,
+    AiUsageLog,
+    AuditLog,
+    StoreSettings,
+)
 from app.models.users import Address, User
 
 __all__ = [
     "Address",
+    "AiConversation",
+    "AiFeedback",
+    "AiMessage",
     "AiPrompt",
     "AiUsageLog",
     "AuditLog",

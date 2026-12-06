@@ -2,6 +2,13 @@
 
 import * as React from "react";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 
 const AI_STORAGE_KEY = "shopmate_ai_v1";
 
@@ -562,16 +569,17 @@ export interface AiContextValue {
     promptId: AiPromptId | string,
     updates: SavePromptVersionInput,
     actor: string
-  ) => AiMutationResult<AiPromptTemplate>;
+  ) => Promise<AiMutationResult<AiPromptTemplate>>;
   restorePromptVersion: (
     promptId: AiPromptId | string,
     version: string,
     actor: string
-  ) => AiMutationResult<AiPromptTemplate>;
+  ) => Promise<AiMutationResult<AiPromptTemplate>>;
   updateAiSettings: (
     updates: Partial<AiSettings>,
     actor?: string
-  ) => AiMutationResult<AiSettings>;
+  ) => Promise<AiMutationResult<AiSettings>>;
+  reloadAi: () => Promise<void>;
 }
 
 const AiContext = React.createContext<AiContextValue | null>(null);
@@ -584,9 +592,102 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     getServerAiSnapshot
   );
 
+  const [apiPrompts, setApiPrompts] = React.useState<AiPromptTemplate[]>(
+    SEEDED_PROMPTS
+  );
+  const [apiSettings, setApiSettings] =
+    React.useState<AiSettings>(DEFAULT_AI_SETTINGS);
+  const [apiLogs, setApiLogs] = React.useState<AiInteractionLog[]>([]);
+
+  const reloadAi = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    const isAdminRoute =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin");
+
+    if (isAdminRoute) {
+      const [overviewRes, promptsRes] = await Promise.allSettled([
+        apiGet<{
+          config: AiSettings & { mode?: string };
+          usageLogs: AiInteractionLog[];
+        }>("/v1/admin/ai/overview", { realm: "admin" }),
+        apiGet<AiPromptTemplate[]>("/v1/admin/ai/prompts", {
+          realm: "admin",
+        }),
+      ]);
+      if (overviewRes.status === "fulfilled") {
+        const cfg = overviewRes.value.config;
+        setApiSettings({
+          assistantEnabled: cfg.assistantEnabled,
+          modelName: cfg.modelName,
+          dailyTokenBudget: cfg.dailyTokenBudget,
+          maxToolCallsPerTurn: cfg.maxToolCallsPerTurn,
+          piiRedactionEnabled: cfg.piiRedactionEnabled,
+          allowOrderLookup: cfg.allowOrderLookup,
+          allowHumanHandoff: cfg.allowHumanHandoff,
+        });
+        setApiLogs(
+          (overviewRes.value.usageLogs ?? []).map((log) => ({
+            ...log,
+            intent: (
+              ["product_search", "order_status", "policy_faq", "return_help", "handoff", "guardrail_blocked"].includes(
+                log.intent
+              )
+                ? log.intent
+                : "policy_faq"
+            ) as AiIntent,
+            status: (
+              log.status === "blocked_guardrail" || log.status === "rate_limited"
+                ? log.status
+                : log.status === "success"
+                  ? "success"
+                  : "rate_limited"
+            ) as AiInteractionStatus,
+          }))
+        );
+      }
+      if (promptsRes.status === "fulfilled") {
+        setApiPrompts(promptsRes.value);
+      }
+      return;
+    }
+
+    try {
+      const status = await apiGet<{
+        assistantEnabled: boolean;
+        allowOrderLookup: boolean;
+        allowHumanHandoff: boolean;
+        modelName?: string;
+      }>("/v1/ai/status", { realm: "customer" });
+      setApiSettings((prev) => ({
+        ...prev,
+        assistantEnabled: status.assistantEnabled,
+        allowOrderLookup: status.allowOrderLookup,
+        allowHumanHandoff: status.allowHumanHandoff,
+        modelName: status.modelName || prev.modelName,
+      }));
+    } catch {
+      // Leave defaults if network unreachable
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadAi();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadAi();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadAi]);
+
   const recordInteraction = React.useCallback(
     (entry: RecordInteractionInput): AiInteractionLog => {
-      const current = readAiSnapshot();
       const nowIso = entry.timestamp ?? new Date().toISOString();
       const newLog: AiInteractionLog = {
         ...entry,
@@ -595,6 +696,11 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           `ailog-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
         timestamp: nowIso,
       };
+      if (IS_API_MODE) {
+        setApiLogs((prev) => [newLog, ...prev]);
+        return newLog;
+      }
+      const current = readAiSnapshot();
       writeAiSnapshot({
         ...current,
         usageLogs: [newLog, ...current.usageLogs],
@@ -605,11 +711,11 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   );
 
   const savePromptVersion = React.useCallback(
-    (
+    async (
       promptId: AiPromptId | string,
       updates: SavePromptVersionInput,
       actor: string
-    ): AiMutationResult<AiPromptTemplate> => {
+    ): Promise<AiMutationResult<AiPromptTemplate>> => {
       const trimmedPrompt = updates.systemPrompt.trim();
       if (!trimmedPrompt) {
         return { ok: false, error: "System prompt cannot be empty." };
@@ -633,6 +739,33 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error: "Max tokens must be between 100 and 4096.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<AiPromptTemplate>(
+            `/v1/admin/ai/prompts/${encodeURIComponent(promptId)}/versions`,
+            {
+              systemPrompt: trimmedPrompt,
+              temperature: Number(updates.temperature.toFixed(2)),
+              maxTokens: Math.max(
+                100,
+                Math.min(4096, Math.round(updates.maxTokens))
+              ),
+              note: updates.note?.trim() || null,
+            },
+            { realm: "admin" }
+          );
+          setApiPrompts((prev) =>
+            prev.map((p) => (p.id === promptId ? updated : p))
+          );
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to save prompt version."),
+          };
+        }
       }
 
       const current = readAiSnapshot();
@@ -677,11 +810,30 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   );
 
   const restorePromptVersion = React.useCallback(
-    (
+    async (
       promptId: AiPromptId | string,
       version: string,
       actor: string
-    ): AiMutationResult<AiPromptTemplate> => {
+    ): Promise<AiMutationResult<AiPromptTemplate>> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<AiPromptTemplate>(
+            `/v1/admin/ai/prompts/${encodeURIComponent(promptId)}/restore`,
+            { version },
+            { realm: "admin" }
+          );
+          setApiPrompts((prev) =>
+            prev.map((p) => (p.id === promptId ? updated : p))
+          );
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to restore prompt version."),
+          };
+        }
+      }
+
       const current = readAiSnapshot();
       const existing = current.prompts.find((p) => p.id === promptId);
       if (!existing) {
@@ -731,11 +883,46 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateAiSettings = React.useCallback(
-    (
+    async (
       updates: Partial<AiSettings>,
       _actor?: string
-    ): AiMutationResult<AiSettings> => {
+    ): Promise<AiMutationResult<AiSettings>> => {
       void _actor;
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<AiSettings & { mode?: string }>(
+            "/v1/admin/ai/config",
+            {
+              assistantEnabled: updates.assistantEnabled,
+              modelName: updates.modelName,
+              dailyTokenBudget: updates.dailyTokenBudget,
+              maxToolCallsPerTurn: updates.maxToolCallsPerTurn,
+              piiRedactionEnabled: updates.piiRedactionEnabled,
+              allowOrderLookup: updates.allowOrderLookup,
+              allowHumanHandoff: updates.allowHumanHandoff,
+            },
+            { realm: "admin" }
+          );
+          const clean: AiSettings = {
+            assistantEnabled: updated.assistantEnabled,
+            modelName: updated.modelName,
+            dailyTokenBudget: updated.dailyTokenBudget,
+            maxToolCallsPerTurn: updated.maxToolCallsPerTurn,
+            piiRedactionEnabled: updated.piiRedactionEnabled,
+            allowOrderLookup: updated.allowOrderLookup,
+            allowHumanHandoff: updated.allowHumanHandoff,
+          };
+          setApiSettings(clean);
+          return { ok: true, data: clean };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update AI configuration."),
+          };
+        }
+      }
+
       const current = readAiSnapshot();
       const merged: AiSettings = {
         ...current.settings,
@@ -782,21 +969,26 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<AiContextValue>(
     () => ({
       isHydrated,
-      prompts: state.prompts,
-      settings: state.settings,
-      usageLogs: state.usageLogs,
+      prompts: IS_API_MODE ? apiPrompts : state.prompts,
+      settings: IS_API_MODE ? apiSettings : state.settings,
+      usageLogs: IS_API_MODE ? apiLogs : state.usageLogs,
       recordInteraction,
       savePromptVersion,
       restorePromptVersion,
       updateAiSettings,
+      reloadAi,
     }),
     [
       isHydrated,
+      apiPrompts,
+      apiSettings,
+      apiLogs,
       state,
       recordInteraction,
       savePromptVersion,
       restorePromptVersion,
       updateAiSettings,
+      reloadAi,
     ]
   );
 

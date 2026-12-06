@@ -105,7 +105,7 @@ export function CreateShipmentDialog({
     0
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeOrder) {
       toast.error("Select an order to ship.");
@@ -127,7 +127,7 @@ export function CreateShipmentDialog({
       return;
     }
 
-    const res = createShipment(activeOrder.orderNumber, {
+    const res = await createShipment(activeOrder.orderNumber, {
       carrier,
       warehouseId,
       trackingNumber: trackingNumber.trim() || undefined,

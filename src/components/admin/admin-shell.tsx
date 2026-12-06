@@ -15,6 +15,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
+import { AdminOpsCopilotDrawer } from "@/components/admin/admin-ops-copilot-drawer";
 import { CommandPalette } from "@/components/admin/command-palette";
 import { BrandLogo } from "@/components/storefront/brand-logo";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth-context";
 import { useIsHydrated } from "@/hooks/use-hydrated";
 import { ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
+import { IS_API_MODE } from "@/lib/api-client";
 import {
   hasAdminAreaPermission,
   STAFF_ROLE_LIST,
@@ -81,7 +83,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isHydrated = useIsHydrated();
-  const { currentUser, switchStaffRole, logout } = useAuth();
+  const { currentUser, isAuthLoading, switchStaffRole, logout } = useAuth();
 
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
@@ -101,7 +103,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isHydrated, currentUser]);
 
-  if (!isHydrated) {
+  if (!isHydrated || isAuthLoading) {
     return <AdminShellSkeleton />;
   }
 
@@ -170,8 +172,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <Button
               type="button"
               variant="outline"
-              onClick={() => {
-                logout();
+              onClick={async () => {
+                await logout();
                 router.push("/admin/login");
               }}
               className="h-10 w-full border-zinc-200"
@@ -193,6 +195,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   };
 
   const handleRoleSwitch = (nextRole: string) => {
+    if (IS_API_MODE) {
+      toast.info("RBAC enforced by backend session in live API mode");
+      return;
+    }
     const typed = nextRole as StaffRole;
     const result = switchStaffRole(typed);
     if (result.ok) {
@@ -202,8 +208,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const handleSignOut = () => {
-    logout();
+  const handleSignOut = async () => {
+    await logout();
     toast.info("Signed out of Admin Portal");
     router.push("/admin/login");
   };
@@ -344,13 +350,24 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          {/* Right Header Controls: RBAC Switcher + Staff Badge + Storefront + Sign Out */}
+          {/* Right Header Controls: Copilot + RBAC Switcher + Staff Badge + Storefront + Sign Out */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {/* Live Demo RBAC Role Switcher */}
-            <Select value={activeRole} onValueChange={handleRoleSwitch}>
+            <AdminOpsCopilotDrawer />
+
+            {/* RBAC Role Switcher (disabled in live API mode where backend JWT enforces RBAC) */}
+            <Select
+              value={activeRole}
+              onValueChange={handleRoleSwitch}
+              disabled={IS_API_MODE}
+            >
               <SelectTrigger
                 aria-label="Switch active RBAC role"
-                className="h-8 w-40 border-zinc-200 bg-white text-xs font-medium sm:w-44"
+                title={
+                  IS_API_MODE
+                    ? "RBAC role enforced by backend JWT session"
+                    : "Preview another staff RBAC role"
+                }
+                className="h-8 w-40 border-zinc-200 bg-white text-xs font-medium disabled:cursor-not-allowed disabled:opacity-75 sm:w-44"
               >
                 <SelectValue>
                   <span className="inline-flex items-center gap-1.5">

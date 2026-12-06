@@ -11,6 +11,14 @@ import {
 } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
 import { useReviews } from "@/hooks/use-reviews";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import type {
   Banner,
   CmsPage,
@@ -203,29 +211,62 @@ export interface ContentContextValue {
     customerId: string,
     status: "active" | "suspended" | "locked",
     reason?: string
-  ) => ContentResult<UserProfile>;
+  ) => Promise<ContentResult<UserProfile>>;
   moderateReview: (
     reviewId: string,
     status: ReviewStatus
-  ) => ContentResult<Review>;
+  ) => Promise<ContentResult<Review>>;
   answerQuestion: (
     questionId: string,
     input: { authorName: string; body: string }
-  ) => ContentResult<ProductQuestion>;
-  deleteQuestion: (questionId: string) => ContentActionResult;
-  createCmsPage: (input: CmsPageInput) => ContentResult<CmsPage>;
-  updateCmsPage: (id: string, input: CmsPageInput) => ContentResult<CmsPage>;
-  deleteCmsPage: (id: string) => ContentActionResult;
-  createBanner: (input: BannerInput) => ContentResult<Banner>;
-  updateBanner: (id: string, input: BannerInput) => ContentResult<Banner>;
-  toggleBannerActive: (id: string) => ContentResult<Banner>;
-  deleteBanner: (id: string) => ContentActionResult;
-  createFaq: (input: FaqInput) => ContentResult<FaqItem>;
-  updateFaq: (id: string, input: FaqInput) => ContentResult<FaqItem>;
-  deleteFaq: (id: string) => ContentActionResult;
+  ) => Promise<ContentResult<ProductQuestion>>;
+  deleteQuestion: (questionId: string) => Promise<ContentActionResult>;
+  createCmsPage: (input: CmsPageInput) => Promise<ContentResult<CmsPage>>;
+  updateCmsPage: (
+    id: string,
+    input: CmsPageInput
+  ) => Promise<ContentResult<CmsPage>>;
+  deleteCmsPage: (id: string) => Promise<ContentActionResult>;
+  createBanner: (input: BannerInput) => Promise<ContentResult<Banner>>;
+  updateBanner: (
+    id: string,
+    input: BannerInput
+  ) => Promise<ContentResult<Banner>>;
+  toggleBannerActive: (id: string) => Promise<ContentResult<Banner>>;
+  deleteBanner: (id: string) => Promise<ContentActionResult>;
+  createFaq: (input: FaqInput) => Promise<ContentResult<FaqItem>>;
+  updateFaq: (id: string, input: FaqInput) => Promise<ContentResult<FaqItem>>;
+  deleteFaq: (id: string) => Promise<ContentActionResult>;
+  reloadContent: () => Promise<void>;
 }
 
 const ContentContext = React.createContext<ContentContextValue | null>(null);
+
+interface BackendCustomerSummary {
+  id: string;
+  email: string;
+  fullName: string;
+  phone?: string | null;
+  status: UserProfile["status"];
+  statusReason?: string | null;
+  createdAt: string;
+  lastLoginAt?: string | null;
+}
+
+function mapCustomerToProfile(raw: BackendCustomerSummary): UserProfile {
+  return {
+    id: raw.id,
+    email: raw.email,
+    fullName: raw.fullName,
+    phone: raw.phone ?? undefined,
+    userType: "customer",
+    status: raw.status,
+    statusReason: raw.statusReason ?? undefined,
+    mfaEnabled: false,
+    createdAt: raw.createdAt,
+    lastLoginAt: raw.lastLoginAt ?? undefined,
+  };
+}
 
 export function ContentProvider({ children }: { children: React.ReactNode }) {
   const { reviews, moderateReview: moderateReviewInStore } = useReviews();
@@ -235,12 +276,111 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     getServerContentSnapshot
   );
 
+  const [apiState, setApiState] = React.useState<{
+    customers: UserProfile[];
+    reviews: Review[];
+    questions: ProductQuestion[];
+    cmsPages: CmsPage[];
+    banners: Banner[];
+    faqs: FaqItem[];
+  }>({
+    customers: [],
+    reviews: [],
+    questions: [],
+    cmsPages: [],
+    banners: [],
+    faqs: [],
+  });
+
+  const reloadContent = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    const isAdminRoute =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin");
+
+    if (isAdminRoute) {
+      const [custRes, revRes, qRes, pagesRes, banRes, faqRes] =
+        await Promise.allSettled([
+          apiGet<BackendCustomerSummary[]>("/v1/admin/customers", {
+            realm: "admin",
+          }),
+          apiGet<Review[]>("/v1/admin/reviews", { realm: "admin" }),
+          apiGet<ProductQuestion[]>("/v1/admin/questions", { realm: "admin" }),
+          apiGet<CmsPage[]>("/v1/admin/cms/pages", { realm: "admin" }),
+          apiGet<Banner[]>("/v1/admin/cms/banners", { realm: "admin" }),
+          apiGet<FaqItem[]>("/v1/admin/cms/faqs", { realm: "admin" }),
+        ]);
+
+      setApiState((prev) => ({
+        customers:
+          custRes.status === "fulfilled"
+            ? custRes.value.map(mapCustomerToProfile)
+            : prev.customers,
+        reviews: revRes.status === "fulfilled" ? revRes.value : prev.reviews,
+        questions: qRes.status === "fulfilled" ? qRes.value : prev.questions,
+        cmsPages:
+          pagesRes.status === "fulfilled" ? pagesRes.value : prev.cmsPages,
+        banners: banRes.status === "fulfilled" ? banRes.value : prev.banners,
+        faqs: faqRes.status === "fulfilled" ? faqRes.value : prev.faqs,
+      }));
+      return;
+    }
+
+    const [banRes, faqRes] = await Promise.allSettled([
+      apiGet<Banner[]>("/v1/store/cms/banners", { realm: "customer" }),
+      apiGet<FaqItem[]>("/v1/store/cms/faqs", { realm: "customer" }),
+    ]);
+    setApiState((prev) => ({
+      ...prev,
+      banners: banRes.status === "fulfilled" ? banRes.value : prev.banners,
+      faqs: faqRes.status === "fulfilled" ? faqRes.value : prev.faqs,
+    }));
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadContent();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadContent();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadContent]);
+
   const updateCustomerStatus = React.useCallback(
-    (
+    async (
       customerId: string,
       status: "active" | "suspended" | "locked",
       reason?: string
-    ): ContentResult<UserProfile> => {
+    ): Promise<ContentResult<UserProfile>> => {
+      if (IS_API_MODE) {
+        try {
+          const updatedRaw = await apiPatch<BackendCustomerSummary>(
+            `/v1/admin/customers/${encodeURIComponent(customerId)}/status`,
+            { status: status === "locked" ? "suspended" : status, reason: reason?.trim() || null },
+            { realm: "admin" }
+          );
+          const updated = mapCustomerToProfile(updatedRaw);
+          setApiState((prev) => ({
+            ...prev,
+            customers: prev.customers.map((c) =>
+              c.id === customerId ? updated : c
+            ),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update customer status."),
+          };
+        }
+      }
+
       const current = readContentSnapshot();
       const target = current.customers.find((c) => c.id === customerId);
       if (!target) {
@@ -268,7 +408,29 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   );
 
   const moderateReview = React.useCallback(
-    (reviewId: string, status: ReviewStatus): ContentResult<Review> => {
+    async (
+      reviewId: string,
+      status: ReviewStatus
+    ): Promise<ContentResult<Review>> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<Review>(
+            `/v1/admin/reviews/${encodeURIComponent(reviewId)}`,
+            { status },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            reviews: prev.reviews.map((r) => (r.id === reviewId ? updated : r)),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to moderate review."),
+          };
+        }
+      }
       const res = moderateReviewInStore(reviewId, status);
       if (!res.ok) {
         return { ok: false, error: res.error };
@@ -279,13 +441,35 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   );
 
   const answerQuestion = React.useCallback(
-    (
+    async (
       questionId: string,
       input: { authorName: string; body: string }
-    ): ContentResult<ProductQuestion> => {
+    ): Promise<ContentResult<ProductQuestion>> => {
       const cleanBody = input.body.trim();
       if (!cleanBody) {
         return { ok: false, error: "Answer text cannot be empty." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<ProductQuestion>(
+            `/v1/admin/questions/${encodeURIComponent(questionId)}/answer`,
+            { body: cleanBody },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            questions: prev.questions.map((q) =>
+              q.id === questionId ? updated : q
+            ),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to post answer."),
+          };
+        }
       }
 
       const current = readContentSnapshot();
@@ -320,7 +504,25 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   );
 
   const deleteQuestion = React.useCallback(
-    (questionId: string): ContentActionResult => {
+    async (questionId: string): Promise<ContentActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(`/v1/admin/questions/${encodeURIComponent(questionId)}`, {
+            realm: "admin",
+          });
+          setApiState((prev) => ({
+            ...prev,
+            questions: prev.questions.filter((q) => q.id !== questionId),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete question."),
+          };
+        }
+      }
+
       const current = readContentSnapshot();
       writeContentSnapshot({
         ...current,
@@ -332,11 +534,37 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createCmsPage = React.useCallback(
-    (input: CmsPageInput): ContentResult<CmsPage> => {
+    async (input: CmsPageInput): Promise<ContentResult<CmsPage>> => {
       const title = input.title.trim();
       const slug = slugifyValue(input.slug || title);
       if (!title || !slug) {
         return { ok: false, error: "Page title and slug are required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<CmsPage>(
+            "/v1/admin/cms/pages",
+            {
+              slug,
+              title,
+              summary: input.summary.trim(),
+              body: input.body.trim(),
+              isPublished: input.isPublished,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            cmsPages: [created, ...prev.cmsPages],
+          }));
+          return { ok: true, data: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create CMS page."),
+          };
+        }
       }
 
       const current = readContentSnapshot();
@@ -369,11 +597,40 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateCmsPage = React.useCallback(
-    (id: string, input: CmsPageInput): ContentResult<CmsPage> => {
+    async (
+      id: string,
+      input: CmsPageInput
+    ): Promise<ContentResult<CmsPage>> => {
       const title = input.title.trim();
       const slug = slugifyValue(input.slug || title);
       if (!title || !slug) {
         return { ok: false, error: "Page title and slug are required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<CmsPage>(
+            `/v1/admin/cms/pages/${encodeURIComponent(id)}`,
+            {
+              slug,
+              title,
+              summary: input.summary.trim(),
+              body: input.body.trim(),
+              isPublished: input.isPublished,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            cmsPages: prev.cmsPages.map((p) => (p.id === id ? updated : p)),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update CMS page."),
+          };
+        }
       }
 
       const current = readContentSnapshot();
@@ -409,19 +666,70 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const deleteCmsPage = React.useCallback((id: string): ContentActionResult => {
-    const current = readContentSnapshot();
-    writeContentSnapshot({
-      ...current,
-      cmsPages: current.cmsPages.filter((p) => p.id !== id),
-    });
-    return { ok: true };
-  }, []);
+  const deleteCmsPage = React.useCallback(
+    async (id: string): Promise<ContentActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(`/v1/admin/cms/pages/${encodeURIComponent(id)}`, {
+            realm: "admin",
+          });
+          setApiState((prev) => ({
+            ...prev,
+            cmsPages: prev.cmsPages.filter((p) => p.id !== id),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete CMS page."),
+          };
+        }
+      }
+      const current = readContentSnapshot();
+      writeContentSnapshot({
+        ...current,
+        cmsPages: current.cmsPages.filter((p) => p.id !== id),
+      });
+      return { ok: true };
+    },
+    []
+  );
 
   const createBanner = React.useCallback(
-    (input: BannerInput): ContentResult<Banner> => {
+    async (input: BannerInput): Promise<ContentResult<Banner>> => {
       if (!input.title.trim() || !input.ctaHref.trim()) {
         return { ok: false, error: "Banner title and target URL are required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<Banner>(
+            "/v1/admin/cms/banners",
+            {
+              title: input.title.trim(),
+              subtitle: input.subtitle.trim(),
+              ctaLabel: input.ctaLabel.trim() || "Learn More",
+              ctaHref: input.ctaHref.trim(),
+              imageUrl:
+                input.imageUrl.trim() ||
+                "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80",
+              placement: input.placement,
+              isActive: input.isActive,
+              sortOrder: apiState.banners.length + 1,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            banners: [...prev.banners, created],
+          }));
+          return { ok: true, data: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create banner."),
+          };
+        }
       }
 
       const current = readContentSnapshot();
@@ -446,13 +754,41 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true, data: nextBanner };
     },
-    []
+    [apiState.banners.length]
   );
 
   const updateBanner = React.useCallback(
-    (id: string, input: BannerInput): ContentResult<Banner> => {
+    async (id: string, input: BannerInput): Promise<ContentResult<Banner>> => {
       if (!input.title.trim() || !input.ctaHref.trim()) {
         return { ok: false, error: "Banner title and target URL are required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<Banner>(
+            `/v1/admin/cms/banners/${encodeURIComponent(id)}`,
+            {
+              title: input.title.trim(),
+              subtitle: input.subtitle.trim(),
+              ctaLabel: input.ctaLabel.trim() || "Learn More",
+              ctaHref: input.ctaHref.trim(),
+              imageUrl: input.imageUrl.trim() || undefined,
+              placement: input.placement,
+              isActive: input.isActive,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            banners: prev.banners.map((b) => (b.id === id ? updated : b)),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update banner."),
+          };
+        }
       }
 
       const current = readContentSnapshot();
@@ -483,7 +819,29 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleBannerActive = React.useCallback(
-    (id: string): ContentResult<Banner> => {
+    async (id: string): Promise<ContentResult<Banner>> => {
+      if (IS_API_MODE) {
+        const target = apiState.banners.find((b) => b.id === id);
+        if (!target) return { ok: false, error: "Banner not found." };
+        try {
+          const updated = await apiPatch<Banner>(
+            `/v1/admin/cms/banners/${encodeURIComponent(id)}`,
+            { isActive: !target.isActive },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            banners: prev.banners.map((b) => (b.id === id ? updated : b)),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update banner state."),
+          };
+        }
+      }
+
       const current = readContentSnapshot();
       const target = current.banners.find((b) => b.id === id);
       if (!target) {
@@ -496,22 +854,68 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, data: updated };
     },
+    [apiState.banners]
+  );
+
+  const deleteBanner = React.useCallback(
+    async (id: string): Promise<ContentActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(`/v1/admin/cms/banners/${encodeURIComponent(id)}`, {
+            realm: "admin",
+          });
+          setApiState((prev) => ({
+            ...prev,
+            banners: prev.banners.filter((b) => b.id !== id),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete banner."),
+          };
+        }
+      }
+      const current = readContentSnapshot();
+      writeContentSnapshot({
+        ...current,
+        banners: current.banners.filter((b) => b.id !== id),
+      });
+      return { ok: true };
+    },
     []
   );
 
-  const deleteBanner = React.useCallback((id: string): ContentActionResult => {
-    const current = readContentSnapshot();
-    writeContentSnapshot({
-      ...current,
-      banners: current.banners.filter((b) => b.id !== id),
-    });
-    return { ok: true };
-  }, []);
-
   const createFaq = React.useCallback(
-    (input: FaqInput): ContentResult<FaqItem> => {
+    async (input: FaqInput): Promise<ContentResult<FaqItem>> => {
       if (!input.question.trim() || !input.answer.trim()) {
         return { ok: false, error: "Question and answer are required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<FaqItem>(
+            "/v1/admin/cms/faqs",
+            {
+              category: input.category.trim() || "General",
+              question: input.question.trim(),
+              answer: input.answer.trim(),
+              sortOrder: apiState.faqs.length + 1,
+              isPublished: input.isPublished,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            faqs: [...prev.faqs, created],
+          }));
+          return { ok: true, data: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create FAQ entry."),
+          };
+        }
       }
 
       const current = readContentSnapshot();
@@ -531,13 +935,38 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true, data: nextFaq };
     },
-    []
+    [apiState.faqs.length]
   );
 
   const updateFaq = React.useCallback(
-    (id: string, input: FaqInput): ContentResult<FaqItem> => {
+    async (id: string, input: FaqInput): Promise<ContentResult<FaqItem>> => {
       if (!input.question.trim() || !input.answer.trim()) {
         return { ok: false, error: "Question and answer are required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<FaqItem>(
+            `/v1/admin/cms/faqs/${encodeURIComponent(id)}`,
+            {
+              category: input.category.trim() || undefined,
+              question: input.question.trim(),
+              answer: input.answer.trim(),
+              isPublished: input.isPublished,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            faqs: prev.faqs.map((f) => (f.id === id ? updated : f)),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update FAQ entry."),
+          };
+        }
       }
 
       const current = readContentSnapshot();
@@ -564,23 +993,43 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const deleteFaq = React.useCallback((id: string): ContentActionResult => {
-    const current = readContentSnapshot();
-    writeContentSnapshot({
-      ...current,
-      faqs: current.faqs.filter((f) => f.id !== id),
-    });
-    return { ok: true };
-  }, []);
+  const deleteFaq = React.useCallback(
+    async (id: string): Promise<ContentActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(`/v1/admin/cms/faqs/${encodeURIComponent(id)}`, {
+            realm: "admin",
+          });
+          setApiState((prev) => ({
+            ...prev,
+            faqs: prev.faqs.filter((f) => f.id !== id),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete FAQ entry."),
+          };
+        }
+      }
+      const current = readContentSnapshot();
+      writeContentSnapshot({
+        ...current,
+        faqs: current.faqs.filter((f) => f.id !== id),
+      });
+      return { ok: true };
+    },
+    []
+  );
 
   const value = React.useMemo<ContentContextValue>(
     () => ({
-      customers: storedState.customers,
-      reviews,
-      questions: storedState.questions,
-      cmsPages: storedState.cmsPages,
-      banners: storedState.banners,
-      faqs: storedState.faqs,
+      customers: IS_API_MODE ? apiState.customers : storedState.customers,
+      reviews: IS_API_MODE ? apiState.reviews : reviews,
+      questions: IS_API_MODE ? apiState.questions : storedState.questions,
+      cmsPages: IS_API_MODE ? apiState.cmsPages : storedState.cmsPages,
+      banners: IS_API_MODE ? apiState.banners : storedState.banners,
+      faqs: IS_API_MODE ? apiState.faqs : storedState.faqs,
       updateCustomerStatus,
       moderateReview,
       answerQuestion,
@@ -595,8 +1044,10 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       createFaq,
       updateFaq,
       deleteFaq,
+      reloadContent,
     }),
     [
+      apiState,
       storedState,
       reviews,
       updateCustomerStatus,
@@ -613,6 +1064,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       createFaq,
       updateFaq,
       deleteFaq,
+      reloadContent,
     ]
   );
 
@@ -631,6 +1083,17 @@ export function useContent(): ContentContextValue {
   return React.useMemo<ContentContextValue>(() => {
     if (isHydrated) {
       return ctx;
+    }
+    if (IS_API_MODE) {
+      return {
+        ...ctx,
+        customers: [],
+        reviews: [],
+        questions: [],
+        cmsPages: [],
+        banners: [],
+        faqs: [],
+      };
     }
     return {
       ...ctx,

@@ -4,6 +4,14 @@ import * as React from "react";
 import { toast } from "sonner";
 import { INVENTORY_LEVELS, SHIPPING_METHODS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import type { CartItem } from "@/types/commerce";
 
 const CART_STORAGE_KEY = "shopmate_cart_v1";
@@ -17,8 +25,16 @@ const shippingListeners = new Set<Listener>();
 
 let cachedCartRaw: string | null = null;
 let cachedCartItems: CartItem[] = EMPTY_CART;
+const liveVariantStockMap = new Map<string, number>();
+
+export function setLiveVariantStock(variantId: string, availableStock: number) {
+  liveVariantStockMap.set(variantId, Math.max(0, availableStock));
+}
 
 export function getVariantAvailableStock(variantId: string): number {
+  if (IS_API_MODE && liveVariantStockMap.has(variantId)) {
+    return liveVariantStockMap.get(variantId) ?? 0;
+  }
   return INVENTORY_LEVELS.filter((lvl) => lvl.variantId === variantId).reduce(
     (sum, lvl) => sum + Math.max(0, lvl.onHand - lvl.reserved),
     0
@@ -199,17 +215,58 @@ export interface CartContextValue {
   setIsDrawerOpen: (open: boolean) => void;
   selectedShippingMethodId: string;
   setSelectedShippingMethodId: (methodId: string) => void;
-  addItem: (item: AddCartItemInput) => AddCartItemResult;
-  updateQuantity: (variantIdOrId: string, quantity: number) => void;
-  removeItem: (variantIdOrId: string) => void;
-  mergeCartItems: (incomingItems: CartItem[]) => MergeCartResult;
-  clearCart: () => void;
+  addItem: (item: AddCartItemInput) => Promise<AddCartItemResult>;
+  updateQuantity: (variantIdOrId: string, quantity: number) => Promise<void>;
+  removeItem: (variantIdOrId: string) => Promise<void>;
+  mergeCartItems: (incomingItems: CartItem[]) => Promise<MergeCartResult>;
+  clearCart: () => Promise<void>;
+  reloadCart: () => Promise<void>;
+}
+
+interface BackendCartItemOut {
+  id: string;
+  productId: string;
+  productSlug: string;
+  variantId: string;
+  sku: string;
+  productName: string;
+  variantTitle: string;
+  imageUrl: string;
+  unitPriceCents: number;
+  quantity: number;
+  lineTotalCents: number;
+  availableStock: number;
+}
+
+interface BackendCartOut {
+  id: string | null;
+  items: BackendCartItemOut[];
+  itemCount: number;
+  subtotalCents: number;
+}
+
+function mapBackendCartItems(payload: BackendCartOut): CartItem[] {
+  return (payload.items ?? []).map((item) => {
+    setLiveVariantStock(item.variantId, item.availableStock);
+    return {
+      id: item.id,
+      productId: item.productId,
+      productSlug: item.productSlug,
+      variantId: item.variantId,
+      sku: item.sku,
+      productName: item.productName,
+      variantTitle: item.variantTitle,
+      imageUrl: item.imageUrl,
+      unitPriceCents: item.unitPriceCents,
+      quantity: item.quantity,
+    };
+  });
 }
 
 const CartContext = React.createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const items = React.useSyncExternalStore(
+  const storedItems = React.useSyncExternalStore(
     subscribeToCart,
     readCartSnapshot,
     getServerCartSnapshot
@@ -219,17 +276,87 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     readShippingSnapshot,
     getServerShippingSnapshot
   );
+  const [apiItems, setApiItems] = React.useState<CartItem[]>(EMPTY_CART);
   const [isDrawerOpen, setIsDrawerOpen] = React.useState(false);
 
+  const reloadCart = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    try {
+      const data = await apiGet<BackendCartOut>("/v1/store/cart/", {
+        realm: "customer",
+      });
+      setApiItems(mapBackendCartItems(data));
+    } catch {
+      // Leave current cart items untouched if network is unavailable
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadCart();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadCart();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadCart]);
+
+  const items = IS_API_MODE ? apiItems : storedItems;
+
   const setSelectedShippingMethodId = React.useCallback((methodId: string) => {
-    if (SHIPPING_METHODS.some((method) => method.id === methodId)) {
+    if (IS_API_MODE ? Boolean(methodId) : SHIPPING_METHODS.some((method) => method.id === methodId)) {
       writeShippingSnapshot(methodId);
     }
   }, []);
 
   const addItem = React.useCallback(
-    (input: AddCartItemInput): AddCartItemResult => {
+    async (input: AddCartItemInput): Promise<AddCartItemResult> => {
       const qtyToAdd = Math.max(1, Math.floor(input.quantity ?? 1));
+
+      if (IS_API_MODE) {
+        const prevItem = apiItems.find((i) => i.variantId === input.variantId);
+        const prevQty = prevItem?.quantity ?? 0;
+        try {
+          const data = await apiPost<BackendCartOut>(
+            "/v1/store/cart/items",
+            { variantId: input.variantId, quantity: qtyToAdd },
+            { realm: "customer" }
+          );
+          const nextItems = mapBackendCartItems(data);
+          setApiItems(nextItems);
+          const updatedItem = nextItems.find(
+            (i) => i.variantId === input.variantId
+          );
+          const finalQuantity = updatedItem?.quantity ?? prevQty;
+          const avail = liveVariantStockMap.get(input.variantId) ?? finalQuantity;
+          const clamped = finalQuantity < prevQty + qtyToAdd;
+          if (clamped) {
+            toast.warning(`Maximum stock reached (${avail} available)`, {
+              description: `${input.productName} (${input.variantTitle}) capped at ${avail} units.`,
+            });
+          }
+          return {
+            added: finalQuantity > prevQty,
+            clamped,
+            availableStock: avail,
+            finalQuantity,
+          };
+        } catch (err) {
+          toast.warning(getErrorMessage(err, `Unable to add ${input.productName}`));
+          return {
+            added: false,
+            clamped: true,
+            availableStock: 0,
+            finalQuantity: prevQty,
+          };
+        }
+      }
+
       const availableStock = getVariantAvailableStock(input.variantId);
       const current = readCartSnapshot();
       const existingIndex = current.findIndex(
@@ -282,11 +409,45 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         finalQuantity,
       };
     },
-    []
+    [apiItems]
   );
 
   const updateQuantity = React.useCallback(
-    (variantIdOrId: string, quantity: number) => {
+    async (variantIdOrId: string, quantity: number) => {
+      if (IS_API_MODE) {
+        const target = apiItems.find(
+          (item) => item.variantId === variantIdOrId || item.id === variantIdOrId
+        );
+        const variantId = target?.variantId ?? variantIdOrId;
+        const requestedQty = Math.floor(quantity);
+        try {
+          if (requestedQty <= 0) {
+            const data = await apiDelete<BackendCartOut>(
+              `/v1/store/cart/items/${encodeURIComponent(variantId)}`,
+              { realm: "customer" }
+            );
+            setApiItems(mapBackendCartItems(data));
+          } else {
+            const data = await apiPatch<BackendCartOut>(
+              `/v1/store/cart/items/${encodeURIComponent(variantId)}`,
+              { quantity: requestedQty },
+              { realm: "customer" }
+            );
+            const nextItems = mapBackendCartItems(data);
+            setApiItems(nextItems);
+            const updated = nextItems.find((i) => i.variantId === variantId);
+            if (updated && updated.quantity < requestedQty) {
+              toast.warning(`Only ${updated.quantity} in stock`, {
+                description: `${updated.productName} quantity clamped to available inventory.`,
+              });
+            }
+          }
+        } catch (err) {
+          toast.warning(getErrorMessage(err, "Unable to update cart quantity"));
+        }
+        return;
+      }
+
       const current = readCartSnapshot();
       const targetItem = current.find(
         (item) => item.variantId === variantIdOrId || item.id === variantIdOrId
@@ -327,19 +488,81 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       );
       writeCartSnapshot(next);
     },
-    []
+    [apiItems]
   );
 
-  const removeItem = React.useCallback((variantIdOrId: string) => {
-    const current = readCartSnapshot();
-    const next = current.filter(
-      (item) => item.variantId !== variantIdOrId && item.id !== variantIdOrId
-    );
-    writeCartSnapshot(next);
-  }, []);
+  const removeItem = React.useCallback(
+    async (variantIdOrId: string) => {
+      if (IS_API_MODE) {
+        const target = apiItems.find(
+          (item) => item.variantId === variantIdOrId || item.id === variantIdOrId
+        );
+        const variantId = target?.variantId ?? variantIdOrId;
+        try {
+          const data = await apiDelete<BackendCartOut>(
+            `/v1/store/cart/items/${encodeURIComponent(variantId)}`,
+            { realm: "customer" }
+          );
+          setApiItems(mapBackendCartItems(data));
+        } catch (err) {
+          toast.error(getErrorMessage(err, "Unable to remove item from cart"));
+        }
+        return;
+      }
+
+      const current = readCartSnapshot();
+      const next = current.filter(
+        (item) => item.variantId !== variantIdOrId && item.id !== variantIdOrId
+      );
+      writeCartSnapshot(next);
+    },
+    [apiItems]
+  );
 
   const mergeCartItems = React.useCallback(
-    (incomingItems: CartItem[]): MergeCartResult => {
+    async (incomingItems: CartItem[]): Promise<MergeCartResult> => {
+      if (IS_API_MODE) {
+        const prevMap = new Map(apiItems.map((i) => [i.variantId, i.quantity]));
+        try {
+          const data = await apiPost<BackendCartOut>(
+            "/v1/store/cart/merge",
+            {
+              items: incomingItems.map((item) => ({
+                variantId: item.variantId,
+                quantity: Math.max(1, item.quantity),
+              })),
+            },
+            { realm: "customer" }
+          );
+          const nextItems = mapBackendCartItems(data);
+          setApiItems(nextItems);
+          let addedCount = 0;
+          let updatedCount = 0;
+          for (const item of nextItems) {
+            const before = prevMap.get(item.variantId);
+            if (before === undefined) {
+              addedCount += 1;
+            } else if (before !== item.quantity) {
+              updatedCount += 1;
+            }
+          }
+          return {
+            addedCount,
+            updatedCount,
+            clampedCount: 0,
+            totalMergedItems: nextItems.length,
+          };
+        } catch (err) {
+          toast.error(getErrorMessage(err, "Unable to merge cart"));
+          return {
+            addedCount: 0,
+            updatedCount: 0,
+            clampedCount: 0,
+            totalMergedItems: apiItems.length,
+          };
+        }
+      }
+
       const current = readCartSnapshot();
       const mergedMap = new Map<string, CartItem>(
         current.map((item) => [item.variantId, { ...item }])
@@ -394,10 +617,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         totalMergedItems: addedCount + updatedCount,
       };
     },
-    []
+    [apiItems]
   );
 
-  const clearCart = React.useCallback(() => {
+  const clearCart = React.useCallback(async () => {
+    if (IS_API_MODE) {
+      try {
+        await apiDelete("/v1/store/cart/", { realm: "customer" });
+      } catch {
+        // Ignore if cart is already empty
+      }
+      setApiItems(EMPTY_CART);
+      return;
+    }
     writeCartSnapshot(EMPTY_CART);
   }, []);
 
@@ -429,6 +661,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       removeItem,
       mergeCartItems,
       clearCart,
+      reloadCart,
     }),
     [
       items,
@@ -442,6 +675,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       removeItem,
       mergeCartItems,
       clearCart,
+      reloadCart,
     ]
   );
 

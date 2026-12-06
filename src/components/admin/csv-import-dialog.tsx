@@ -198,7 +198,7 @@ export function CsvImportDialog({ open, onOpenChange }: CsvImportDialogProps) {
     reader.readAsText(file);
   };
 
-  const handleConfirmImport = () => {
+  const handleConfirmImport = async () => {
     if (validRows.length === 0) return;
     const payload: BulkImportProductRow[] = validRows.map((row) => ({
       name: row.name,
@@ -210,14 +210,14 @@ export function CsvImportDialog({ open, onOpenChange }: CsvImportDialogProps) {
       shortDesc: row.shortDesc || undefined,
     }));
 
-    const result = bulkImportProducts(payload);
+    const result = await bulkImportProducts(payload);
     toast.success(
       `Imported ${result.createdCount} ${result.createdCount === 1 ? "product" : "products"}`,
       {
         description:
           result.skippedCount > 0
             ? `${result.skippedCount} rows were skipped.`
-            : "Catalog synced cleanly to local store.",
+            : "Catalog synced cleanly.",
       }
     );
     setCsvText("");

@@ -41,6 +41,7 @@ import { useReturns } from "@/context/returns-context";
 import { useTickets } from "@/context/tickets-context";
 import { PRODUCTS } from "@/data/mock-db";
 import { useAddresses } from "@/hooks/use-addresses";
+import { apiGet, getErrorMessage, IS_API_MODE } from "@/lib/api-client";
 import {
   type NotificationCategoryKey,
   type NotificationChannel,
@@ -130,7 +131,7 @@ export function ProfileClient() {
   const matchesConfirm =
     confirmPassword.length > 0 && newPassword === confirmPassword;
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: { firstName?: string; lastName?: string; phone?: string } = {};
 
@@ -152,7 +153,7 @@ export function ProfileClient() {
       return;
     }
 
-    const result = updateProfile({ firstName, lastName, phone });
+    const result = await updateProfile({ firstName, lastName, phone });
     if (result.ok) {
       setProfileErrors({});
       toast.success("Profile details updated", {
@@ -163,7 +164,7 @@ export function ProfileClient() {
     }
   };
 
-  const handleUpdatePassword = (e: React.FormEvent) => {
+  const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError("");
 
@@ -184,7 +185,7 @@ export function ProfileClient() {
       return;
     }
 
-    const result = changePassword({ currentPassword, newPassword });
+    const result = await changePassword({ currentPassword, newPassword });
     if (result.ok) {
       setCurrentPassword("");
       setNewPassword("");
@@ -198,8 +199,8 @@ export function ProfileClient() {
     }
   };
 
-  const handleSignOut = () => {
-    logout();
+  const handleSignOut = async () => {
+    await logout();
     toast.info("Signed out of ShopMate Commerce");
     router.push("/");
   };
@@ -213,50 +214,62 @@ export function ProfileClient() {
     toast.success("Preferences saved");
   };
 
-  const handleDownloadDataExport = () => {
-    const customerOrders = getCustomerOrders(currentUser.email);
-    const customerReturns = getCustomerReturns(
-      currentUser.id,
-      currentUser.email
-    );
-    const customerTickets = getCustomerTickets(
-      currentUser.id,
-      currentUser.email
-    );
-    const customerReviews = reviews.filter(
-      (r) => r.customerId === currentUser.id
-    );
-    const wishlistProducts = PRODUCTS.filter((p) =>
-      wishlistIds.includes(p.id)
-    ).map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-    }));
-
+  const handleDownloadDataExport = async () => {
     const exportedAtIso = new Date().toISOString();
     const dateStamp = exportedAtIso.slice(0, 10);
 
-    const payload = {
-      exportedAt: exportedAtIso,
-      jurisdiction: "US CCPA / CPRA",
-      profile: {
-        id: currentUser.id,
-        email: currentUser.email,
-        fullName: currentUser.fullName,
-        phone: currentUser.phone ?? null,
-        status: currentUser.status,
-        createdAt: currentUser.createdAt,
-        lastLoginAt: currentUser.lastLoginAt ?? null,
-      },
-      notificationPreferences: preferences,
-      addresses,
-      orders: customerOrders,
-      returns: customerReturns,
-      wishlist: wishlistProducts,
-      reviews: customerReviews,
-      supportTickets: customerTickets,
-    };
+    let payload: unknown;
+    if (IS_API_MODE) {
+      try {
+        payload = await apiGet("/v1/account/privacy/export", {
+          realm: "customer",
+        });
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Unable to generate data export."));
+        return;
+      }
+    } else {
+      const customerOrders = getCustomerOrders(currentUser.email);
+      const customerReturns = getCustomerReturns(
+        currentUser.id,
+        currentUser.email
+      );
+      const customerTickets = getCustomerTickets(
+        currentUser.id,
+        currentUser.email
+      );
+      const customerReviews = reviews.filter(
+        (r) => r.customerId === currentUser.id
+      );
+      const wishlistProducts = PRODUCTS.filter((p) =>
+        wishlistIds.includes(p.id)
+      ).map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+      }));
+
+      payload = {
+        exportedAt: exportedAtIso,
+        jurisdiction: "US CCPA / CPRA",
+        profile: {
+          id: currentUser.id,
+          email: currentUser.email,
+          fullName: currentUser.fullName,
+          phone: currentUser.phone ?? null,
+          status: currentUser.status,
+          createdAt: currentUser.createdAt,
+          lastLoginAt: currentUser.lastLoginAt ?? null,
+        },
+        notificationPreferences: preferences,
+        addresses,
+        orders: customerOrders,
+        returns: customerReturns,
+        wishlist: wishlistProducts,
+        reviews: customerReviews,
+        supportTickets: customerTickets,
+      };
+    }
 
     const jsonString = JSON.stringify(payload, null, 2);
     const blob = new Blob([jsonString], { type: "application/json" });
@@ -275,9 +288,9 @@ export function ProfileClient() {
     });
   };
 
-  const handleConfirmDeleteAccount = () => {
+  const handleConfirmDeleteAccount = async () => {
     if (deleteConfirmText.trim() !== "DELETE") return;
-    const result = deleteAccount();
+    const result = await deleteAccount();
     if (result.ok) {
       setDeleteDialogOpen(false);
       toast.success("Your ShopMate account has been deleted");

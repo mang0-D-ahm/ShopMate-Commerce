@@ -9,25 +9,72 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { apiPost, getErrorMessage, IS_API_MODE } from "@/lib/api-client";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = React.useState("");
   const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(
     null
   );
+  const [devToken, setDevToken] = React.useState<string | null>(null);
+  const [newPassword, setNewPassword] = React.useState("");
+  const [resetDone, setResetDone] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setError(null);
     const clean = email.trim();
     if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
       setError("Please enter a valid email address.");
       return;
     }
+    if (IS_API_MODE) {
+      setIsSubmitting(true);
+      try {
+        const res = await apiPost<{ ok: boolean; message: string; devToken?: string | null }>(
+          "/v1/auth/customer/forgot-password",
+          { email: clean },
+          { realm: "customer", skipRefresh: true }
+        );
+        setDevToken(res.devToken ?? null);
+        setSubmittedEmail(clean);
+      } catch (err) {
+        setError(getErrorMessage(err, "Unable to initiate password reset."));
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
     setSubmittedEmail(clean);
+  };
+
+  const handleCompleteReset = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!devToken || newPassword.length < 12) {
+      setError("Password must be at least 12 characters long.");
+      return;
+    }
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await apiPost(
+        "/v1/auth/customer/reset-password",
+        { token: devToken, newPassword },
+        { realm: "customer", skipRefresh: true }
+      );
+      setResetDone(true);
+      toast.success("Password updated. You can now sign in.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to reset password."));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -40,16 +87,54 @@ export default function ForgotPasswordPage() {
             </div>
             <div className="space-y-1.5">
               <h1 className="text-xl font-semibold text-zinc-900">
-                Check your inbox (Simulated)
+                {resetDone
+                  ? "Password Updated"
+                  : IS_API_MODE
+                    ? "Check your inbox"
+                    : "Check your inbox (Simulated)"}
               </h1>
               <p className="text-sm text-zinc-600">
-                If an account exists for{" "}
-                <strong className="font-medium text-zinc-900">
-                  {submittedEmail}
-                </strong>
-                , we have simulated sending a password reset link.
+                {resetDone ? (
+                  "Your password has been updated cleanly."
+                ) : (
+                  <>
+                    If an account exists for{" "}
+                    <strong className="font-medium text-zinc-900">
+                      {submittedEmail}
+                    </strong>
+                    , we have {IS_API_MODE ? "dispatched" : "simulated sending"} a
+                    password reset link.
+                  </>
+                )}
               </p>
             </div>
+            {IS_API_MODE && devToken && !resetDone ? (
+              <form
+                onSubmit={handleCompleteReset}
+                className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-left"
+              >
+                <p className="text-xs font-medium text-zinc-700">
+                  Development reset token generated. Complete reset below:
+                </p>
+                {error ? (
+                  <p className="text-xs text-rose-700">{error}</p>
+                ) : null}
+                <Input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="New password (12+ characters)"
+                  className="h-9 bg-white"
+                />
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="h-9 w-full bg-indigo-600 text-xs text-white hover:bg-indigo-700"
+                >
+                  {isSubmitting ? "Updating..." : "Set New Password"}
+                </Button>
+              </form>
+            ) : null}
             <div className="pt-2">
               <Button
                 asChild

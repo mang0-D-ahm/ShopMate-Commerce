@@ -58,7 +58,6 @@ import { useAdminSystem } from "@/context/admin-system-context";
 import {
   type AiIntent,
   type AiInteractionStatus,
-  type AiPromptId,
   type AiPromptTemplate,
   type AiSettings,
   useAi,
@@ -157,27 +156,81 @@ export function AiAdminClient() {
 
   // Tab 2 prompt editor draft
   const initialPrompt = prompts[0];
-  const [selectedPromptId, setSelectedPromptId] = React.useState<AiPromptId>(
+  const [selectedPromptId, setSelectedPromptId] = React.useState<string>(
     initialPrompt?.id ?? "storefront_assistant"
   );
-  const [draftSystemPrompt, setDraftSystemPrompt] = React.useState(
-    initialPrompt?.systemPrompt ?? ""
-  );
-  const [draftTemperature, setDraftTemperature] = React.useState(
-    String(initialPrompt?.temperature ?? 0.2)
-  );
-  const [draftMaxTokens, setDraftMaxTokens] = React.useState(
-    String(initialPrompt?.maxTokens ?? 700)
-  );
   const [draftVersionNote, setDraftVersionNote] = React.useState("");
-
-  // Tab 3 settings draft
-  const [draftSettings, setDraftSettings] = React.useState<AiSettings>(settings);
 
   const selectedPrompt: AiPromptTemplate | undefined = React.useMemo(
     () => prompts.find((p) => p.id === selectedPromptId) ?? prompts[0],
     [prompts, selectedPromptId]
   );
+
+  const [promptDraftOverride, setPromptDraftOverride] = React.useState<{
+    base?: AiPromptTemplate;
+    systemPrompt: string;
+    temperature: string;
+    maxTokens: string;
+  } | null>(null);
+
+  const draftSystemPrompt =
+    promptDraftOverride && promptDraftOverride.base === selectedPrompt
+      ? promptDraftOverride.systemPrompt
+      : (selectedPrompt?.systemPrompt ?? "");
+  const draftTemperature =
+    promptDraftOverride && promptDraftOverride.base === selectedPrompt
+      ? promptDraftOverride.temperature
+      : String(selectedPrompt?.temperature ?? 0.2);
+  const draftMaxTokens =
+    promptDraftOverride && promptDraftOverride.base === selectedPrompt
+      ? promptDraftOverride.maxTokens
+      : String(selectedPrompt?.maxTokens ?? 700);
+
+  const setDraftSystemPrompt = (val: string) => {
+    setPromptDraftOverride({
+      base: selectedPrompt,
+      systemPrompt: val,
+      temperature: draftTemperature,
+      maxTokens: draftMaxTokens,
+    });
+  };
+  const setDraftTemperature = (val: string) => {
+    setPromptDraftOverride({
+      base: selectedPrompt,
+      systemPrompt: draftSystemPrompt,
+      temperature: val,
+      maxTokens: draftMaxTokens,
+    });
+  };
+  const setDraftMaxTokens = (val: string) => {
+    setPromptDraftOverride({
+      base: selectedPrompt,
+      systemPrompt: draftSystemPrompt,
+      temperature: draftTemperature,
+      maxTokens: val,
+    });
+  };
+
+  // Tab 3 settings draft synced cleanly with external settings updates
+  const [settingsOverride, setSettingsOverride] = React.useState<{
+    base: AiSettings;
+    draft: AiSettings;
+  } | null>(null);
+
+  const draftSettings =
+    settingsOverride && settingsOverride.base === settings
+      ? settingsOverride.draft
+      : settings;
+
+  const setDraftSettings = (
+    updater: AiSettings | ((prev: AiSettings) => AiSettings)
+  ) => {
+    setSettingsOverride((prev) => {
+      const current = prev && prev.base === settings ? prev.draft : settings;
+      const next = typeof updater === "function" ? updater(current) : updater;
+      return { base: settings, draft: next };
+    });
+  };
 
   // Metrics & KPIs
   const kpis = React.useMemo(() => {
@@ -300,9 +353,9 @@ export function AiAdminClient() {
     setDraftVersionNote("");
   };
 
-  const handleToggleAssistantLive = (checked: boolean) => {
+  const handleToggleAssistantLive = async (checked: boolean) => {
     if (!canWrite || !currentUser) return;
-    const res = updateAiSettings(
+    const res = await updateAiSettings(
       { assistantEnabled: checked },
       currentUser.fullName
     );
@@ -328,14 +381,14 @@ export function AiAdminClient() {
     );
   };
 
-  const handleSavePromptVersion = (event: React.FormEvent) => {
+  const handleSavePromptVersion = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canWrite || !currentUser || !selectedPrompt) return;
 
     const temperature = Number(draftTemperature);
     const maxTokens = Number(draftMaxTokens);
 
-    const res = savePromptVersion(
+    const res = await savePromptVersion(
       selectedPrompt.id,
       {
         systemPrompt: draftSystemPrompt,
@@ -369,9 +422,9 @@ export function AiAdminClient() {
     toast.success(`Saved ${res.data.name} ${res.data.version}`);
   };
 
-  const handleRestoreVersion = (version: string) => {
+  const handleRestoreVersion = async (version: string) => {
     if (!canWrite || !currentUser || !selectedPrompt) return;
-    const res = restorePromptVersion(
+    const res = await restorePromptVersion(
       selectedPrompt.id,
       version,
       currentUser.fullName
@@ -402,11 +455,11 @@ export function AiAdminClient() {
     toast.success(`Restored ${version} as active ${res.data.version}`);
   };
 
-  const handleSaveAiConfig = (event: React.FormEvent) => {
+  const handleSaveAiConfig = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canWrite || !currentUser) return;
 
-    const res = updateAiSettings(draftSettings, currentUser.fullName);
+    const res = await updateAiSettings(draftSettings, currentUser.fullName);
     if (!res.ok) {
       toast.error(res.error);
       return;

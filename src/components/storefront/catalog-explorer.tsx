@@ -30,6 +30,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { setLiveVariantStock } from "@/context/cart-context";
+import { apiGet, IS_API_MODE } from "@/lib/api-client";
 import { mockApi } from "@/lib/api-mock";
 import type {
   Brand,
@@ -179,25 +181,111 @@ export function CatalogExplorer({
 
     const timer = window.setTimeout(async () => {
       setIsUpdating(true);
-      const nextProducts = await mockApi.store.getProducts({
-        q: qParam || undefined,
-        categorySlug: activeCategorySlug,
-        brandIds: selectedBrandIds.length > 0 ? selectedBrandIds : undefined,
-        minPriceCents:
-          minDollars !== undefined && !Number.isNaN(minDollars)
-            ? Math.round(minDollars * 100)
-            : undefined,
-        maxPriceCents:
-          maxDollars !== undefined && !Number.isNaN(maxDollars)
-            ? Math.round(maxDollars * 100)
-            : undefined,
-        minRating:
-          minRating !== undefined && !Number.isNaN(minRating)
-            ? minRating
-            : undefined,
-        inStockOnly: inStockParam || undefined,
-        sort: validSort,
-      });
+      let nextProducts: Product[] = [];
+      if (IS_API_MODE) {
+        try {
+          const qs = new URLSearchParams();
+          if (qParam) qs.set("q", qParam);
+          if (activeCategorySlug) qs.set("category", activeCategorySlug);
+          if (selectedBrandIds.length > 0) {
+            const firstSlug = brands.find((b) => b.id === selectedBrandIds[0])?.slug;
+            if (firstSlug) qs.set("brand", firstSlug);
+          }
+          if (minDollars !== undefined && !Number.isNaN(minDollars)) {
+            qs.set("min_price_cents", String(Math.round(minDollars * 100)));
+          }
+          if (maxDollars !== undefined && !Number.isNaN(maxDollars)) {
+            qs.set("max_price_cents", String(Math.round(maxDollars * 100)));
+          }
+          if (inStockParam) qs.set("in_stock", "true");
+          qs.set("sort", validSort);
+          qs.set("page_size", "50");
+
+          const payload = await apiGet<{
+            items: Array<
+              Omit<Product, "variants" | "description" | "specs"> & {
+                defaultVariant?: (Product["variants"][number] & {
+                  availableStock?: number;
+                }) | null;
+              }
+            >;
+          }>(`/v1/store/products?${qs.toString()}`, { realm: "customer" });
+
+          nextProducts = (payload.items ?? []).map((item) => {
+            const dv = item.defaultVariant;
+            if (dv && typeof dv.availableStock === "number") {
+              setLiveVariantStock(dv.id, dv.availableStock);
+            }
+            return {
+              ...item,
+              description: item.shortDesc,
+              specs: {},
+              variants: dv
+                ? [
+                    {
+                      id: dv.id,
+                      productId: item.id,
+                      sku: dv.sku,
+                      title: dv.title,
+                      priceCents: dv.priceCents,
+                      compareAtCents: dv.compareAtCents ?? undefined,
+                      weightGrams: dv.weightGrams ?? 0,
+                      options: dv.options ?? {},
+                      isDefault: Boolean(dv.isDefault),
+                    },
+                  ]
+                : [],
+            };
+          });
+          if (selectedBrandIds.length > 1) {
+            const brandSet = new Set(selectedBrandIds);
+            nextProducts = nextProducts.filter((p) => brandSet.has(p.brandId));
+          }
+          if (minRating !== undefined && !Number.isNaN(minRating)) {
+            nextProducts = nextProducts.filter((p) => p.ratingAvg >= minRating);
+          }
+        } catch {
+          nextProducts = await mockApi.store.getProducts({
+            q: qParam || undefined,
+            categorySlug: activeCategorySlug,
+            brandIds: selectedBrandIds.length > 0 ? selectedBrandIds : undefined,
+            minPriceCents:
+              minDollars !== undefined && !Number.isNaN(minDollars)
+                ? Math.round(minDollars * 100)
+                : undefined,
+            maxPriceCents:
+              maxDollars !== undefined && !Number.isNaN(maxDollars)
+                ? Math.round(maxDollars * 100)
+                : undefined,
+            minRating:
+              minRating !== undefined && !Number.isNaN(minRating)
+                ? minRating
+                : undefined,
+            inStockOnly: inStockParam || undefined,
+            sort: validSort,
+          });
+        }
+      } else {
+        nextProducts = await mockApi.store.getProducts({
+          q: qParam || undefined,
+          categorySlug: activeCategorySlug,
+          brandIds: selectedBrandIds.length > 0 ? selectedBrandIds : undefined,
+          minPriceCents:
+            minDollars !== undefined && !Number.isNaN(minDollars)
+              ? Math.round(minDollars * 100)
+              : undefined,
+          maxPriceCents:
+            maxDollars !== undefined && !Number.isNaN(maxDollars)
+              ? Math.round(maxDollars * 100)
+              : undefined,
+          minRating:
+            minRating !== undefined && !Number.isNaN(minRating)
+              ? minRating
+              : undefined,
+          inStockOnly: inStockParam || undefined,
+          sort: validSort,
+        });
+      }
       if (!cancelled) {
         setProducts(nextProducts);
         setIsUpdating(false);
@@ -217,6 +305,7 @@ export function CatalogExplorer({
     ratingParam,
     inStockParam,
     validSort,
+    brands,
   ]);
 
   const updateUrlParams = React.useCallback(

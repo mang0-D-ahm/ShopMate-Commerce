@@ -44,6 +44,7 @@ import { useOrders } from "@/context/orders-context";
 import { useReturns } from "@/context/returns-context";
 import { useTickets } from "@/context/tickets-context";
 import { ADDRESSES } from "@/data/mock-db";
+import { apiGet, IS_API_MODE } from "@/lib/api-client";
 import {
   canViewCustomersOrTickets,
   canWriteCustomersOrTickets,
@@ -52,6 +53,13 @@ import {
   shouldMaskCustomerPii,
 } from "@/lib/commerce-rules";
 import { formatDate, formatMoney } from "@/lib/format";
+import type {
+  Address,
+  Order,
+  ReturnRequest,
+  Review,
+  SupportTicket,
+} from "@/types/commerce";
 
 export function CustomerDetailSkeleton() {
   return (
@@ -78,6 +86,34 @@ export function CustomerDetailClient({ customerId }: { customerId: string }) {
 
   const [statusDialogOpen, setStatusDialogOpen] = React.useState(false);
   const [statusReason, setStatusReason] = React.useState("");
+  const [apiDetail, setApiDetail] = React.useState<{
+    addresses: Address[];
+    orders: Order[];
+    returns: ReturnRequest[];
+    tickets: SupportTicket[];
+    reviews: Review[];
+  } | null>(null);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    let cancelled = false;
+    void apiGet<{
+      addresses: Address[];
+      orders: Order[];
+      returns: ReturnRequest[];
+      tickets: SupportTicket[];
+      reviews: Review[];
+    }>(`/v1/admin/customers/${encodeURIComponent(customerId)}`, {
+      realm: "admin",
+    })
+      .then((res) => {
+        if (!cancelled) setApiDetail(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [customerId]);
 
   const activeRole = currentUser?.staffRole;
   const canView = canViewCustomersOrTickets(activeRole);
@@ -123,22 +159,37 @@ export function CustomerDetailClient({ customerId }: { customerId: string }) {
     );
   }
 
-  const customerOrders = getCustomerOrders(customer.email);
+  const customerOrders =
+    IS_API_MODE && apiDetail
+      ? apiDetail.orders
+      : getCustomerOrders(customer.email);
   const lifetimeSpendCents = customerOrders
     .filter((o) => o.status !== "cancelled")
     .reduce((sum, o) => sum + o.totalCents, 0);
-  const customerReturns = getCustomerReturns(customer.id, customer.email);
-  const customerTickets = getCustomerTickets(customer.id, customer.email);
-  const customerAddresses = ADDRESSES.filter((a) => a.userId === customer.id);
-  const customerReviews = reviews.filter((r) => r.customerId === customer.id);
+  const customerReturns =
+    IS_API_MODE && apiDetail
+      ? apiDetail.returns
+      : getCustomerReturns(customer.id, customer.email);
+  const customerTickets =
+    IS_API_MODE && apiDetail
+      ? apiDetail.tickets
+      : getCustomerTickets(customer.id, customer.email);
+  const customerAddresses =
+    IS_API_MODE && apiDetail
+      ? apiDetail.addresses
+      : ADDRESSES.filter((a) => a.userId === customer.id);
+  const customerReviews =
+    IS_API_MODE && apiDetail
+      ? apiDetail.reviews
+      : reviews.filter((r) => r.customerId === customer.id);
 
   const isSuspendedOrLocked =
     customer.status === "suspended" || customer.status === "locked";
   const nextStatus = isSuspendedOrLocked ? "active" : "suspended";
 
-  const handleConfirmStatusChange = (e: React.FormEvent) => {
+  const handleConfirmStatusChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = updateCustomerStatus(customer.id, nextStatus, statusReason);
+    const res = await updateCustomerStatus(customer.id, nextStatus, statusReason);
     if (res.ok) {
       toast.success(
         nextStatus === "active"

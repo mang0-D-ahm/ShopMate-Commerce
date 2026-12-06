@@ -108,8 +108,8 @@ export function ModerationClient() {
     return questions.filter((q) => q.answers.length === 0);
   }, [questions, unansweredOnly]);
 
-  const handleModerate = (reviewId: string, nextStatus: ReviewStatus) => {
-    const res = moderateReview(reviewId, nextStatus);
+  const handleModerate = async (reviewId: string, nextStatus: ReviewStatus) => {
+    const res = await moderateReview(reviewId, nextStatus);
     if (res.ok) {
       toast.success(`Review marked as ${nextStatus}`);
     } else {
@@ -117,9 +117,9 @@ export function ModerationClient() {
     }
   };
 
-  const handlePostAnswer = (questionId: string) => {
+  const handlePostAnswer = async (questionId: string) => {
     const body = answerDrafts[questionId] ?? "";
-    const res = answerQuestion(questionId, {
+    const res = await answerQuestion(questionId, {
       authorName: actorName,
       body,
     });
@@ -131,9 +131,13 @@ export function ModerationClient() {
     }
   };
 
-  const handleRemoveQuestion = (questionId: string) => {
-    deleteQuestion(questionId);
-    toast.info("Question removed from moderation queue");
+  const handleRemoveQuestion = async (questionId: string) => {
+    const res = await deleteQuestion(questionId);
+    if (res.ok) {
+      toast.info("Question removed from moderation queue");
+    } else {
+      toast.error(res.error);
+    }
   };
 
   return (

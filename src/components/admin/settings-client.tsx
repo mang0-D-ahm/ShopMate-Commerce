@@ -151,9 +151,9 @@ export function SettingsClient() {
     actorRole: activeRole ?? ("super_admin" as const),
   };
 
-  const handleSaveGeneral = (e: React.FormEvent) => {
+  const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = updateGeneralSettings(
+    const res = await updateGeneralSettings(
       {
         storeName,
         supportEmail,
@@ -173,9 +173,9 @@ export function SettingsClient() {
     }
   };
 
-  const handleSaveCheckout = (e: React.FormEvent) => {
+  const handleSaveCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = updateCheckoutSettings(
+    const res = await updateCheckoutSettings(
       {
         defaultSimulatedPaymentMode: paymentMode,
         guestCheckoutEnabled: guestCheckout,
@@ -192,9 +192,9 @@ export function SettingsClient() {
     }
   };
 
-  const handleSaveSecurity = (e: React.FormEvent) => {
+  const handleSaveSecurity = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = updateSecuritySettings(
+    const res = await updateSecuritySettings(
       {
         minPasswordLength: 12,
         staffMfaRequired,
@@ -233,7 +233,7 @@ export function SettingsClient() {
     setShipDialogOpen(true);
   };
 
-  const handleShippingSubmit = (e: React.FormEvent) => {
+  const handleShippingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsedUsd = Number(shipPriceUsd);
     if (Number.isNaN(parsedUsd) || parsedUsd < 0) {
@@ -251,8 +251,8 @@ export function SettingsClient() {
     };
 
     const res = editingShip
-      ? updateShippingMethod(editingShip.id, payload, actor)
-      : createShippingMethod(payload, actor);
+      ? await updateShippingMethod(editingShip.id, payload, actor)
+      : await createShippingMethod(payload, actor);
 
     if (res.ok) {
       toast.success(
@@ -587,8 +587,11 @@ export function SettingsClient() {
                         <TableCell className="text-center">
                           <Switch
                             checked={active}
-                            onCheckedChange={() => {
-                              const res = toggleShippingMethod(method.id, actor);
+                            onCheckedChange={async () => {
+                              const res = await toggleShippingMethod(
+                                method.id,
+                                actor
+                              );
                               if (res.ok) {
                                 toast.success(
                                   `${method.name} ${res.data.isActive ? "enabled" : "disabled"}`
@@ -615,8 +618,8 @@ export function SettingsClient() {
                               variant="ghost"
                               size="icon-xs"
                               aria-label={`Delete ${method.name}`}
-                              onClick={() => {
-                                const res = deleteShippingMethod(
+                              onClick={async () => {
+                                const res = await deleteShippingMethod(
                                   method.id,
                                   actor
                                 );

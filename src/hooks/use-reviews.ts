@@ -4,6 +4,12 @@ import * as React from "react";
 import { useAuth } from "@/context/auth-context";
 import { REVIEWS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiGet,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import type { Review, ReviewStatus } from "@/types/commerce";
 
 const REVIEWS_STORAGE_KEY = "shopmate_reviews_v1";
@@ -159,6 +165,43 @@ export type ReviewActionResult =
   | { ok: true; review: Review }
   | { ok: false; error: string };
 
+const EMPTY_API_REVIEWS: Review[] = [];
+let apiReviews: Review[] = EMPTY_API_REVIEWS;
+const apiReviewsListeners = new Set<() => void>();
+
+function emitApiReviews() {
+  for (const l of apiReviewsListeners) l();
+}
+
+function subscribeApiReviews(listener: () => void): () => void {
+  apiReviewsListeners.add(listener);
+  return () => {
+    apiReviewsListeners.delete(listener);
+  };
+}
+
+function getApiReviewsSnapshot(): Review[] {
+  return apiReviews;
+}
+
+function getServerApiReviewsSnapshot(): Review[] {
+  return EMPTY_API_REVIEWS;
+}
+
+async function fetchApiReviews() {
+  if (!IS_API_MODE || typeof window === "undefined") return;
+  try {
+    const res = await apiGet<Review[]>("/v1/account/reviews", {
+      realm: "customer",
+    });
+    apiReviews = res;
+    emitApiReviews();
+  } catch {
+    apiReviews = EMPTY_API_REVIEWS;
+    emitApiReviews();
+  }
+}
+
 export function useReviews() {
   const { currentUser } = useAuth();
   const isHydrated = useIsHydrated();
@@ -168,14 +211,36 @@ export function useReviews() {
     readReviewsStoreSnapshot,
     getServerReviewsSnapshot
   );
+  const liveReviews = React.useSyncExternalStore(
+    subscribeApiReviews,
+    getApiReviewsSnapshot,
+    getServerApiReviewsSnapshot
+  );
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    if (!currentUser || currentUser.userType !== "customer") {
+      apiReviews = EMPTY_API_REVIEWS;
+      emitApiReviews();
+      return;
+    }
+    void fetchApiReviews();
+  }, [currentUser]);
 
   const reviews = React.useMemo(
-    () => (isHydrated ? mergeReviews(storedState) : SEEDED_REVIEWS_SORTED),
-    [isHydrated, storedState]
+    () =>
+      IS_API_MODE
+        ? isHydrated
+          ? liveReviews
+          : EMPTY_API_REVIEWS
+        : isHydrated
+          ? mergeReviews(storedState)
+          : SEEDED_REVIEWS_SORTED,
+    [isHydrated, liveReviews, storedState]
   );
 
   const addReview = React.useCallback(
-    (input: AddReviewInput): ReviewActionResult => {
+    async (input: AddReviewInput): Promise<ReviewActionResult> => {
       const title = input.title.trim();
       const body = input.body.trim();
       const rating = Math.min(5, Math.max(1, Math.round(input.rating)));
@@ -187,6 +252,28 @@ export function useReviews() {
       }
       if (!body) {
         return { ok: false, error: "Please write your review." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<Review>(
+            "/v1/account/reviews",
+            {
+              productId: input.productId,
+              rating,
+              title,
+              body,
+            },
+            { realm: "customer" }
+          );
+          await fetchApiReviews();
+          return { ok: true, review: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to submit review."),
+          };
+        }
       }
 
       const currentState = readReviewsStoreSnapshot();

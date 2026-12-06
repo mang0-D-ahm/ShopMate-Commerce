@@ -111,7 +111,7 @@ export function AdminShipmentsClient() {
     });
   }, [shipments, carrierFilter, statusFilter, searchQuery]);
 
-  const handleAdvanceTracking = (shipment: Shipment) => {
+  const handleAdvanceTracking = async (shipment: Shipment) => {
     const wh = warehousesById.get(shipment.warehouseId);
     const linkedOrder = ordersById.get(shipment.orderId);
     const origin = wh ? `${wh.city}, ${wh.state}` : "Origin Hub";
@@ -130,7 +130,7 @@ export function AdminShipmentsClient() {
       return;
     }
 
-    const res = addShipmentTrackingEvent(shipment.orderNumber, shipment.id, {
+    const res = await addShipmentTrackingEvent(shipment.orderNumber, shipment.id, {
       status: step.nextStatus,
       location: step.location,
       description: step.description,
@@ -157,10 +157,10 @@ export function AdminShipmentsClient() {
     setEventDescription(DEFAULT_SHIPMENT_DESCRIPTIONS.delayed);
   };
 
-  const handleCustomEventSubmit = (e: React.FormEvent) => {
+  const handleCustomEventSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eventShipment) return;
-    const res = addShipmentTrackingEvent(
+    const res = await addShipmentTrackingEvent(
       eventShipment.orderNumber,
       eventShipment.id,
       {

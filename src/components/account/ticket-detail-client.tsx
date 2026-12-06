@@ -78,9 +78,9 @@ export function TicketDetailClient({ ticketId }: TicketDetailClientProps) {
     ticket.status !== "resolved" && ticket.status !== "closed";
   const isClosed = ticket.status === "closed";
 
-  const handleSendReply = (e: React.FormEvent) => {
+  const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = addTicketMessage(ticket.id, replyBody);
+    const result = await addTicketMessage(ticket.id, replyBody);
     if (result.ok) {
       setReplyBody("");
       toast.success("Reply sent to ShopMate Support");
@@ -89,8 +89,8 @@ export function TicketDetailClient({ ticketId }: TicketDetailClientProps) {
     }
   };
 
-  const handleMarkResolved = () => {
-    const result = resolveTicket(ticket.id);
+  const handleMarkResolved = async () => {
+    const result = await resolveTicket(ticket.id);
     if (result.ok) {
       toast.success(`Ticket ${ticket.ticketNumber} marked as resolved`);
     } else {

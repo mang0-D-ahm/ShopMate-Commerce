@@ -20,9 +20,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useOrders } from "@/context/orders-context";
+import { useOrders, type TrackedOrderResult } from "@/context/orders-context";
+import { apiPost, IS_API_MODE } from "@/lib/api-client";
 import { formatDate, formatMoney, formatStatusLabel } from "@/lib/format";
-import type { OrderStatus } from "@/types/commerce";
+import type { Order, OrderStatus, Shipment } from "@/types/commerce";
 
 export interface SampleTrackOrder {
   orderNumber: string;
@@ -125,9 +126,86 @@ export function TrackOrderClient({ sampleOrders }: TrackOrderClientProps) {
   const emailInput = draft.key === urlKey ? draft.email : urlEmail;
 
   const hasLookupQuery = urlOrder.length > 0 && urlEmail.length > 0;
-  const trackedResult = hasLookupQuery
+  const mockTrackedResult = hasLookupQuery
     ? trackOrder(urlOrder, urlEmail)
     : null;
+
+  const [apiTrackedState, setApiTrackedState] = React.useState<{
+    key: string;
+    result: TrackedOrderResult | null;
+  }>({ key: "", result: null });
+
+  React.useEffect(() => {
+    if (!IS_API_MODE || !hasLookupQuery) return;
+    let cancelled = false;
+    void apiPost<{
+      id: string;
+      orderNumber: string;
+      customerName: string;
+      status: OrderStatus;
+      paymentStatus: Order["paymentStatus"];
+      fulfillmentStatus: Order["fulfillmentStatus"];
+      shippingMethodName: string;
+      shippingAddressSnapshot: Order["shippingAddressSnapshot"];
+      subtotalCents: number;
+      shippingCents: number;
+      taxCents: number;
+      discountCents: number;
+      totalCents: number;
+      createdAt: string;
+      updatedAt: string;
+      items: Order["items"];
+      statusHistory: Order["statusHistory"];
+      shipments: Shipment[];
+    }>(
+      "/v1/store/track",
+      { orderNumber: urlOrder, email: urlEmail },
+      { realm: "customer" }
+    )
+      .then((res) => {
+        if (cancelled) return;
+        const mappedOrder: Order = {
+          id: res.id,
+          orderNumber: res.orderNumber,
+          customerId: "public",
+          customerEmail: urlEmail,
+          customerName: res.customerName,
+          status: res.status,
+          paymentStatus: res.paymentStatus,
+          fulfillmentStatus: res.fulfillmentStatus,
+          shippingAddressSnapshot: res.shippingAddressSnapshot,
+          shippingMethodId: "",
+          shippingMethodName: res.shippingMethodName,
+          subtotalCents: res.subtotalCents,
+          shippingCents: res.shippingCents,
+          taxCents: res.taxCents,
+          discountCents: res.discountCents,
+          totalCents: res.totalCents,
+          items: res.items,
+          statusHistory: res.statusHistory,
+          createdAt: res.createdAt,
+          updatedAt: res.updatedAt,
+        };
+        setApiTrackedState({
+          key: urlKey,
+          result: { order: mappedOrder, shipments: res.shipments },
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setApiTrackedState({ key: urlKey, result: null });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasLookupQuery, urlOrder, urlEmail, urlKey]);
+
+  const trackedResult = IS_API_MODE
+    ? apiTrackedState.key === urlKey
+      ? apiTrackedState.result
+      : null
+    : mockTrackedResult;
 
   const applyLookup = (nextOrder: string, nextEmail: string) => {
     const cleanOrder = nextOrder.trim();

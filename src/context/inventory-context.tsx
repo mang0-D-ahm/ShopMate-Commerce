@@ -1,12 +1,21 @@
 "use client";
 
 import * as React from "react";
+import { setLiveVariantStock } from "@/context/cart-context";
 import {
   INVENTORY_LEVELS,
   INVENTORY_MOVEMENTS,
   WAREHOUSES,
 } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import type {
   InventoryLevel,
   InventoryMovement,
@@ -186,20 +195,25 @@ export interface InventoryContextValue {
   warehouses: Warehouse[];
   inventoryLevels: InventoryLevel[];
   movements: InventoryMovement[];
-  adjustStock: (input: AdjustStockInput) => InventoryResult<InventoryLevel>;
+  adjustStock: (
+    input: AdjustStockInput
+  ) => Promise<InventoryResult<InventoryLevel>>;
   updateReorderPoint: (
     input: UpdateReorderPointInput
-  ) => InventoryResult<InventoryLevel>;
-  transferStock: (input: TransferStockInput) => InventoryActionResult;
-  createWarehouse: (input: WarehouseInput) => InventoryResult<Warehouse>;
+  ) => Promise<InventoryResult<InventoryLevel>>;
+  transferStock: (input: TransferStockInput) => Promise<InventoryActionResult>;
+  createWarehouse: (
+    input: WarehouseInput
+  ) => Promise<InventoryResult<Warehouse>>;
   updateWarehouse: (
     id: string,
     input: WarehouseInput
-  ) => InventoryResult<Warehouse>;
-  deleteWarehouse: (id: string) => InventoryActionResult;
+  ) => Promise<InventoryResult<Warehouse>>;
+  deleteWarehouse: (id: string) => Promise<InventoryActionResult>;
   recordOrderInventoryTransition: (
     input: OrderInventoryTransitionInput
   ) => void;
+  reloadInventory: () => Promise<void>;
 }
 
 const InventoryContext = React.createContext<InventoryContextValue | null>(
@@ -217,8 +231,70 @@ export function InventoryProvider({
     getServerInventorySnapshot
   );
 
+  const [apiState, setApiState] = React.useState<StoredInventoryState>(
+    SEEDED_INVENTORY_STATE
+  );
+
+  const reloadInventory = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/admin")
+    ) {
+      return;
+    }
+    try {
+      const [warehouses, levels, movements] = await Promise.all([
+        apiGet<Warehouse[]>("/v1/admin/warehouses", { realm: "admin" }),
+        apiGet<InventoryLevel[]>("/v1/admin/inventory", { realm: "admin" }),
+        apiGet<InventoryMovement[]>("/v1/admin/inventory/movements", {
+          realm: "admin",
+        }),
+      ]);
+      const byVariant = new Map<string, number>();
+      for (const lvl of levels) {
+        const prev = byVariant.get(lvl.variantId) ?? 0;
+        byVariant.set(
+          lvl.variantId,
+          prev + Math.max(0, lvl.onHand - lvl.reserved)
+        );
+      }
+      for (const [variantId, totalAvail] of byVariant) {
+        setLiveVariantStock(variantId, totalAvail);
+      }
+      setApiState({
+        warehouses,
+        inventoryLevels: levels,
+        movements: [...movements].sort((a, b) =>
+          b.createdAt.localeCompare(a.createdAt)
+        ),
+      });
+    } catch {
+      // Unauthenticated or analyst/restricted state keeps clean initial state
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadInventory();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadInventory();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadInventory]);
+
+  const activeState = IS_API_MODE ? apiState : storedState;
+
   const adjustStock = React.useCallback(
-    (input: AdjustStockInput): InventoryResult<InventoryLevel> => {
+    async (
+      input: AdjustStockInput
+    ): Promise<InventoryResult<InventoryLevel>> => {
       const delta = Math.trunc(input.quantityDelta);
       const reason = input.reason.trim();
       if (!input.variantId || !input.warehouseId) {
@@ -232,6 +308,29 @@ export function InventoryProvider({
           ok: false,
           error: "Enter a reason for this stock adjustment.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<InventoryLevel>(
+            "/v1/admin/inventory/adjust",
+            {
+              variantId: input.variantId,
+              warehouseId: input.warehouseId,
+              quantityDelta: delta,
+              movementType: input.type === "restock" ? "restock" : "adjust",
+              reason,
+            },
+            { realm: "admin" }
+          );
+          await reloadInventory();
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to adjust stock."),
+          };
+        }
       }
 
       const current = readInventorySnapshot();
@@ -309,17 +408,40 @@ export function InventoryProvider({
 
       return { ok: true, data: updatedLevel };
     },
-    []
+    [reloadInventory]
   );
 
   const updateReorderPoint = React.useCallback(
-    (input: UpdateReorderPointInput): InventoryResult<InventoryLevel> => {
+    async (
+      input: UpdateReorderPointInput
+    ): Promise<InventoryResult<InventoryLevel>> => {
       const cleanPoint = Math.trunc(input.reorderPoint);
       if (Number.isNaN(cleanPoint) || cleanPoint < 0) {
         return {
           ok: false,
           error: "Reorder point must be 0 or greater.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<InventoryLevel>(
+            "/v1/admin/inventory/reorder-point",
+            {
+              variantId: input.variantId,
+              warehouseId: input.warehouseId,
+              reorderPoint: cleanPoint,
+            },
+            { realm: "admin" }
+          );
+          await reloadInventory();
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update reorder point."),
+          };
+        }
       }
 
       const current = readInventorySnapshot();
@@ -347,11 +469,11 @@ export function InventoryProvider({
 
       return { ok: true, data: updated };
     },
-    []
+    [reloadInventory]
   );
 
   const transferStock = React.useCallback(
-    (input: TransferStockInput): InventoryActionResult => {
+    async (input: TransferStockInput): Promise<InventoryActionResult> => {
       const qty = Math.trunc(input.quantity);
       const reason = input.reason.trim();
 
@@ -378,6 +500,29 @@ export function InventoryProvider({
           ok: false,
           error: "Enter a transfer reason or reference note.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          await apiPost(
+            "/v1/admin/inventory/transfer",
+            {
+              variantId: input.variantId,
+              fromWarehouseId: input.fromWarehouseId,
+              toWarehouseId: input.toWarehouseId,
+              quantity: qty,
+              reason,
+            },
+            { realm: "admin" }
+          );
+          await reloadInventory();
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to transfer stock."),
+          };
+        }
       }
 
       const current = readInventorySnapshot();
@@ -475,11 +620,11 @@ export function InventoryProvider({
 
       return { ok: true };
     },
-    []
+    [reloadInventory]
   );
 
   const createWarehouse = React.useCallback(
-    (input: WarehouseInput): InventoryResult<Warehouse> => {
+    async (input: WarehouseInput): Promise<InventoryResult<Warehouse>> => {
       const code = input.code.trim().toUpperCase();
       const name = input.name.trim();
       const city = input.city.trim();
@@ -490,6 +635,29 @@ export function InventoryProvider({
           ok: false,
           error: "Warehouse code, name, city, and US state are required.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<Warehouse>(
+            "/v1/admin/warehouses",
+            {
+              code,
+              name,
+              city,
+              state,
+              isPrimary: Boolean(input.isPrimary),
+            },
+            { realm: "admin" }
+          );
+          await reloadInventory();
+          return { ok: true, data: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create warehouse."),
+          };
+        }
       }
 
       const current = readInventorySnapshot();
@@ -518,11 +686,14 @@ export function InventoryProvider({
 
       return { ok: true, data: newWarehouse };
     },
-    []
+    [reloadInventory]
   );
 
   const updateWarehouse = React.useCallback(
-    (id: string, input: WarehouseInput): InventoryResult<Warehouse> => {
+    async (
+      id: string,
+      input: WarehouseInput
+    ): Promise<InventoryResult<Warehouse>> => {
       const code = input.code.trim().toUpperCase();
       const name = input.name.trim();
       const city = input.city.trim();
@@ -533,6 +704,29 @@ export function InventoryProvider({
           ok: false,
           error: "Warehouse code, name, city, and US state are required.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<Warehouse>(
+            `/v1/admin/warehouses/${encodeURIComponent(id)}`,
+            {
+              code,
+              name,
+              city,
+              state,
+              isPrimary: Boolean(input.isPrimary),
+            },
+            { realm: "admin" }
+          );
+          await reloadInventory();
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update warehouse."),
+          };
+        }
       }
 
       const current = readInventorySnapshot();
@@ -580,11 +774,26 @@ export function InventoryProvider({
 
       return { ok: true, data: updated };
     },
-    []
+    [reloadInventory]
   );
 
   const deleteWarehouse = React.useCallback(
-    (id: string): InventoryActionResult => {
+    async (id: string): Promise<InventoryActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(`/v1/admin/warehouses/${encodeURIComponent(id)}`, {
+            realm: "admin",
+          });
+          await reloadInventory();
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete warehouse."),
+          };
+        }
+      }
+
       const current = readInventorySnapshot();
       const target = current.warehouses.find((w) => w.id === id);
       if (!target) {
@@ -625,11 +834,15 @@ export function InventoryProvider({
 
       return { ok: true };
     },
-    []
+    [reloadInventory]
   );
 
   const recordOrderInventoryTransition = React.useCallback(
     (input: OrderInventoryTransitionInput) => {
+      if (IS_API_MODE) {
+        void reloadInventory();
+        return;
+      }
       if (input.items.length === 0) return;
       const current = readInventorySnapshot();
       const nowIso = new Date().toISOString();
@@ -714,14 +927,14 @@ export function InventoryProvider({
         });
       }
     },
-    []
+    [reloadInventory]
   );
 
   const value = React.useMemo<InventoryContextValue>(
     () => ({
-      warehouses: storedState.warehouses,
-      inventoryLevels: storedState.inventoryLevels,
-      movements: storedState.movements,
+      warehouses: activeState.warehouses,
+      inventoryLevels: activeState.inventoryLevels,
+      movements: activeState.movements,
       adjustStock,
       updateReorderPoint,
       transferStock,
@@ -729,11 +942,12 @@ export function InventoryProvider({
       updateWarehouse,
       deleteWarehouse,
       recordOrderInventoryTransition,
+      reloadInventory,
     }),
     [
-      storedState.warehouses,
-      storedState.inventoryLevels,
-      storedState.movements,
+      activeState.warehouses,
+      activeState.inventoryLevels,
+      activeState.movements,
       adjustStock,
       updateReorderPoint,
       transferStock,
@@ -741,6 +955,7 @@ export function InventoryProvider({
       updateWarehouse,
       deleteWarehouse,
       recordOrderInventoryTransition,
+      reloadInventory,
     ]
   );
 

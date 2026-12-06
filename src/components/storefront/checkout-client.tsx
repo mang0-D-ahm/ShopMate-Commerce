@@ -27,11 +27,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/context/auth-context";
 import { useCart } from "@/context/cart-context";
 import {
   type SimulatedPaymentMode,
   useOrders,
 } from "@/context/orders-context";
+import { apiGet, IS_API_MODE } from "@/lib/api-client";
 import { formatMoney } from "@/lib/format";
 import { US_STATES } from "@/lib/us-states";
 import type { ShippingMethod } from "@/types/commerce";
@@ -117,8 +119,11 @@ function validateForm(form: CheckoutFormState): CheckoutFormErrors {
   return errors;
 }
 
-export function CheckoutClient({ shippingMethods }: CheckoutClientProps) {
+export function CheckoutClient({
+  shippingMethods: initialShippingMethods,
+}: CheckoutClientProps) {
   const router = useRouter();
+  const { currentUser } = useAuth();
   const {
     items,
     subtotalCents,
@@ -128,11 +133,45 @@ export function CheckoutClient({ shippingMethods }: CheckoutClientProps) {
   } = useCart();
   const { placeOrder } = useOrders();
 
-  const [form, setForm] = React.useState<CheckoutFormState>(INITIAL_FORM);
+  const [shippingMethods, setShippingMethods] = React.useState<ShippingMethod[]>(
+    initialShippingMethods
+  );
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    let cancelled = false;
+    void apiGet<ShippingMethod[]>("/v1/store/shipping-methods", {
+      realm: "customer",
+    })
+      .then((res) => {
+        if (!cancelled && res.length > 0) {
+          setShippingMethods(res);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const [rawForm, setForm] = React.useState<CheckoutFormState>(INITIAL_FORM);
   const [errors, setErrors] = React.useState<CheckoutFormErrors>({});
   const [paymentMode, setPaymentMode] =
     React.useState<SimulatedPaymentMode>("auto_paid");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const form = React.useMemo<CheckoutFormState>(
+    () =>
+      currentUser && currentUser.userType === "customer"
+        ? {
+            ...rawForm,
+            email: rawForm.email || currentUser.email,
+            fullName: rawForm.fullName || currentUser.fullName,
+            phone: rawForm.phone || currentUser.phone || "",
+          }
+        : rawForm,
+    [rawForm, currentUser]
+  );
 
   const idempotencyKeyRef = React.useRef<string | null>(null);
   const cartSignature = React.useMemo(
@@ -199,12 +238,14 @@ export function CheckoutClient({ shippingMethods }: CheckoutClientProps) {
     // Brief realistic async submit feedback while keeping idempotency lock
     await new Promise((resolve) => window.setTimeout(resolve, 250));
 
-    const result = placeOrder({
+    const result = await placeOrder({
       idempotencyKey: idempotencyKeyRef.current,
       customerId:
-        form.email.trim().toLowerCase() === "customer@example.com"
-          ? "cust-01"
-          : "guest",
+        currentUser?.userType === "customer"
+          ? currentUser.id
+          : form.email.trim().toLowerCase() === "customer@example.com"
+            ? "cust-01"
+            : "guest",
       customerEmail: form.email,
       customerName: form.fullName,
       shippingAddress: {
@@ -229,7 +270,7 @@ export function CheckoutClient({ shippingMethods }: CheckoutClientProps) {
       return;
     }
 
-    clearCart();
+    await clearCart();
     toast.success(`Order ${result.order.orderNumber} placed`, {
       description: `Simulated payment: ${result.order.paymentStatus.toUpperCase()}`,
     });

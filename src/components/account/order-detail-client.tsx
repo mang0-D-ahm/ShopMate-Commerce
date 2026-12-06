@@ -124,13 +124,13 @@ export function OrderDetailClient({ orderNumber }: OrderDetailClientProps) {
   const canReturn = order.status === "delivered";
   const addr = order.shippingAddressSnapshot;
 
-  const handleConfirmCancel = (event: React.FormEvent) => {
+  const handleConfirmCancel = async (event: React.FormEvent) => {
     event.preventDefault();
     const combinedReason = cancelNote.trim()
       ? `${cancelReasonPreset} — ${cancelNote.trim()}`
       : cancelReasonPreset;
 
-    const result = cancelOrder(
+    const result = await cancelOrder(
       order.orderNumber,
       combinedReason,
       currentUser.fullName

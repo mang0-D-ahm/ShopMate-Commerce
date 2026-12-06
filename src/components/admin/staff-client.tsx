@@ -266,9 +266,9 @@ export function StaffClient() {
     actorRole: activeRole ?? ("super_admin" as StaffRole),
   };
 
-  const handleInviteSubmit = (e: React.FormEvent) => {
+  const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = inviteStaff({
+    const res = await inviteStaff({
       firstName: invFirst,
       lastName: invLast,
       email: invEmail,
@@ -278,9 +278,14 @@ export function StaffClient() {
       actorRole: activeRole ?? "super_admin",
     });
     if (res.ok) {
-      toast.success(`Invited ${res.data.fullName} as ${STAFF_ROLE_META[invRole].label}`, {
-        description: "TOTP MFA setup will be enforced on first sign-in.",
-      });
+      toast.success(
+        `Invited ${res.data.fullName} as ${STAFF_ROLE_META[invRole].label}`,
+        {
+          description: res.data.temporaryPassword
+            ? `Temporary password: ${res.data.temporaryPassword}`
+            : "TOTP MFA setup will be enforced on first sign-in.",
+        }
+      );
       setInvFirst("");
       setInvLast("");
       setInvEmail("");
@@ -290,10 +295,10 @@ export function StaffClient() {
     }
   };
 
-  const handleRoleUpdateSubmit = (e: React.FormEvent) => {
+  const handleRoleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleTarget) return;
-    const res = updateStaffRole(roleTarget.id, nextRole, actor);
+    const res = await updateStaffRole(roleTarget.id, nextRole, actor);
     if (res.ok) {
       toast.success(
         `Updated ${roleTarget.fullName}'s role to ${STAFF_ROLE_META[nextRole].label}`
@@ -304,9 +309,9 @@ export function StaffClient() {
     }
   };
 
-  const handleToggleStatus = (staff: UserProfile) => {
+  const handleToggleStatus = async (staff: UserProfile) => {
     const nextStatus = staff.status === "suspended" ? "active" : "suspended";
-    const res = toggleStaffStatus(staff.id, nextStatus, actor);
+    const res = await toggleStaffStatus(staff.id, nextStatus, actor);
     if (res.ok) {
       toast.success(
         nextStatus === "suspended"
@@ -318,8 +323,8 @@ export function StaffClient() {
     }
   };
 
-  const handleResetMfa = (staff: UserProfile) => {
-    const res = resetStaffMfa(staff.id, actor);
+  const handleResetMfa = async (staff: UserProfile) => {
+    const res = await resetStaffMfa(staff.id, actor);
     if (res.ok) {
       toast.success(`Reset TOTP MFA for ${staff.fullName}`, {
         description: "Setup required on next authenticator login.",

@@ -364,11 +364,11 @@ export function InventoryClient() {
     setReorderOpen(true);
   };
 
-  const handleAdjustSubmit = (e: React.FormEvent) => {
+  const handleAdjustSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adjValidDelta || adjPreviewInvalid) return;
 
-    const res = adjustStock({
+    const res = await adjustStock({
       variantId: adjVariantId,
       warehouseId: adjWarehouseId,
       type: adjType,
@@ -389,11 +389,11 @@ export function InventoryClient() {
     }
   };
 
-  const handleTransferSubmit = (e: React.FormEvent) => {
+  const handleTransferSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (trfInvalid) return;
 
-    const res = transferStock({
+    const res = await transferStock({
       variantId: trfVariantId,
       fromWarehouseId: trfFromWhId,
       toWarehouseId: trfToWhId,
@@ -416,10 +416,10 @@ export function InventoryClient() {
     }
   };
 
-  const handleReorderSubmit = (e: React.FormEvent) => {
+  const handleReorderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const num = Math.trunc(Number(rpValue));
-    const res = updateReorderPoint({
+    const res = await updateReorderPoint({
       variantId: rpVariantId,
       warehouseId: rpWarehouseId,
       reorderPoint: num,

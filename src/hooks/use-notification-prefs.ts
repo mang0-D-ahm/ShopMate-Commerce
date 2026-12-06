@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import { apiGet, apiPatch, IS_API_MODE } from "@/lib/api-client";
 
 const NOTIFICATION_PREFS_STORAGE_KEY = "shopmate_notification_prefs_v1";
 
@@ -206,6 +207,61 @@ function getServerPrefsSnapshot(): NotificationPreferences {
   return DEFAULT_NOTIFICATION_PREFERENCES;
 }
 
+interface BackendNotificationPrefs {
+  orderUpdates: boolean;
+  shipmentUpdates: boolean;
+  returnUpdates: boolean;
+  supportReplies: boolean;
+  backInStock: boolean;
+  marketingEmails: boolean;
+  smsEnabled: boolean;
+}
+
+function mapBackendPrefs(raw: BackendNotificationPrefs): NotificationPreferences {
+  const sms = Boolean(raw.smsEnabled);
+  return {
+    orderUpdates: { email: raw.orderUpdates, sms },
+    shipmentTracking: { email: raw.shipmentUpdates, sms },
+    returnUpdates: { email: raw.returnUpdates, sms },
+    supportReplies: { email: raw.supportReplies, sms },
+    communityModeration: { email: raw.backInStock, sms },
+  };
+}
+
+let apiPrefsState: NotificationPreferences = DEFAULT_NOTIFICATION_PREFERENCES;
+let apiPrefsLoaded = false;
+const apiPrefsListeners = new Set<() => void>();
+
+function emitApiPrefs() {
+  for (const l of apiPrefsListeners) l();
+}
+
+async function fetchApiPrefs() {
+  if (!IS_API_MODE || typeof window === "undefined") return;
+  try {
+    const raw = await apiGet<BackendNotificationPrefs>(
+      "/v1/account/notification-preferences",
+      { realm: "customer" }
+    );
+    apiPrefsState = mapBackendPrefs(raw);
+    apiPrefsLoaded = true;
+    emitApiPrefs();
+  } catch {
+    // Ignore when not authenticated
+  }
+}
+
+function subscribeApiPrefs(listener: () => void): () => void {
+  apiPrefsListeners.add(listener);
+  return () => {
+    apiPrefsListeners.delete(listener);
+  };
+}
+
+function getApiPrefsSnapshot(): NotificationPreferences {
+  return apiPrefsState;
+}
+
 export function useNotificationPrefs() {
   const isHydrated = useIsHydrated();
   const storedPrefs = React.useSyncExternalStore(
@@ -213,9 +269,30 @@ export function useNotificationPrefs() {
     readPrefsSnapshot,
     getServerPrefsSnapshot
   );
+  const apiPrefs = React.useSyncExternalStore(
+    subscribeApiPrefs,
+    getApiPrefsSnapshot,
+    getServerPrefsSnapshot
+  );
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    if (!apiPrefsLoaded) {
+      void fetchApiPrefs();
+    }
+    const onAuthChanged = () => {
+      void fetchApiPrefs();
+    };
+    window.addEventListener("shopmate:auth-changed", onAuthChanged);
+    return () => {
+      window.removeEventListener("shopmate:auth-changed", onAuthChanged);
+    };
+  }, []);
 
   const preferences = isHydrated
-    ? storedPrefs
+    ? IS_API_MODE
+      ? apiPrefs
+      : storedPrefs
     : DEFAULT_NOTIFICATION_PREFERENCES;
 
   const setPreference = React.useCallback(
@@ -224,6 +301,40 @@ export function useNotificationPrefs() {
       channel: NotificationChannel,
       enabled: boolean
     ) => {
+      if (IS_API_MODE) {
+        const next: NotificationPreferences = {
+          ...apiPrefsState,
+          [category]: {
+            ...apiPrefsState[category],
+            [channel]: enabled,
+          },
+        };
+        apiPrefsState = next;
+        emitApiPrefs();
+
+        const patchBody: Record<string, boolean> = {};
+        if (channel === "sms") {
+          patchBody.smsEnabled = enabled;
+        } else {
+          if (category === "orderUpdates") patchBody.orderUpdates = enabled;
+          if (category === "shipmentTracking") patchBody.shipmentUpdates = enabled;
+          if (category === "returnUpdates") patchBody.returnUpdates = enabled;
+          if (category === "supportReplies") patchBody.supportReplies = enabled;
+          if (category === "communityModeration") patchBody.backInStock = enabled;
+        }
+        void apiPatch<BackendNotificationPrefs>(
+          "/v1/account/notification-preferences",
+          patchBody,
+          { realm: "customer" }
+        )
+          .then((res) => {
+            apiPrefsState = mapBackendPrefs(res);
+            emitApiPrefs();
+          })
+          .catch(() => {});
+        return;
+      }
+
       const current = readPrefsSnapshot();
       const next: NotificationPreferences = {
         ...current,
@@ -238,6 +349,23 @@ export function useNotificationPrefs() {
   );
 
   const resetPreferences = React.useCallback(() => {
+    if (IS_API_MODE) {
+      apiPrefsState = DEFAULT_NOTIFICATION_PREFERENCES;
+      emitApiPrefs();
+      void apiPatch<BackendNotificationPrefs>(
+        "/v1/account/notification-preferences",
+        {
+          orderUpdates: true,
+          shipmentUpdates: true,
+          returnUpdates: true,
+          supportReplies: true,
+          backInStock: false,
+          smsEnabled: false,
+        },
+        { realm: "customer" }
+      ).catch(() => {});
+      return;
+    }
     writePrefsSnapshot(DEFAULT_NOTIFICATION_PREFERENCES);
   }, []);
 

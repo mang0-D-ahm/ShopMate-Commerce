@@ -125,8 +125,8 @@ export function CartPageClient({
     });
   };
 
-  const handleSimulateMerge = () => {
-    const result = mergeCartItems(demoSavedCartItems);
+  const handleSimulateMerge = async () => {
+    const result = await mergeCartItems(demoSavedCartItems);
     toast.success("Account cart merged with guest cart", {
       description: `${result.addedCount} added, ${result.updatedCount} quantity updated${
         result.clampedCount > 0 ? `, ${result.clampedCount} stock-clamped` : ""

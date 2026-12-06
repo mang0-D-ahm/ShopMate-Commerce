@@ -189,8 +189,8 @@ export function ProductsListClient() {
     toast.success(`Exported ${filteredProducts.length} products to CSV`);
   };
 
-  const handleDuplicate = (productId: string) => {
-    const res = duplicateProduct(productId);
+  const handleDuplicate = async (productId: string) => {
+    const res = await duplicateProduct(productId);
     if (res.ok) {
       toast.success(`Duplicated as "${res.data.name}" (Draft)`, {
         action: {
@@ -203,10 +203,10 @@ export function ProductsListClient() {
     }
   };
 
-  const handleToggleArchive = (id: string, currentStatus: ProductStatus) => {
+  const handleToggleArchive = async (id: string, currentStatus: ProductStatus) => {
     const nextStatus: ProductStatus =
       currentStatus === "archived" ? "active" : "archived";
-    const res = setProductStatus(id, nextStatus);
+    const res = await setProductStatus(id, nextStatus);
     if (res.ok) {
       toast.success(
         `${res.data.name} ${nextStatus === "archived" ? "archived" : "activated"}`

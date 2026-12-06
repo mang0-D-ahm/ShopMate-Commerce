@@ -143,7 +143,7 @@ export function AddressesClient() {
     setFormOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validationErrors = validateAddressForm(formValues);
     if (Object.keys(validationErrors).length > 0) {
@@ -152,7 +152,7 @@ export function AddressesClient() {
     }
 
     if (editingAddress) {
-      const result = updateAddress(editingAddress.id, {
+      const result = await updateAddress(editingAddress.id, {
         label: formValues.label,
         fullName: formValues.fullName,
         line1: formValues.line1,
@@ -172,7 +172,7 @@ export function AddressesClient() {
       return;
     }
 
-    const result = addAddress({
+    const result = await addAddress({
       label: formValues.label,
       fullName: formValues.fullName,
       line1: formValues.line1,
@@ -192,9 +192,9 @@ export function AddressesClient() {
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
-    const deleted = deleteAddress(deleteTarget.id);
+    const deleted = await deleteAddress(deleteTarget.id);
     if (deleted) {
       toast.success("Shipping address deleted");
     } else {
@@ -203,8 +203,8 @@ export function AddressesClient() {
     setDeleteTarget(null);
   };
 
-  const handleSetDefault = (addr: Address) => {
-    const ok = setDefaultAddress(addr.id);
+  const handleSetDefault = async (addr: Address) => {
+    const ok = await setDefaultAddress(addr.id);
     if (ok) {
       toast.success(
         `${addr.label || addr.line1} set as your default shipping address`

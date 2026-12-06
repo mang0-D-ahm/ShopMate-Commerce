@@ -179,7 +179,7 @@ export function ReviewsClient() {
     setDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
       setFormError("Please enter a short review headline.");
@@ -207,7 +207,7 @@ export function ReviewsClient() {
       return;
     }
 
-    const result = addReview({
+    const result = await addReview({
       productId,
       rating,
       title,

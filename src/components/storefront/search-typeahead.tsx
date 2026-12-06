@@ -8,7 +8,9 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { BRANDS } from "@/data/mock-catalog";
+import { apiGet, IS_API_MODE } from "@/lib/api-client";
 import { mockApi, type SearchTypeaheadResult } from "@/lib/api-mock";
+import type { Category, Product } from "@/types/commerce";
 import { formatMoney } from "@/lib/format";
 
 interface SearchTypeaheadProps {
@@ -60,7 +62,45 @@ export function SearchTypeahead({
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const next = await mockApi.store.searchProducts(trimmed, 5);
+      let next: SearchTypeaheadResult;
+      if (IS_API_MODE) {
+        try {
+          const [prodRes, catsRes] = await Promise.all([
+            apiGet<{
+              items: Array<
+                Omit<Product, "variants" | "description" | "specs"> & {
+                  defaultVariant?: Product["variants"][number] | null;
+                }
+              >;
+              total: number;
+            }>(`/v1/store/products?q=${encodeURIComponent(trimmed)}&page_size=5`, {
+              realm: "customer",
+            }),
+            apiGet<Category[]>("/v1/store/categories", { realm: "customer" }),
+          ]);
+          const qLower = trimmed.toLowerCase();
+          next = {
+            products: (prodRes.items ?? []).slice(0, 5).map((item) => ({
+              ...item,
+              description: item.shortDesc,
+              specs: {},
+              variants: item.defaultVariant ? [item.defaultVariant] : [],
+            })),
+            categories: catsRes
+              .filter(
+                (c) =>
+                  c.name.toLowerCase().includes(qLower) ||
+                  c.slug.toLowerCase().includes(qLower)
+              )
+              .slice(0, 3),
+            totalProducts: prodRes.total ?? 0,
+          };
+        } catch {
+          next = await mockApi.store.searchProducts(trimmed, 5);
+        }
+      } else {
+        next = await mockApi.store.searchProducts(trimmed, 5);
+      }
       if (!cancelled) {
         setResults(next);
       }

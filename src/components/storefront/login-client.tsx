@@ -18,6 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth-context";
 import { useCart } from "@/context/cart-context";
+import { DEMO_CREDENTIALS } from "@/data/mock-db";
 
 export function LoginSkeleton() {
   return (
@@ -44,6 +45,7 @@ export function LoginClient() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const rawNext = searchParams.get("next") ?? "";
@@ -53,14 +55,15 @@ export function LoginClient() {
       : "/account";
 
   const handleDemoFill = () => {
-    setEmail("customer@example.com");
-    setPassword("ShopMateDemo123!");
+    setEmail(DEMO_CREDENTIALS.customer.email);
+    setPassword(DEMO_CREDENTIALS.customer.password);
     setError(null);
     toast.info("Demo customer credentials filled");
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -72,14 +75,16 @@ export function LoginClient() {
       return;
     }
 
-    const result = loginCustomer(email, password);
+    setIsSubmitting(true);
+    const result = await loginCustomer(email, password);
     if (!result.ok) {
+      setIsSubmitting(false);
       setError(result.error);
       return;
     }
 
     if (items.length > 0) {
-      mergeCartItems([]);
+      await mergeCartItems(items);
     }
 
     toast.success(`Welcome back, ${result.user.fullName}!`, {
@@ -88,6 +93,7 @@ export function LoginClient() {
           ? `Signed in and synced ${items.length} cart item(s).`
           : "You are now signed in to your ShopMate account.",
     });
+    setIsSubmitting(false);
     router.push(safeNext);
   };
 
@@ -184,9 +190,10 @@ export function LoginClient() {
         <Button
           type="submit"
           size="lg"
+          disabled={isSubmitting}
           className="h-10 w-full bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700"
         >
-          <span>Sign In</span>
+          <span>{isSubmitting ? "Signing In..." : "Sign In"}</span>
           <ArrowRight className="size-4" />
         </Button>
 

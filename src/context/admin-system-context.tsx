@@ -3,6 +3,14 @@
 import * as React from "react";
 import { AUDIT_LOGS, SHIPPING_METHODS, USERS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import { ROLE_PERMISSIONS } from "@/lib/commerce-rules";
 import type {
   AuditLog,
@@ -256,56 +264,88 @@ export interface AdminSystemContextValue {
   staffUsers: UserProfile[];
   auditLogs: AuditLog[];
   storeSettings: StoreSettings;
-  inviteStaff: (input: InviteStaffInput) => SystemResult<UserProfile>;
+  inviteStaff: (
+    input: InviteStaffInput
+  ) => Promise<SystemResult<UserProfile & { temporaryPassword?: string }>>;
   updateStaffRole: (
     staffId: string,
     role: StaffRole,
     actor: ActorMeta
-  ) => SystemResult<UserProfile>;
+  ) => Promise<SystemResult<UserProfile>>;
   toggleStaffStatus: (
     staffId: string,
     status: "active" | "suspended",
     actor: ActorMeta
-  ) => SystemResult<UserProfile>;
+  ) => Promise<SystemResult<UserProfile>>;
   resetStaffMfa: (
     staffId: string,
     actor: ActorMeta
-  ) => SystemResult<UserProfile>;
+  ) => Promise<SystemResult<UserProfile>>;
   recordAuditLog: (input: RecordAuditLogInput) => AuditLog;
   updateGeneralSettings: (
     general: GeneralSettings,
     actor: ActorMeta
-  ) => SystemResult<StoreSettings>;
+  ) => Promise<SystemResult<StoreSettings>>;
   updateCheckoutSettings: (
     checkout: Omit<CheckoutSettings, "noTax" | "noPromos">,
     actor: ActorMeta
-  ) => SystemResult<StoreSettings>;
+  ) => Promise<SystemResult<StoreSettings>>;
   updateSecuritySettings: (
     security: SecuritySettings,
     actor: ActorMeta
-  ) => SystemResult<StoreSettings>;
+  ) => Promise<SystemResult<StoreSettings>>;
   createShippingMethod: (
     input: ShippingMethodInput,
     actor: ActorMeta
-  ) => SystemResult<ShippingMethod>;
+  ) => Promise<SystemResult<ShippingMethod>>;
   updateShippingMethod: (
     id: string,
     input: ShippingMethodInput,
     actor: ActorMeta
-  ) => SystemResult<ShippingMethod>;
+  ) => Promise<SystemResult<ShippingMethod>>;
   toggleShippingMethod: (
     id: string,
     actor: ActorMeta
-  ) => SystemResult<ShippingMethod>;
+  ) => Promise<SystemResult<ShippingMethod>>;
   deleteShippingMethod: (
     id: string,
     actor: ActorMeta
-  ) => SystemActionResult;
+  ) => Promise<SystemActionResult>;
+  reloadSystem: () => Promise<void>;
 }
 
 const AdminSystemContext = React.createContext<AdminSystemContextValue | null>(
   null
 );
+
+interface BackendStaffOut {
+  id: string;
+  email: string;
+  fullName: string;
+  phone?: string | null;
+  staffRole: StaffRole;
+  status: UserProfile["status"];
+  mfaEnabled: boolean;
+  permissions: string[];
+  createdAt: string;
+  lastLoginAt?: string | null;
+}
+
+function mapStaffToUserProfile(raw: BackendStaffOut): UserProfile {
+  return {
+    id: raw.id,
+    email: raw.email,
+    fullName: raw.fullName,
+    phone: raw.phone ?? undefined,
+    userType: "staff",
+    staffRole: raw.staffRole,
+    status: raw.status,
+    mfaEnabled: raw.mfaEnabled,
+    permissions: raw.permissions,
+    createdAt: raw.createdAt,
+    lastLoginAt: raw.lastLoginAt ?? undefined,
+  };
+}
 
 function buildAuditEntry(input: RecordAuditLogInput): AuditLog {
   return {
@@ -345,8 +385,79 @@ export function AdminSystemProvider({
     getServerSystemSnapshot
   );
 
+  const [apiState, setApiState] = React.useState<{
+    staffUsers: UserProfile[];
+    auditLogs: AuditLog[];
+    storeSettings: StoreSettings;
+  }>({
+    staffUsers: [],
+    auditLogs: [],
+    storeSettings: SEEDED_SYSTEM_STATE.storeSettings,
+  });
+
+  const reloadSystem = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/admin")
+    ) {
+      return;
+    }
+
+    const [staffRes, auditRes, settingsRes] = await Promise.allSettled([
+      apiGet<BackendStaffOut[]>("/v1/admin/staff", { realm: "admin" }),
+      apiGet<{ items: AuditLog[] }>("/v1/admin/audit-logs?page_size=100", {
+        realm: "admin",
+      }),
+      apiGet<{
+        general: GeneralSettings;
+        checkout: CheckoutSettings;
+        security: SecuritySettings;
+        shippingMethods: ShippingMethod[];
+      }>("/v1/admin/settings", { realm: "admin" }),
+    ]);
+
+    setApiState((prev) => ({
+      staffUsers:
+        staffRes.status === "fulfilled"
+          ? staffRes.value.map(mapStaffToUserProfile)
+          : prev.staffUsers,
+      auditLogs:
+        auditRes.status === "fulfilled"
+          ? auditRes.value.items ?? []
+          : prev.auditLogs,
+      storeSettings:
+        settingsRes.status === "fulfilled"
+          ? {
+              general: settingsRes.value.general,
+              checkout: settingsRes.value.checkout,
+              security: settingsRes.value.security,
+              shippingMethods: settingsRes.value.shippingMethods,
+            }
+          : prev.storeSettings,
+    }));
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadSystem();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadSystem();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadSystem]);
+
   const recordAuditLog = React.useCallback(
     (input: RecordAuditLogInput): AuditLog => {
+      if (IS_API_MODE) {
+        return buildAuditEntry(input);
+      }
       const current = readSystemSnapshot();
       const entry = buildAuditEntry(input);
       writeSystemSnapshot({
@@ -359,7 +470,9 @@ export function AdminSystemProvider({
   );
 
   const inviteStaff = React.useCallback(
-    (input: InviteStaffInput): SystemResult<UserProfile> => {
+    async (
+      input: InviteStaffInput
+    ): Promise<SystemResult<UserProfile & { temporaryPassword?: string }>> => {
       const firstName = input.firstName.trim();
       const lastName = input.lastName.trim();
       const email = input.email.trim().toLowerCase();
@@ -369,6 +482,35 @@ export function AdminSystemProvider({
       }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return { ok: false, error: "Enter a valid staff email address." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const res = await apiPost<{
+            staff: BackendStaffOut;
+            temporaryPassword: string;
+          }>(
+            "/v1/admin/staff/invite",
+            {
+              firstName,
+              lastName,
+              email,
+              role: input.role,
+            },
+            { realm: "admin" }
+          );
+          const mapped = {
+            ...mapStaffToUserProfile(res.staff),
+            temporaryPassword: res.temporaryPassword,
+          };
+          await reloadSystem();
+          return { ok: true, data: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to invite staff member."),
+          };
+        }
       }
 
       const current = readSystemSnapshot();
@@ -414,15 +556,32 @@ export function AdminSystemProvider({
 
       return { ok: true, data: newStaff };
     },
-    []
+    [reloadSystem]
   );
 
   const updateStaffRole = React.useCallback(
-    (
+    async (
       staffId: string,
       role: StaffRole,
       actor: ActorMeta
-    ): SystemResult<UserProfile> => {
+    ): Promise<SystemResult<UserProfile>> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<BackendStaffOut>(
+            `/v1/admin/staff/${encodeURIComponent(staffId)}/role`,
+            { role },
+            { realm: "admin" }
+          );
+          await reloadSystem();
+          return { ok: true, data: mapStaffToUserProfile(updated) };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update staff role."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
       const target = current.staffUsers.find((u) => u.id === staffId);
       if (!target) {
@@ -468,15 +627,32 @@ export function AdminSystemProvider({
 
       return { ok: true, data: updated };
     },
-    []
+    [reloadSystem]
   );
 
   const toggleStaffStatus = React.useCallback(
-    (
+    async (
       staffId: string,
       status: "active" | "suspended",
       actor: ActorMeta
-    ): SystemResult<UserProfile> => {
+    ): Promise<SystemResult<UserProfile>> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<BackendStaffOut>(
+            `/v1/admin/staff/${encodeURIComponent(staffId)}/status`,
+            { status },
+            { realm: "admin" }
+          );
+          await reloadSystem();
+          return { ok: true, data: mapStaffToUserProfile(updated) };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update staff status."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
       const target = current.staffUsers.find((u) => u.id === staffId);
       if (!target) {
@@ -518,11 +694,31 @@ export function AdminSystemProvider({
 
       return { ok: true, data: updated };
     },
-    []
+    [reloadSystem]
   );
 
   const resetStaffMfa = React.useCallback(
-    (staffId: string, actor: ActorMeta): SystemResult<UserProfile> => {
+    async (
+      staffId: string,
+      actor: ActorMeta
+    ): Promise<SystemResult<UserProfile>> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<BackendStaffOut>(
+            `/v1/admin/staff/${encodeURIComponent(staffId)}/reset-mfa`,
+            {},
+            { realm: "admin" }
+          );
+          await reloadSystem();
+          return { ok: true, data: mapStaffToUserProfile(updated) };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to reset staff MFA."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
       const target = current.staffUsers.find((u) => u.id === staffId);
       if (!target) {
@@ -550,19 +746,55 @@ export function AdminSystemProvider({
 
       return { ok: true, data: updated };
     },
-    []
+    [reloadSystem]
   );
 
   const updateGeneralSettings = React.useCallback(
-    (
+    async (
       general: GeneralSettings,
       actor: ActorMeta
-    ): SystemResult<StoreSettings> => {
+    ): Promise<SystemResult<StoreSettings>> => {
       if (!general.storeName.trim() || !general.supportEmail.trim()) {
         return {
           ok: false,
           error: "Store name and support email are required.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const res = await apiPatch<{
+            general: GeneralSettings;
+            checkout: CheckoutSettings;
+            security: SecuritySettings;
+            shippingMethods: ShippingMethod[];
+          }>(
+            "/v1/admin/settings",
+            {
+              general: {
+                ...general,
+                storeName: general.storeName.trim(),
+                supportEmail: general.supportEmail.trim(),
+                currency: "USD",
+              },
+            },
+            { realm: "admin" }
+          );
+          const nextSettings: StoreSettings = {
+            general: res.general,
+            checkout: res.checkout,
+            security: res.security,
+            shippingMethods: res.shippingMethods,
+          };
+          setApiState((prev) => ({ ...prev, storeSettings: nextSettings }));
+          void reloadSystem();
+          return { ok: true, data: nextSettings };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to save general settings."),
+          };
+        }
       }
 
       const current = readSystemSnapshot();
@@ -596,20 +828,56 @@ export function AdminSystemProvider({
 
       return { ok: true, data: nextSettings };
     },
-    []
+    [reloadSystem]
   );
 
   const updateCheckoutSettings = React.useCallback(
-    (
+    async (
       checkout: Omit<CheckoutSettings, "noTax" | "noPromos">,
       actor: ActorMeta
-    ): SystemResult<StoreSettings> => {
+    ): Promise<SystemResult<StoreSettings>> => {
       const days = Math.trunc(checkout.returnWindowDays);
       if (Number.isNaN(days) || days < 1 || days > 90) {
         return {
           ok: false,
           error: "Return eligibility window must be between 1 and 90 days.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const res = await apiPatch<{
+            general: GeneralSettings;
+            checkout: CheckoutSettings;
+            security: SecuritySettings;
+            shippingMethods: ShippingMethod[];
+          }>(
+            "/v1/admin/settings",
+            {
+              checkout: {
+                ...checkout,
+                returnWindowDays: days,
+                noTax: true,
+                noPromos: true,
+              },
+            },
+            { realm: "admin" }
+          );
+          const nextSettings: StoreSettings = {
+            general: res.general,
+            checkout: res.checkout,
+            security: res.security,
+            shippingMethods: res.shippingMethods,
+          };
+          setApiState((prev) => ({ ...prev, storeSettings: nextSettings }));
+          void reloadSystem();
+          return { ok: true, data: nextSettings };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to save checkout settings."),
+          };
+        }
       }
 
       const current = readSystemSnapshot();
@@ -644,14 +912,51 @@ export function AdminSystemProvider({
 
       return { ok: true, data: nextSettings };
     },
-    []
+    [reloadSystem]
   );
 
   const updateSecuritySettings = React.useCallback(
-    (
+    async (
       security: SecuritySettings,
       actor: ActorMeta
-    ): SystemResult<StoreSettings> => {
+    ): Promise<SystemResult<StoreSettings>> => {
+      if (IS_API_MODE) {
+        try {
+          const res = await apiPatch<{
+            general: GeneralSettings;
+            checkout: CheckoutSettings;
+            security: SecuritySettings;
+            shippingMethods: ShippingMethod[];
+          }>(
+            "/v1/admin/settings",
+            {
+              security: {
+                ...security,
+                minPasswordLength: Math.max(
+                  12,
+                  Math.trunc(security.minPasswordLength)
+                ),
+              },
+            },
+            { realm: "admin" }
+          );
+          const nextSettings: StoreSettings = {
+            general: res.general,
+            checkout: res.checkout,
+            security: res.security,
+            shippingMethods: res.shippingMethods,
+          };
+          setApiState((prev) => ({ ...prev, storeSettings: nextSettings }));
+          void reloadSystem();
+          return { ok: true, data: nextSettings };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to save security settings."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
       const nextSettings: StoreSettings = {
         ...current.storeSettings,
@@ -681,14 +986,14 @@ export function AdminSystemProvider({
 
       return { ok: true, data: nextSettings };
     },
-    []
+    [reloadSystem]
   );
 
   const createShippingMethod = React.useCallback(
-    (
+    async (
       input: ShippingMethodInput,
       actor: ActorMeta
-    ): SystemResult<ShippingMethod> => {
+    ): Promise<SystemResult<ShippingMethod>> => {
       if (!input.name.trim() || !input.estimatedDays.trim()) {
         return {
           ok: false,
@@ -696,6 +1001,31 @@ export function AdminSystemProvider({
         };
       }
       const priceCents = Math.max(0, Math.round(input.priceCents));
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<ShippingMethod>(
+            "/v1/admin/settings/shipping-methods",
+            {
+              carrier: input.carrier,
+              name: input.name.trim(),
+              estimatedDays: input.estimatedDays.trim(),
+              priceCents,
+              description: input.description?.trim() || null,
+              isActive: input.isActive ?? true,
+            },
+            { realm: "admin" }
+          );
+          await reloadSystem();
+          return { ok: true, data: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create shipping method."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
 
       const newMethod: ShippingMethod = {
@@ -728,21 +1058,46 @@ export function AdminSystemProvider({
 
       return { ok: true, data: newMethod };
     },
-    []
+    [reloadSystem]
   );
 
   const updateShippingMethod = React.useCallback(
-    (
+    async (
       id: string,
       input: ShippingMethodInput,
       actor: ActorMeta
-    ): SystemResult<ShippingMethod> => {
+    ): Promise<SystemResult<ShippingMethod>> => {
       if (!input.name.trim() || !input.estimatedDays.trim()) {
         return {
           ok: false,
           error: "Service name and estimated delivery window are required.",
         };
       }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<ShippingMethod>(
+            `/v1/admin/settings/shipping-methods/${encodeURIComponent(id)}`,
+            {
+              carrier: input.carrier,
+              name: input.name.trim(),
+              estimatedDays: input.estimatedDays.trim(),
+              priceCents: Math.max(0, Math.round(input.priceCents)),
+              description: input.description?.trim() || null,
+              isActive: input.isActive ?? true,
+            },
+            { realm: "admin" }
+          );
+          await reloadSystem();
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update shipping method."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
       const target = current.storeSettings.shippingMethods.find(
         (m) => m.id === id
@@ -784,11 +1139,37 @@ export function AdminSystemProvider({
 
       return { ok: true, data: updated };
     },
-    []
+    [reloadSystem]
   );
 
   const toggleShippingMethod = React.useCallback(
-    (id: string, actor: ActorMeta): SystemResult<ShippingMethod> => {
+    async (
+      id: string,
+      actor: ActorMeta
+    ): Promise<SystemResult<ShippingMethod>> => {
+      if (IS_API_MODE) {
+        const target = apiState.storeSettings.shippingMethods.find(
+          (m) => m.id === id
+        );
+        if (!target) {
+          return { ok: false, error: "Shipping method not found." };
+        }
+        try {
+          const updated = await apiPatch<ShippingMethod>(
+            `/v1/admin/settings/shipping-methods/${encodeURIComponent(id)}`,
+            { isActive: !(target.isActive ?? true) },
+            { realm: "admin" }
+          );
+          await reloadSystem();
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to toggle shipping method."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
       const target = current.storeSettings.shippingMethods.find(
         (m) => m.id === id
@@ -822,11 +1203,27 @@ export function AdminSystemProvider({
 
       return { ok: true, data: updated };
     },
-    []
+    [apiState.storeSettings.shippingMethods, reloadSystem]
   );
 
   const deleteShippingMethod = React.useCallback(
-    (id: string, actor: ActorMeta): SystemActionResult => {
+    async (id: string, actor: ActorMeta): Promise<SystemActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(
+            `/v1/admin/settings/shipping-methods/${encodeURIComponent(id)}`,
+            { realm: "admin" }
+          );
+          await reloadSystem();
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete shipping method."),
+          };
+        }
+      }
+
       const current = readSystemSnapshot();
       if (current.storeSettings.shippingMethods.length <= 1) {
         return {
@@ -862,14 +1259,16 @@ export function AdminSystemProvider({
 
       return { ok: true };
     },
-    []
+    [reloadSystem]
   );
+
+  const activeState = IS_API_MODE ? apiState : storedState;
 
   const value = React.useMemo<AdminSystemContextValue>(
     () => ({
-      staffUsers: storedState.staffUsers,
-      auditLogs: storedState.auditLogs,
-      storeSettings: storedState.storeSettings,
+      staffUsers: activeState.staffUsers,
+      auditLogs: activeState.auditLogs,
+      storeSettings: activeState.storeSettings,
       inviteStaff,
       updateStaffRole,
       toggleStaffStatus,
@@ -882,9 +1281,10 @@ export function AdminSystemProvider({
       updateShippingMethod,
       toggleShippingMethod,
       deleteShippingMethod,
+      reloadSystem,
     }),
     [
-      storedState,
+      activeState,
       inviteStaff,
       updateStaffRole,
       toggleStaffStatus,
@@ -897,6 +1297,7 @@ export function AdminSystemProvider({
       updateShippingMethod,
       toggleShippingMethod,
       deleteShippingMethod,
+      reloadSystem,
     ]
   );
 
@@ -917,6 +1318,13 @@ export function useAdminSystem(): AdminSystemContextValue {
   return React.useMemo<AdminSystemContextValue>(() => {
     if (isHydrated) {
       return ctx;
+    }
+    if (IS_API_MODE) {
+      return {
+        ...ctx,
+        staffUsers: [],
+        auditLogs: [],
+      };
     }
     return {
       ...ctx,

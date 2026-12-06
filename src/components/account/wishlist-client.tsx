@@ -44,7 +44,7 @@ export function WishlistClient() {
       .filter((p): p is NonNullable<typeof p> => Boolean(p));
   }, [wishlistIds]);
 
-  const handleMoveToCart = (productId: string) => {
+  const handleMoveToCart = async (productId: string) => {
     const product = savedProducts.find((p) => p.id === productId);
     if (!product) return;
 
@@ -55,7 +55,7 @@ export function WishlistClient() {
     const primaryImage =
       product.images.find((img) => img.isPrimary) ?? product.images[0];
 
-    const result = addItem({
+    const result = await addItem({
       productId: product.id,
       productSlug: product.slug,
       variantId: defaultVariant.id,

@@ -338,7 +338,7 @@ function ProductEditorInner({
     });
   };
 
-  const handleSaveProduct = (e: React.FormEvent) => {
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWrite) return;
     setFormError(null);
@@ -434,7 +434,7 @@ function ProductEditorInner({
     };
 
     if (mode === "create") {
-      const res = createProduct(payload);
+      const res = await createProduct(payload);
       if (!res.ok) {
         setFormError(res.error);
         toast.error(res.error);
@@ -446,7 +446,7 @@ function ProductEditorInner({
     }
 
     if (existingProduct) {
-      const res = updateProduct(existingProduct.id, payload);
+      const res = await updateProduct(existingProduct.id, payload);
       if (!res.ok) {
         setFormError(res.error);
         toast.error(res.error);

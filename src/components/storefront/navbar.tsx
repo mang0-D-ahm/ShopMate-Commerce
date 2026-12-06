@@ -212,7 +212,7 @@ export function StorefrontNavbar({ categories }: StorefrontNavbarProps) {
                       <button
                         type="button"
                         onClick={() => {
-                          logout();
+                          void logout();
                           setMobileMenuOpen(false);
                         }}
                         className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"

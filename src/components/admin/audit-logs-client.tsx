@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/table";
 import { useAdminSystem } from "@/context/admin-system-context";
 import { useAuth } from "@/context/auth-context";
+import { apiGet, getErrorMessage, IS_API_MODE } from "@/lib/api-client";
 import {
   canViewAuditLogs,
   STAFF_ROLE_LIST,
@@ -129,25 +130,43 @@ export function AuditLogsClient() {
     return <RestrictedAccessCard role={activeRole} areaName="Audit Logs" />;
   }
 
-  const handleExportCsv = () => {
-    const lines = [
-      ["Timestamp (UTC)", "Actor", "Role", "Action", "Resource Type", "Resource ID", "Summary"].join(","),
-      ...filteredLogs.map((log) =>
-        [
-          log.createdAt,
-          log.actorName,
-          log.actorRole,
-          log.action,
-          log.entityType,
-          log.entityId,
-          log.summary,
-        ]
-          .map(escapeCsvCell)
-          .join(",")
-      ),
-    ];
+  const handleExportCsv = async () => {
+    let csvContent: string;
+    if (IS_API_MODE) {
+      try {
+        const qs = new URLSearchParams();
+        if (searchQuery.trim()) qs.set("q", searchQuery.trim());
+        if (resourceFilter !== "all") qs.set("resource_type", resourceFilter);
+        if (actorRoleFilter !== "all") qs.set("actor_role", actorRoleFilter);
+        csvContent = await apiGet<string>(
+          `/v1/admin/audit-logs/export.csv?${qs.toString()}`,
+          { realm: "admin", responseType: "text" }
+        );
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Unable to export audit logs CSV."));
+        return;
+      }
+    } else {
+      const lines = [
+        ["Timestamp (UTC)", "Actor", "Role", "Action", "Resource Type", "Resource ID", "Summary"].join(","),
+        ...filteredLogs.map((log) =>
+          [
+            log.createdAt,
+            log.actorName,
+            log.actorRole,
+            log.action,
+            log.entityType,
+            log.entityId,
+            log.summary,
+          ]
+            .map(escapeCsvCell)
+            .join(",")
+        ),
+      ];
+      csvContent = lines.join("\n");
+    }
 
-    const blob = new Blob([lines.join("\n")], {
+    const blob = new Blob([csvContent], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
@@ -158,7 +177,7 @@ export function AuditLogsClient() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    toast.success(`Exported ${filteredLogs.length} audit log records`);
+    toast.success(`Exported audit log records`);
   };
 
   return (

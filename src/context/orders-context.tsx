@@ -6,6 +6,13 @@ import { useInventory } from "@/context/inventory-context";
 import { ORDERS, SHIPMENTS, SHIPPING_METHODS, WAREHOUSES } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
 import {
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
+import {
   canCustomerCancelOrder,
   canTransitionOrderStatus,
 } from "@/lib/commerce-rules";
@@ -275,12 +282,12 @@ export interface SyncOrderReturnInput {
 export interface OrdersContextValue {
   orders: Order[];
   shipments: Shipment[];
-  placeOrder: (input: PlaceOrderInput) => PlaceOrderResult;
+  placeOrder: (input: PlaceOrderInput) => Promise<PlaceOrderResult>;
   cancelOrder: (
     orderNumber: string,
     reason: string,
     actorName?: string
-  ) => OrderMutationResult;
+  ) => Promise<OrderMutationResult>;
   getOrderByNumber: (orderNumber: string) => Order | null;
   getCustomerOrders: (customerEmail: string) => Order[];
   trackOrder: (orderNumber: string, email: string) => TrackedOrderResult | null;
@@ -289,29 +296,59 @@ export interface OrdersContextValue {
     orderNumber: string,
     nextStatus: OrderStatus,
     meta: { actorName: string; actorId?: string; reason?: string }
-  ) => OrderMutationResult;
+  ) => Promise<OrderMutationResult>;
   updateSimulatedPaymentStatus: (
     orderNumber: string,
     nextPaymentStatus: PaymentStatus,
     meta: { actorName: string; reason?: string }
-  ) => OrderMutationResult;
+  ) => Promise<OrderMutationResult>;
   addOrderNote: (
     orderNumber: string,
     note: { actorName: string; body: string }
-  ) => OrderMutationResult;
+  ) => Promise<OrderMutationResult>;
   createShipment: (
     orderNumber: string,
     input: CreateShipmentInput
-  ) => ShipmentMutationResult;
+  ) => Promise<ShipmentMutationResult>;
   addShipmentTrackingEvent: (
     orderNumber: string,
     shipmentId: string,
     input: AddTrackingEventInput
-  ) => ShipmentMutationResult;
+  ) => Promise<ShipmentMutationResult>;
   syncOrderReturnSettlement: (
     orderNumber: string,
     input: SyncOrderReturnInput
   ) => OrderMutationResult;
+  reloadOrders: () => Promise<void>;
+}
+
+const API_GUEST_ORDERS_KEY = "shopmate_api_guest_orders_v1";
+
+function readApiGuestOrders(): Order[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(API_GUEST_ORDERS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isValidOrderEntry) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveApiGuestOrder(order: Order) {
+  if (typeof window === "undefined") return;
+  try {
+    const prev = readApiGuestOrders().filter(
+      (o) => o.orderNumber.toUpperCase() !== order.orderNumber.toUpperCase()
+    );
+    window.sessionStorage.setItem(
+      API_GUEST_ORDERS_KEY,
+      JSON.stringify([order, ...prev].slice(0, 15))
+    );
+  } catch {
+    // Ignore storage errors cleanly
+  }
 }
 
 const OrdersContext = React.createContext<OrdersContextValue | null>(null);
@@ -376,30 +413,155 @@ function generateNextOrderNumber(existingOrders: Order[]): string {
 }
 
 export function OrdersProvider({ children }: { children: React.ReactNode }) {
-  const { recordOrderInventoryTransition } = useInventory();
+  const { recordOrderInventoryTransition, reloadInventory } = useInventory();
   const localState = React.useSyncExternalStore(
     subscribeToOrders,
     readLocalOrdersStateSnapshot,
     getServerOrdersSnapshot
   );
 
+  const [apiOrders, setApiOrders] = React.useState<Order[]>([]);
+  const [apiShipments, setApiShipments] = React.useState<Shipment[]>([]);
+
+  const reloadOrders = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    const isAdminRoute =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin");
+
+    if (isAdminRoute) {
+      try {
+        const [ordersRes, shipmentsRes] = await Promise.all([
+          apiGet<Order[]>("/v1/admin/orders", { realm: "admin" }),
+          apiGet<Shipment[]>("/v1/admin/shipments", { realm: "admin" }),
+        ]);
+        setApiOrders(
+          [...ordersRes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        );
+        setApiShipments(
+          [...shipmentsRes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        );
+      } catch {
+        // Admin login screen or unauthorized role keeps clean state
+      }
+      return;
+    }
+
+    const guestCached = readApiGuestOrders();
+    try {
+      const summaries = await apiGet<Array<{ orderNumber: string }>>(
+        "/v1/account/orders",
+        { realm: "customer" }
+      );
+      const details = await Promise.all(
+        summaries.slice(0, 30).map((s) =>
+          apiGet<Order & { shipments?: Shipment[] }>(
+            `/v1/account/orders/${encodeURIComponent(s.orderNumber)}`,
+            { realm: "customer" }
+          )
+        )
+      );
+      const mergedMap = new Map<string, Order>();
+      for (const o of [...details, ...guestCached]) {
+        const key = o.orderNumber.toUpperCase();
+        if (!mergedMap.has(key)) mergedMap.set(key, o);
+      }
+      const nextOrders = Array.from(mergedMap.values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      const nextShipments = nextOrders
+        .flatMap((o) => ((o as Order & { shipments?: Shipment[] }).shipments ?? []))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      setApiOrders(nextOrders);
+      setApiShipments(nextShipments);
+    } catch {
+      if (guestCached.length > 0) {
+        setApiOrders(guestCached);
+        setApiShipments(
+          guestCached.flatMap(
+            (o) => (o as Order & { shipments?: Shipment[] }).shipments ?? []
+          )
+        );
+      } else {
+        setApiOrders([]);
+        setApiShipments([]);
+      }
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadOrders();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadOrders();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadOrders]);
+
   const orders = React.useMemo<Order[]>(
-    () => mergeOrdersList(localState.orders),
-    [localState.orders]
+    () => (IS_API_MODE ? apiOrders : mergeOrdersList(localState.orders)),
+    [apiOrders, localState.orders]
   );
 
   const shipments = React.useMemo<Shipment[]>(
-    () => mergeShipmentsList(localState.shipments),
-    [localState.shipments]
+    () => (IS_API_MODE ? apiShipments : mergeShipmentsList(localState.shipments)),
+    [apiShipments, localState.shipments]
   );
 
   const placeOrder = React.useCallback(
-    (input: PlaceOrderInput): PlaceOrderResult => {
+    async (input: PlaceOrderInput): Promise<PlaceOrderResult> => {
       if (input.items.length === 0) {
         return {
           ok: false,
           error: "Your cart is empty. Add items before placing an order.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const placed = await apiPost<Order & { shipments?: Shipment[] }>(
+            "/v1/store/checkout",
+            {
+              idempotencyKey: input.idempotencyKey,
+              email: input.customerEmail.trim().toLowerCase(),
+              shippingAddress: {
+                fullName: input.shippingAddress.fullName.trim(),
+                line1: input.shippingAddress.line1.trim(),
+                line2: input.shippingAddress.line2?.trim() || null,
+                city: input.shippingAddress.city.trim(),
+                state: input.shippingAddress.state.trim().toUpperCase(),
+                postalCode: input.shippingAddress.postalCode.trim(),
+                country: "US",
+                phone: input.shippingAddress.phone.trim(),
+              },
+              shippingMethodId: input.shippingMethodId,
+              notes: input.notes?.trim() || null,
+              paymentModeOverride: input.paymentMode,
+            },
+            { realm: "customer" }
+          );
+          saveApiGuestOrder(placed);
+          setApiOrders((prev) => [
+            placed,
+            ...prev.filter(
+              (o) =>
+                o.orderNumber.toUpperCase() !== placed.orderNumber.toUpperCase()
+            ),
+          ]);
+          void reloadInventory();
+          return { ok: true, order: placed, deduplicated: false };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to complete checkout."),
+          };
+        }
       }
 
       const currentState = readLocalOrdersStateSnapshot();
@@ -517,18 +679,40 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, order: newOrder, deduplicated: false };
     },
-    []
+    [reloadInventory]
   );
 
   const cancelOrder = React.useCallback(
-    (
+    async (
       orderNumber: string,
       reason: string,
       actorName?: string
-    ): OrderMutationResult => {
+    ): Promise<OrderMutationResult> => {
       const normalized = orderNumber.trim().toUpperCase();
       if (!normalized) {
         return { ok: false, error: "Order number is required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<Order & { shipments?: Shipment[] }>(
+            `/v1/account/orders/${encodeURIComponent(normalized)}/cancel`,
+            { reason: reason.trim() || "Cancelled by customer before fulfillment" },
+            { realm: "customer" }
+          );
+          setApiOrders((prev) =>
+            prev.map((o) =>
+              o.orderNumber.toUpperCase() === normalized ? updated : o
+            )
+          );
+          void reloadInventory();
+          return { ok: true, order: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to cancel order."),
+          };
+        }
       }
 
       const currentState = readLocalOrdersStateSnapshot();
@@ -597,16 +781,41 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, order: updatedOrder };
     },
-    [recordOrderInventoryTransition]
+    [recordOrderInventoryTransition, reloadInventory]
   );
 
   const transitionOrderStatus = React.useCallback(
-    (
+    async (
       orderNumber: string,
       nextStatus: OrderStatus,
       meta: { actorName: string; actorId?: string; reason?: string }
-    ): OrderMutationResult => {
+    ): Promise<OrderMutationResult> => {
       const normalized = orderNumber.trim().toUpperCase();
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<Order>(
+            `/v1/admin/orders/${encodeURIComponent(normalized)}/transition`,
+            {
+              status: nextStatus,
+              reason: meta.reason?.trim() || null,
+            },
+            { realm: "admin" }
+          );
+          setApiOrders((prev) =>
+            prev.map((o) =>
+              o.orderNumber.toUpperCase() === normalized ? updated : o
+            )
+          );
+          void reloadInventory();
+          return { ok: true, order: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to transition order status."),
+          };
+        }
+      }
       const currentState = readLocalOrdersStateSnapshot();
       const target =
         mergeOrdersList(currentState.orders).find(
@@ -694,16 +903,40 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       });
       return { ok: true, order: updatedOrder };
     },
-    [recordOrderInventoryTransition]
+    [recordOrderInventoryTransition, reloadInventory]
   );
 
   const updateSimulatedPaymentStatus = React.useCallback(
-    (
+    async (
       orderNumber: string,
       nextPaymentStatus: PaymentStatus,
       meta: { actorName: string; reason?: string }
-    ): OrderMutationResult => {
+    ): Promise<OrderMutationResult> => {
       const normalized = orderNumber.trim().toUpperCase();
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<Order>(
+            `/v1/admin/orders/${encodeURIComponent(normalized)}/payment-status`,
+            {
+              paymentStatus: nextPaymentStatus,
+              note: meta.reason?.trim() || "",
+            },
+            { realm: "admin" }
+          );
+          setApiOrders((prev) =>
+            prev.map((o) =>
+              o.orderNumber.toUpperCase() === normalized ? updated : o
+            )
+          );
+          return { ok: true, order: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update payment status."),
+          };
+        }
+      }
       const currentState = readLocalOrdersStateSnapshot();
       const target =
         mergeOrdersList(currentState.orders).find(
@@ -746,16 +979,37 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addOrderNote = React.useCallback(
-    (
+    async (
       orderNumber: string,
       note: { actorName: string; body: string }
-    ): OrderMutationResult => {
+    ): Promise<OrderMutationResult> => {
       const cleanBody = note.body.trim();
       if (!cleanBody) {
         return { ok: false, error: "Internal note cannot be empty." };
       }
 
       const normalized = orderNumber.trim().toUpperCase();
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPost<Order>(
+            `/v1/admin/orders/${encodeURIComponent(normalized)}/notes`,
+            { body: cleanBody },
+            { realm: "admin" }
+          );
+          setApiOrders((prev) =>
+            prev.map((o) =>
+              o.orderNumber.toUpperCase() === normalized ? updated : o
+            )
+          );
+          return { ok: true, order: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to add internal note."),
+          };
+        }
+      }
       const currentState = readLocalOrdersStateSnapshot();
       const target =
         mergeOrdersList(currentState.orders).find(
@@ -790,11 +1044,37 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createShipment = React.useCallback(
-    (
+    async (
       orderNumber: string,
       input: CreateShipmentInput
-    ): ShipmentMutationResult => {
+    ): Promise<ShipmentMutationResult> => {
       const normalized = orderNumber.trim().toUpperCase();
+
+      if (IS_API_MODE) {
+        try {
+          const shipment = await apiPost<Shipment>(
+            `/v1/admin/orders/${encodeURIComponent(normalized)}/shipments`,
+            {
+              warehouseId: input.warehouseId,
+              carrier: input.carrier,
+              trackingNumber: input.trackingNumber?.trim() || null,
+              items: input.items,
+            },
+            { realm: "admin" }
+          );
+          const refreshedOrder = await apiGet<Order>(
+            `/v1/admin/orders/${encodeURIComponent(normalized)}`,
+            { realm: "admin" }
+          );
+          await reloadOrders();
+          return { ok: true, shipment, order: refreshedOrder };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create shipment."),
+          };
+        }
+      }
       const currentState = readLocalOrdersStateSnapshot();
       const target =
         mergeOrdersList(currentState.orders).find(
@@ -938,15 +1218,15 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true, shipment: newShipment, order: updatedOrder };
     },
-    []
+    [reloadOrders]
   );
 
   const addShipmentTrackingEvent = React.useCallback(
-    (
+    async (
       orderNumber: string,
       shipmentId: string,
       input: AddTrackingEventInput
-    ): ShipmentMutationResult => {
+    ): Promise<ShipmentMutationResult> => {
       const cleanLocation = input.location.trim();
       const cleanDescription = input.description.trim();
       if (!cleanLocation || !cleanDescription) {
@@ -954,6 +1234,31 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error: "Location and event description are required.",
         };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const shipment = await apiPost<Shipment>(
+            `/v1/admin/shipments/${encodeURIComponent(shipmentId)}/events`,
+            {
+              status: input.status,
+              location: cleanLocation,
+              description: cleanDescription,
+            },
+            { realm: "admin" }
+          );
+          const refreshedOrder = await apiGet<Order>(
+            `/v1/admin/orders/${encodeURIComponent(orderNumber.trim().toUpperCase())}`,
+            { realm: "admin" }
+          );
+          await reloadOrders();
+          return { ok: true, shipment, order: refreshedOrder };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to add tracking event."),
+          };
+        }
       }
 
       const currentState = readLocalOrdersStateSnapshot();
@@ -1043,7 +1348,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true, shipment: updatedShipment, order: updatedOrder };
     },
-    []
+    [reloadOrders]
   );
 
   const syncOrderReturnSettlement = React.useCallback(
@@ -1166,6 +1471,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       createShipment,
       addShipmentTrackingEvent,
       syncOrderReturnSettlement,
+      reloadOrders,
     }),
     [
       orders,
@@ -1182,6 +1488,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       createShipment,
       addShipmentTrackingEvent,
       syncOrderReturnSettlement,
+      reloadOrders,
     ]
   );
 
@@ -1200,6 +1507,17 @@ export function useOrders(): OrdersContextValue {
   return React.useMemo<OrdersContextValue>(() => {
     if (isHydrated) {
       return ctx;
+    }
+    if (IS_API_MODE) {
+      return {
+        ...ctx,
+        orders: [],
+        shipments: [],
+        getOrderByNumber: () => null,
+        getCustomerOrders: () => [],
+        getShipmentsForOrder: () => [],
+        trackOrder: () => null,
+      };
     }
     return {
       ...ctx,

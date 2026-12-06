@@ -19,7 +19,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { useAuth } from "@/context/auth-context";
+import { useAuth, type StaffMfaChallenge } from "@/context/auth-context";
+import { DEMO_CREDENTIALS } from "@/data/mock-db";
+import { IS_API_MODE } from "@/lib/api-client";
 import type { UserProfile } from "@/types/commerce";
 
 export default function AdminLoginPage() {
@@ -31,37 +33,48 @@ export default function AdminLoginPage() {
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [mfaCode, setMfaCode] = React.useState("");
+  const [mfaChallenge, setMfaChallenge] = React.useState<StaffMfaChallenge | null>(
+    null
+  );
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [verifiedStaff, setVerifiedStaff] = React.useState<UserProfile | null>(
     null
   );
   const [error, setError] = React.useState<string | null>(null);
 
   const handleDemoFill = () => {
-    setEmail("superadmin@example.com");
-    setPassword("StaffPortalDemo123!");
+    setEmail(DEMO_CREDENTIALS.staff.email);
+    setPassword(DEMO_CREDENTIALS.staff.password);
     setError(null);
     toast.info("Super Admin demo credentials filled");
   };
 
-  const handleCredentialsSubmit = (event: React.FormEvent) => {
+  const handleCredentialsSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
-    const check = validateStaffCredentials(email, password);
+    setIsSubmitting(true);
+    const check = await validateStaffCredentials(email, password);
+    setIsSubmitting(false);
     if (!check.ok) {
       setError(check.error);
       return;
     }
 
     setVerifiedStaff(check.user);
+    setMfaChallenge(check.mfaChallenge ?? null);
     setStep("mfa");
   };
 
-  const handleMfaSubmit = (event: React.FormEvent) => {
+  const handleMfaSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
-    const result = loginStaff(email, password, mfaCode);
+    setIsSubmitting(true);
+    const result = await loginStaff(email, password, mfaCode);
+    setIsSubmitting(false);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -182,9 +195,10 @@ export default function AdminLoginPage() {
             <Button
               type="submit"
               size="lg"
+              disabled={isSubmitting}
               className="h-10 w-full bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700"
             >
-              <span>Continue to MFA</span>
+              <span>{isSubmitting ? "Verifying..." : "Continue to MFA"}</span>
               <ArrowRight className="size-4" />
             </Button>
 
@@ -225,13 +239,31 @@ export default function AdminLoginPage() {
                   className="h-11 bg-white pl-9 font-mono text-base tracking-[0.35em]"
                 />
               </div>
-              <p className="text-[11px] text-zinc-500">
-                Simulated TOTP mode: enter any 6 digits (e.g.,{" "}
-                <span className="font-mono font-semibold text-zinc-700">
-                  123456
-                </span>
-                ) to verify your staff session.
-              </p>
+              {IS_API_MODE ? (
+                <div className="space-y-1.5 text-[11px] text-zinc-500">
+                  <p>
+                    Enter the 6-digit TOTP code from your authenticator app
+                    (development bypass{" "}
+                    <span className="font-mono font-semibold text-zinc-700">
+                      123456
+                    </span>{" "}
+                    if enabled on server).
+                  </p>
+                  {mfaChallenge?.mfaSetupRequired && mfaChallenge.otpauthUri ? (
+                    <div className="rounded-md border border-indigo-200 bg-indigo-50 p-2 font-mono text-[10px] break-all text-indigo-800">
+                      First-time MFA setup URI: {mfaChallenge.otpauthUri}
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="text-[11px] text-zinc-500">
+                  Simulated TOTP mode: enter any 6 digits (e.g.,{" "}
+                  <span className="font-mono font-semibold text-zinc-700">
+                    123456
+                  </span>
+                  ) to verify your staff session.
+                </p>
+              )}
             </div>
 
             <div className="flex gap-2.5">
@@ -250,10 +282,11 @@ export default function AdminLoginPage() {
               <Button
                 type="submit"
                 size="lg"
+                disabled={isSubmitting}
                 className="h-10 flex-1 bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700"
               >
                 <Lock className="size-4" />
-                <span>Verify &amp; Sign In</span>
+                <span>{isSubmitting ? "Signing In..." : "Verify & Sign In"}</span>
               </Button>
             </div>
           </form>

@@ -167,11 +167,11 @@ export function AdminReturnDetailClient({
           },
         ];
 
-  const handleTransition = (
+  const handleTransition = async (
     nextStatus: ReturnStatus,
     options?: { note?: string; carrier?: CarrierCode }
   ) => {
-    const res = transitionReturnStatus(rma.rmaNumber, nextStatus, {
+    const res = await transitionReturnStatus(rma.rmaNumber, nextStatus, {
       actorName,
       note: options?.note,
       carrier: options?.carrier,
@@ -186,9 +186,9 @@ export function AdminReturnDetailClient({
     }
   };
 
-  const handleInspectionSubmit = (e: React.FormEvent) => {
+  const handleInspectionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = recordReturnInspection(rma.rmaNumber, {
+    const res = await recordReturnInspection(rma.rmaNumber, {
       condition: inspCondition,
       notes: inspNotes,
       outcome: inspOutcome,
@@ -212,7 +212,7 @@ export function AdminReturnDetailClient({
     }
   };
 
-  const handleRefundAction = (
+  const handleRefundAction = async (
     refundStatus: "processed" | "failed" | "cancelled"
   ) => {
     const num = Number(refundAmountUsd);
@@ -221,7 +221,7 @@ export function AdminReturnDetailClient({
         ? Math.round(num * 100)
         : rma.refundAmountCents;
 
-    const res = processSimulatedRefund(rma.rmaNumber, {
+    const res = await processSimulatedRefund(rma.rmaNumber, {
       refundStatus,
       amountCents,
       actorName,

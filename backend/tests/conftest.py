@@ -6,6 +6,8 @@ from typing import Any
 from fastapi.testclient import TestClient
 import pytest
 
+from app.ai.chattermate_client import reset_circuit_breaker
+from app.ai.gateway import reset_guest_ai_counters
 from app.core.rate_limit import reset_rate_limits
 from app.main import app
 
@@ -27,8 +29,12 @@ class CsrfTestClient(TestClient):
 @pytest.fixture(autouse=True)
 def _isolate_rate_limits() -> Generator[None, None, None]:
     reset_rate_limits()
+    reset_guest_ai_counters()
+    reset_circuit_breaker()
     yield
     reset_rate_limits()
+    reset_guest_ai_counters()
+    reset_circuit_breaker()
 
 
 @pytest.fixture

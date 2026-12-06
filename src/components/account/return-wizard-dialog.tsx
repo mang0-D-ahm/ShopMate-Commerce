@@ -198,11 +198,11 @@ export function ReturnWizardDialog({
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!currentUser || !activeEligibleOrder) return;
     setError(null);
 
-    const result = createReturnRequest({
+    const result = await createReturnRequest({
       order: activeEligibleOrder.order,
       customerId: currentUser.id,
       customerName: currentUser.fullName,

@@ -29,12 +29,14 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [acceptedTerms, setAcceptedTerms] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const hasMinLength = password.length >= 12;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
     if (!firstName.trim() || !lastName.trim()) {
@@ -58,13 +60,15 @@ export default function RegisterPage() {
       return;
     }
 
-    const result = registerCustomer({
+    setIsSubmitting(true);
+    const result = await registerCustomer({
       firstName,
       lastName,
       email,
       password,
     });
     if (!result.ok) {
+      setIsSubmitting(false);
       setError(result.error);
       return;
     }
@@ -72,6 +76,7 @@ export default function RegisterPage() {
     toast.success(`Welcome to ShopMate, ${result.user.fullName}!`, {
       description: "Your customer account is active.",
     });
+    setIsSubmitting(false);
     router.push("/account");
   };
 

@@ -56,7 +56,7 @@ export const USERS: UserProfile[] = [
   },
   {
     id: "staff-01",
-    email: "alex.chen@shopmate.com",
+    email: "superadmin@example.com",
     fullName: "Alex Chen",
     phone: "(973) 555-0101",
     userType: "staff",

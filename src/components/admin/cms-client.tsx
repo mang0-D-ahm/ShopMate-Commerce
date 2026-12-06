@@ -147,7 +147,7 @@ export function CmsManagerClient() {
     setPageDialogOpen(true);
   };
 
-  const handlePageSubmit = (e: React.FormEvent) => {
+  const handlePageSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
       title: pageTitle,
@@ -157,8 +157,8 @@ export function CmsManagerClient() {
       isPublished: pagePublished,
     };
     const res = editingPage
-      ? updateCmsPage(editingPage.id, payload)
-      : createCmsPage(payload);
+      ? await updateCmsPage(editingPage.id, payload)
+      : await createCmsPage(payload);
 
     if (res.ok) {
       toast.success(
@@ -197,7 +197,7 @@ export function CmsManagerClient() {
     setBannerDialogOpen(true);
   };
 
-  const handleBannerSubmit = (e: React.FormEvent) => {
+  const handleBannerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
       title: banTitle,
@@ -209,8 +209,8 @@ export function CmsManagerClient() {
       isActive: banActive,
     };
     const res = editingBanner
-      ? updateBanner(editingBanner.id, payload)
-      : createBanner(payload);
+      ? await updateBanner(editingBanner.id, payload)
+      : await createBanner(payload);
 
     if (res.ok) {
       toast.success(editingBanner ? "Banner updated" : "Banner created");
@@ -239,7 +239,7 @@ export function CmsManagerClient() {
     setFaqDialogOpen(true);
   };
 
-  const handleFaqSubmit = (e: React.FormEvent) => {
+  const handleFaqSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
       category: faqCategory,
@@ -248,8 +248,8 @@ export function CmsManagerClient() {
       isPublished: faqPublished,
     };
     const res = editingFaq
-      ? updateFaq(editingFaq.id, payload)
-      : createFaq(payload);
+      ? await updateFaq(editingFaq.id, payload)
+      : await createFaq(payload);
 
     if (res.ok) {
       toast.success(editingFaq ? "FAQ updated" : "FAQ added");
@@ -403,9 +403,13 @@ export function CmsManagerClient() {
                                 type="button"
                                 variant="ghost"
                                 size="icon-xs"
-                                onClick={() => {
-                                  deleteCmsPage(page.id);
-                                  toast.info(`Deleted page "${page.title}"`);
+                                onClick={async () => {
+                                  const res = await deleteCmsPage(page.id);
+                                  if (res.ok) {
+                                    toast.info(`Deleted page "${page.title}"`);
+                                  } else {
+                                    toast.error(res.error);
+                                  }
                                 }}
                                 aria-label={`Delete ${page.title}`}
                                 className="text-zinc-400 hover:text-rose-600"
@@ -480,8 +484,8 @@ export function CmsManagerClient() {
                       <Switch
                         disabled={!canEdit}
                         checked={banner.isActive}
-                        onCheckedChange={() => {
-                          const res = toggleBannerActive(banner.id);
+                        onCheckedChange={async () => {
+                          const res = await toggleBannerActive(banner.id);
                           if (res.ok) {
                             toast.success(
                               `Banner ${res.data.isActive ? "activated" : "paused"}`
@@ -511,9 +515,13 @@ export function CmsManagerClient() {
                           variant="ghost"
                           size="icon-xs"
                           aria-label={`Delete banner ${banner.title}`}
-                          onClick={() => {
-                            deleteBanner(banner.id);
-                            toast.info(`Deleted banner "${banner.title}"`);
+                          onClick={async () => {
+                            const res = await deleteBanner(banner.id);
+                            if (res.ok) {
+                              toast.info(`Deleted banner "${banner.title}"`);
+                            } else {
+                              toast.error(res.error);
+                            }
                           }}
                           className="text-zinc-400 hover:text-rose-600"
                         >
@@ -608,9 +616,13 @@ export function CmsManagerClient() {
                       variant="ghost"
                       size="icon-xs"
                       aria-label={`Delete FAQ: ${faq.question}`}
-                      onClick={() => {
-                        deleteFaq(faq.id);
-                        toast.info("FAQ entry deleted");
+                      onClick={async () => {
+                        const res = await deleteFaq(faq.id);
+                        if (res.ok) {
+                          toast.info("FAQ entry deleted");
+                        } else {
+                          toast.error(res.error);
+                        }
                       }}
                       className="text-zinc-400 hover:text-rose-600"
                     >

@@ -4,6 +4,14 @@ import * as React from "react";
 import { useAuth } from "@/context/auth-context";
 import { ADDRESSES } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import type { Address } from "@/types/commerce";
 
 const ADDRESSES_STORAGE_KEY = "shopmate_addresses_v1";
@@ -173,6 +181,43 @@ export type AddressActionResult =
   | { ok: true; address: Address }
   | { ok: false; error: string };
 
+const EMPTY_ADDRESSES: Address[] = [];
+let apiAddresses: Address[] = EMPTY_ADDRESSES;
+const apiAddressListeners = new Set<() => void>();
+
+function emitApiAddresses() {
+  for (const l of apiAddressListeners) l();
+}
+
+function subscribeApiAddresses(listener: () => void): () => void {
+  apiAddressListeners.add(listener);
+  return () => {
+    apiAddressListeners.delete(listener);
+  };
+}
+
+function getApiAddressesSnapshot(): Address[] {
+  return apiAddresses;
+}
+
+function getServerApiAddressesSnapshot(): Address[] {
+  return EMPTY_ADDRESSES;
+}
+
+async function fetchApiAddresses() {
+  if (!IS_API_MODE || typeof window === "undefined") return;
+  try {
+    const res = await apiGet<Address[]>("/v1/account/addresses", {
+      realm: "customer",
+    });
+    apiAddresses = res;
+    emitApiAddresses();
+  } catch {
+    apiAddresses = EMPTY_ADDRESSES;
+    emitApiAddresses();
+  }
+}
+
 export function useAddresses(userIdOverride?: string) {
   const { currentUser } = useAuth();
   const isHydrated = useIsHydrated();
@@ -183,14 +228,60 @@ export function useAddresses(userIdOverride?: string) {
     readAddressStoreSnapshot,
     getServerAddressSnapshot
   );
+  const liveAddresses = React.useSyncExternalStore(
+    subscribeApiAddresses,
+    getApiAddressesSnapshot,
+    getServerApiAddressesSnapshot
+  );
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    if (!currentUser || currentUser.userType !== "customer") {
+      apiAddresses = EMPTY_ADDRESSES;
+      emitApiAddresses();
+      return;
+    }
+    void fetchApiAddresses();
+  }, [currentUser]);
 
   const effectiveAddresses = React.useMemo(() => {
+    if (IS_API_MODE) {
+      return isHydrated ? liveAddresses : EMPTY_ADDRESSES;
+    }
     const all = isHydrated ? mergeAddresses(storedState) : SEEDED_ADDRESSES;
     return filterAndSortForUser(all, targetUserId);
-  }, [isHydrated, storedState, targetUserId]);
+  }, [isHydrated, liveAddresses, storedState, targetUserId]);
 
   const addAddress = React.useCallback(
-    (input: AddressInput): AddressActionResult => {
+    async (input: AddressInput): Promise<AddressActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<Address>(
+            "/v1/account/addresses",
+            {
+              label: input.label?.trim() || null,
+              fullName: input.fullName.trim(),
+              line1: input.line1.trim(),
+              line2: input.line2?.trim() || null,
+              city: input.city.trim(),
+              state: input.state.trim().toUpperCase(),
+              postalCode: input.postalCode.trim(),
+              country: "US",
+              phone: input.phone.trim(),
+              isDefault: Boolean(input.isDefault),
+            },
+            { realm: "customer" }
+          );
+          await fetchApiAddresses();
+          return { ok: true, address: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to save address."),
+          };
+        }
+      }
+
       const currentState = readAddressStoreSnapshot();
       const merged = mergeAddresses(currentState);
       const userAddresses = merged.filter((a) => a.userId === targetUserId);
@@ -239,7 +330,37 @@ export function useAddresses(userIdOverride?: string) {
   );
 
   const updateAddress = React.useCallback(
-    (addressId: string, input: AddressInput): AddressActionResult => {
+    async (
+      addressId: string,
+      input: AddressInput
+    ): Promise<AddressActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<Address>(
+            `/v1/account/addresses/${encodeURIComponent(addressId)}`,
+            {
+              label: input.label?.trim() || null,
+              fullName: input.fullName.trim(),
+              line1: input.line1.trim(),
+              line2: input.line2?.trim() || null,
+              city: input.city.trim(),
+              state: input.state.trim().toUpperCase(),
+              postalCode: input.postalCode.trim(),
+              phone: input.phone.trim(),
+              isDefault: input.isDefault,
+            },
+            { realm: "customer" }
+          );
+          await fetchApiAddresses();
+          return { ok: true, address: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update address."),
+          };
+        }
+      }
+
       const currentState = readAddressStoreSnapshot();
       const merged = mergeAddresses(currentState);
       const existing = merged.find(
@@ -303,7 +424,20 @@ export function useAddresses(userIdOverride?: string) {
   );
 
   const deleteAddress = React.useCallback(
-    (addressId: string): boolean => {
+    async (addressId: string): Promise<boolean> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(
+            `/v1/account/addresses/${encodeURIComponent(addressId)}`,
+            { realm: "customer" }
+          );
+          await fetchApiAddresses();
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
       const currentState = readAddressStoreSnapshot();
       const merged = mergeAddresses(currentState);
       const target = merged.find(
@@ -348,7 +482,21 @@ export function useAddresses(userIdOverride?: string) {
   );
 
   const setDefaultAddress = React.useCallback(
-    (addressId: string): boolean => {
+    async (addressId: string): Promise<boolean> => {
+      if (IS_API_MODE) {
+        try {
+          await apiPatch(
+            `/v1/account/addresses/${encodeURIComponent(addressId)}`,
+            { isDefault: true },
+            { realm: "customer" }
+          );
+          await fetchApiAddresses();
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
       const currentState = readAddressStoreSnapshot();
       const merged = mergeAddresses(currentState);
       const target = merged.find(

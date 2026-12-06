@@ -38,8 +38,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCart } from "@/context/cart-context";
+import { useCart, setLiveVariantStock } from "@/context/cart-context";
 import { useWishlist } from "@/hooks/use-wishlist";
+import { apiGet, apiPost, getErrorMessage, IS_API_MODE } from "@/lib/api-client";
 import type { VariantWarehouseStock } from "@/lib/api-mock";
 import { formatDate, formatMoney } from "@/lib/format";
 import type {
@@ -100,6 +101,42 @@ export function ProductDetailClient({
   const [questions, setQuestions] =
     React.useState<ProductQuestion[]>(initialQuestions);
   const [newQuestionText, setNewQuestionText] = React.useState("");
+  const [liveStockMap, setLiveStockMap] = React.useState<Record<string, number>>(
+    availableStockByVariant
+  );
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    let cancelled = false;
+    void apiGet<{
+      variants?: Array<{ id: string; availableStock: number }>;
+      reviews?: Review[];
+      questions?: ProductQuestion[];
+    }>(`/v1/store/products/${encodeURIComponent(product.slug)}`, {
+      realm: "customer",
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (Array.isArray(res.reviews)) {
+          setReviews(res.reviews);
+        }
+        if (Array.isArray(res.questions)) {
+          setQuestions(res.questions);
+        }
+        if (Array.isArray(res.variants)) {
+          const nextStock: Record<string, number> = {};
+          for (const v of res.variants) {
+            nextStock[v.id] = v.availableStock;
+            setLiveVariantStock(v.id, v.availableStock);
+          }
+          setLiveStockMap(nextStock);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [product.slug]);
 
   const tabsRef = React.useRef<HTMLDivElement>(null);
 
@@ -117,7 +154,7 @@ export function ProductDetailClient({
       : product.images[0]?.id;
 
   const availableStock = selectedVariant
-    ? (availableStockByVariant[selectedVariant.id] ?? 0)
+    ? (liveStockMap[selectedVariant.id] ?? 0)
     : 0;
   const reorderPoint = selectedVariant
     ? (reorderPointByVariant[selectedVariant.id] ?? 10)
@@ -146,12 +183,12 @@ export function ProductDetailClient({
     }
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!selectedVariant || availableStock <= 0) return;
     const primaryImage =
       product.images.find((img) => img.isPrimary) ?? product.images[0];
 
-    const result = addItem({
+    const result = await addItem({
       productId: product.id,
       productSlug: product.slug,
       variantId: selectedVariant.id,
@@ -207,9 +244,39 @@ export function ProductDetailClient({
     );
   };
 
-  const handleSubmitReview = (event: React.FormEvent) => {
+  const handleSubmitReview = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!reviewTitle.trim() || !reviewBody.trim()) return;
+
+    if (IS_API_MODE) {
+      try {
+        const created = await apiPost<Review>(
+          "/v1/account/reviews",
+          {
+            productId: product.id,
+            rating: reviewRating,
+            title: reviewTitle.trim(),
+            body: reviewBody.trim(),
+          },
+          { realm: "customer" }
+        );
+        setReviews((prev) => [created, ...prev]);
+        setReviewDialogOpen(false);
+        setReviewRating(5);
+        setReviewTitle("");
+        setReviewBody("");
+        setReviewAuthor("");
+        toast.success("Review submitted for moderation", {
+          description:
+            "Your feedback is queued with Pending Moderation status.",
+        });
+      } catch (err) {
+        toast.error(
+          getErrorMessage(err, "Sign in as a customer to submit a review.")
+        );
+      }
+      return;
+    }
 
     const submitted: Review = {
       id: `rev-local-${reviews.length + 1}`,
@@ -238,10 +305,31 @@ export function ProductDetailClient({
     });
   };
 
-  const handleSubmitQuestion = (event: React.FormEvent) => {
+  const handleSubmitQuestion = async (event: React.FormEvent) => {
     event.preventDefault();
     const cleaned = newQuestionText.trim();
     if (!cleaned) return;
+
+    if (IS_API_MODE) {
+      try {
+        const created = await apiPost<ProductQuestion>(
+          "/v1/account/questions",
+          { productId: product.id, question: cleaned },
+          { realm: "customer" }
+        );
+        setQuestions((prev) => [created, ...prev]);
+        setNewQuestionText("");
+        toast.success("Question posted", {
+          description:
+            "Our product specialists or verified buyers will respond shortly.",
+        });
+      } catch (err) {
+        toast.error(
+          getErrorMessage(err, "Sign in as a customer to post a question.")
+        );
+      }
+      return;
+    }
 
     const nextQuestion: ProductQuestion = {
       id: `pq-local-${questions.length + 1}`,

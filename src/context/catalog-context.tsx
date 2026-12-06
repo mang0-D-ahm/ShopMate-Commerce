@@ -1,8 +1,17 @@
 "use client";
 
 import * as React from "react";
+import { setLiveVariantStock } from "@/context/cart-context";
 import { BRANDS, CATEGORIES, PRODUCTS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+  IS_API_MODE,
+} from "@/lib/api-client";
 import type {
   Brand,
   Category,
@@ -251,23 +260,90 @@ export interface CatalogContextValue {
   categories: Category[];
   brands: Brand[];
   allTags: string[];
-  createProduct: (input: ProductInput) => CatalogResult<Product>;
-  updateProduct: (id: string, input: ProductInput) => CatalogResult<Product>;
-  duplicateProduct: (id: string) => CatalogResult<Product>;
+  createProduct: (input: ProductInput) => Promise<CatalogResult<Product>>;
+  updateProduct: (
+    id: string,
+    input: ProductInput
+  ) => Promise<CatalogResult<Product>>;
+  duplicateProduct: (id: string) => Promise<CatalogResult<Product>>;
   setProductStatus: (
     id: string,
     status: ProductStatus
-  ) => CatalogResult<Product>;
-  bulkImportProducts: (rows: BulkImportProductRow[]) => BulkImportResult;
-  createCategory: (input: CategoryInput) => CatalogResult<Category>;
-  updateCategory: (id: string, input: CategoryInput) => CatalogResult<Category>;
-  deleteCategory: (id: string) => CatalogActionResult;
-  createBrand: (input: BrandInput) => CatalogResult<Brand>;
-  updateBrand: (id: string, input: BrandInput) => CatalogResult<Brand>;
-  deleteBrand: (id: string) => CatalogActionResult;
-  addTag: (tagName: string) => CatalogActionResult;
-  renameTag: (oldTag: string, newTag: string) => CatalogActionResult;
-  deleteTag: (tagName: string) => CatalogActionResult;
+  ) => Promise<CatalogResult<Product>>;
+  bulkImportProducts: (
+    rows: BulkImportProductRow[]
+  ) => Promise<BulkImportResult>;
+  createCategory: (input: CategoryInput) => Promise<CatalogResult<Category>>;
+  updateCategory: (
+    id: string,
+    input: CategoryInput
+  ) => Promise<CatalogResult<Category>>;
+  deleteCategory: (id: string) => Promise<CatalogActionResult>;
+  createBrand: (input: BrandInput) => Promise<CatalogResult<Brand>>;
+  updateBrand: (id: string, input: BrandInput) => Promise<CatalogResult<Brand>>;
+  deleteBrand: (id: string) => Promise<CatalogActionResult>;
+  addTag: (tagName: string) => Promise<CatalogActionResult>;
+  renameTag: (
+    oldTag: string,
+    newTag: string
+  ) => Promise<CatalogActionResult>;
+  deleteTag: (tagName: string) => Promise<CatalogActionResult>;
+}
+
+interface BackendVariantOut extends ProductVariant {
+  availableStock?: number;
+}
+
+interface BackendAdminProductOut extends Omit<Product, "variants"> {
+  variants?: BackendVariantOut[];
+  defaultVariant?: BackendVariantOut | null;
+}
+
+function mapBackendProduct(raw: BackendAdminProductOut): Product {
+  const rawVariants = Array.isArray(raw.variants) && raw.variants.length > 0
+    ? raw.variants
+    : raw.defaultVariant
+      ? [raw.defaultVariant]
+      : [];
+
+  const variants: ProductVariant[] = rawVariants.map((v) => {
+    if (typeof v.availableStock === "number") {
+      setLiveVariantStock(v.id, v.availableStock);
+    }
+    return {
+      id: v.id,
+      productId: v.productId ?? raw.id,
+      sku: v.sku,
+      title: v.title,
+      priceCents: v.priceCents,
+      compareAtCents: v.compareAtCents ?? undefined,
+      weightGrams: v.weightGrams ?? 0,
+      options: v.options ?? {},
+      isDefault: Boolean(v.isDefault),
+    };
+  });
+
+  return {
+    id: raw.id,
+    categoryId: raw.categoryId,
+    brandId: raw.brandId,
+    slug: raw.slug,
+    name: raw.name,
+    shortDesc: raw.shortDesc ?? "",
+    description: raw.description ?? raw.shortDesc ?? "",
+    specs: raw.specs ?? {},
+    status: raw.status,
+    ratingAvg: raw.ratingAvg ?? 0,
+    ratingCount: raw.ratingCount ?? 0,
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    images: Array.isArray(raw.images) ? raw.images : [],
+    variants,
+    isFeatured: Boolean(raw.isFeatured),
+    isBestSeller: Boolean(raw.isBestSeller),
+    isNewArrival: Boolean(raw.isNewArrival),
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+  };
 }
 
 const CatalogContext = React.createContext<CatalogContextValue | null>(null);
@@ -294,14 +370,89 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     getServerCatalogSnapshot
   );
 
+  const [apiState, setApiState] = React.useState<StoredCatalogState>(
+    SEEDED_CATALOG_STATE
+  );
+
+  const reloadCatalog = React.useCallback(async () => {
+    if (!IS_API_MODE) return;
+    const isAdminRoute =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin");
+
+    if (isAdminRoute) {
+      try {
+        const [productsRes, categoriesRes, brandsRes] = await Promise.all([
+          apiGet<BackendAdminProductOut[]>("/v1/admin/products", {
+            realm: "admin",
+          }),
+          apiGet<Category[]>("/v1/admin/categories", { realm: "admin" }),
+          apiGet<Brand[]>("/v1/admin/brands", { realm: "admin" }),
+        ]);
+        setApiState((prev) => ({
+          ...prev,
+          products: productsRes.map(mapBackendProduct),
+          categories: categoriesRes,
+          brands: brandsRes,
+        }));
+        return;
+      } catch {
+        // Fall back to public storefront reads (e.g. unauthenticated /admin/login)
+      }
+    }
+
+    try {
+      const [categoriesRes, brandsRes, page1Res] = await Promise.all([
+        apiGet<Category[]>("/v1/store/categories", { realm: "customer" }),
+        apiGet<Brand[]>("/v1/store/brands", { realm: "customer" }),
+        apiGet<{ items: BackendAdminProductOut[]; totalPages?: number }>(
+          "/v1/store/products?page_size=50&page=1",
+          { realm: "customer" }
+        ),
+      ]);
+      const allItems = [...(page1Res.items ?? [])];
+      if ((page1Res.totalPages ?? 1) > 1) {
+        const page2Res = await apiGet<{ items: BackendAdminProductOut[] }>(
+          "/v1/store/products?page_size=50&page=2",
+          { realm: "customer" }
+        );
+        allItems.push(...(page2Res.items ?? []));
+      }
+      setApiState((prev) => ({
+        ...prev,
+        products: allItems.map(mapBackendProduct),
+        categories: categoriesRes,
+        brands: brandsRes,
+      }));
+    } catch {
+      // Leave current catalog state if backend is unreachable
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!IS_API_MODE) return;
+    const timer = window.setTimeout(() => {
+      void reloadCatalog();
+    }, 0);
+    const handleAuthChanged = () => {
+      void reloadCatalog();
+    };
+    window.addEventListener("shopmate:auth-changed", handleAuthChanged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("shopmate:auth-changed", handleAuthChanged);
+    };
+  }, [reloadCatalog]);
+
+  const activeState = IS_API_MODE ? apiState : storedState;
+
   const allTags = React.useMemo(
-    () => computeAllTags(storedState.products, storedState.customTags),
-    [storedState.products, storedState.customTags]
+    () => computeAllTags(activeState.products, activeState.customTags),
+    [activeState.products, activeState.customTags]
   );
 
   const createProduct = React.useCallback(
-    (input: ProductInput): CatalogResult<Product> => {
-      const current = readCatalogSnapshot();
+    async (input: ProductInput): Promise<CatalogResult<Product>> => {
       const name = input.name.trim();
       const slug = slugifyValue(input.slug || name);
       if (!name) {
@@ -310,6 +461,63 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       if (!slug) {
         return { ok: false, error: "Product slug is required." };
       }
+      if (input.variants.length === 0) {
+        return { ok: false, error: "Add at least one variant with a SKU." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<BackendAdminProductOut>(
+            "/v1/admin/products",
+            {
+              categoryId: input.categoryId,
+              brandId: input.brandId,
+              slug,
+              name,
+              shortDesc: input.shortDesc.trim(),
+              description: input.description.trim(),
+              specs: input.specs,
+              status: input.status,
+              tags: Array.from(
+                new Set(input.tags.map(normalizeTag).filter(Boolean))
+              ),
+              images: normalizeImages(input.images),
+              isFeatured: Boolean(input.isFeatured),
+              isBestSeller: Boolean(input.isBestSeller),
+              isNewArrival: Boolean(input.isNewArrival),
+              variants: input.variants.map((v, idx) => ({
+                sku: v.sku.trim().toUpperCase(),
+                title: v.title.trim(),
+                priceCents: Math.max(0, Math.round(v.priceCents)),
+                compareAtCents:
+                  typeof v.compareAtCents === "number" && v.compareAtCents > 0
+                    ? Math.round(v.compareAtCents)
+                    : null,
+                weightGrams: Math.max(0, Math.round(v.weightGrams || 0)),
+                options: v.options ?? {},
+                isDefault:
+                  input.variants.some((x) => x.isDefault)
+                    ? Boolean(v.isDefault)
+                    : idx === 0,
+              })),
+            },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendProduct(created);
+          setApiState((prev) => ({
+            ...prev,
+            products: [mapped, ...prev.products],
+          }));
+          return { ok: true, data: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create product."),
+          };
+        }
+      }
+
+      const current = readCatalogSnapshot();
       if (
         current.products.some(
           (p) => p.slug.toLowerCase() === slug.toLowerCase()
@@ -381,13 +589,10 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateProduct = React.useCallback(
-    (id: string, input: ProductInput): CatalogResult<Product> => {
-      const current = readCatalogSnapshot();
-      const existing = current.products.find((p) => p.id === id);
-      if (!existing) {
-        return { ok: false, error: "Product not found." };
-      }
-
+    async (
+      id: string,
+      input: ProductInput
+    ): Promise<CatalogResult<Product>> => {
       const name = input.name.trim();
       const slug = slugifyValue(input.slug || name);
       if (!name) {
@@ -395,6 +600,68 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       }
       if (!slug) {
         return { ok: false, error: "Product slug is required." };
+      }
+      if (input.variants.length === 0) {
+        return { ok: false, error: "At least one variant is required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updatedRaw = await apiPatch<BackendAdminProductOut>(
+            `/v1/admin/products/${encodeURIComponent(id)}`,
+            {
+              categoryId: input.categoryId,
+              brandId: input.brandId,
+              slug,
+              name,
+              shortDesc: input.shortDesc.trim(),
+              description: input.description.trim(),
+              specs: input.specs,
+              status: input.status,
+              tags: Array.from(
+                new Set(input.tags.map(normalizeTag).filter(Boolean))
+              ),
+              images: normalizeImages(input.images),
+              isFeatured: Boolean(input.isFeatured),
+              isBestSeller: Boolean(input.isBestSeller),
+              isNewArrival: Boolean(input.isNewArrival),
+              variants: input.variants.map((v, idx) => ({
+                id: v.id || undefined,
+                sku: v.sku.trim().toUpperCase(),
+                title: v.title.trim(),
+                priceCents: Math.max(0, Math.round(v.priceCents)),
+                compareAtCents:
+                  typeof v.compareAtCents === "number" && v.compareAtCents > 0
+                    ? Math.round(v.compareAtCents)
+                    : null,
+                weightGrams: Math.max(0, Math.round(v.weightGrams || 0)),
+                options: v.options ?? {},
+                isDefault:
+                  input.variants.some((x) => x.isDefault)
+                    ? Boolean(v.isDefault)
+                    : idx === 0,
+              })),
+            },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendProduct(updatedRaw);
+          setApiState((prev) => ({
+            ...prev,
+            products: prev.products.map((p) => (p.id === id ? mapped : p)),
+          }));
+          return { ok: true, data: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update product."),
+          };
+        }
+      }
+
+      const current = readCatalogSnapshot();
+      const existing = current.products.find((p) => p.id === id);
+      if (!existing) {
+        return { ok: false, error: "Product not found." };
       }
       if (
         current.products.some(
@@ -462,7 +729,28 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const duplicateProduct = React.useCallback(
-    (id: string): CatalogResult<Product> => {
+    async (id: string): Promise<CatalogResult<Product>> => {
+      if (IS_API_MODE) {
+        try {
+          const duplicatedRaw = await apiPost<BackendAdminProductOut>(
+            `/v1/admin/products/${encodeURIComponent(id)}/duplicate`,
+            {},
+            { realm: "admin" }
+          );
+          const mapped = mapBackendProduct(duplicatedRaw);
+          setApiState((prev) => ({
+            ...prev,
+            products: [mapped, ...prev.products],
+          }));
+          return { ok: true, data: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to duplicate product."),
+          };
+        }
+      }
+
       const current = readCatalogSnapshot();
       const source = current.products.find((p) => p.id === id);
       if (!source) {
@@ -532,7 +820,31 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setProductStatus = React.useCallback(
-    (id: string, status: ProductStatus): CatalogResult<Product> => {
+    async (
+      id: string,
+      status: ProductStatus
+    ): Promise<CatalogResult<Product>> => {
+      if (IS_API_MODE) {
+        try {
+          const updatedRaw = await apiPatch<BackendAdminProductOut>(
+            `/v1/admin/products/${encodeURIComponent(id)}/status`,
+            { status },
+            { realm: "admin" }
+          );
+          const mapped = mapBackendProduct(updatedRaw);
+          setApiState((prev) => ({
+            ...prev,
+            products: prev.products.map((p) => (p.id === id ? mapped : p)),
+          }));
+          return { ok: true, data: mapped };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update product status."),
+          };
+        }
+      }
+
       const current = readCatalogSnapshot();
       const target = current.products.find((p) => p.id === id);
       if (!target) {
@@ -553,7 +865,118 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const bulkImportProducts = React.useCallback(
-    (rows: BulkImportProductRow[]): BulkImportResult => {
+    async (rows: BulkImportProductRow[]): Promise<BulkImportResult> => {
+      if (IS_API_MODE) {
+        const categoryBySlug = new Map(
+          apiState.categories.map((c) => [c.slug.toLowerCase(), c])
+        );
+        const brandBySlug = new Map(
+          apiState.brands.map((b) => [b.slug.toLowerCase(), b])
+        );
+        const usedSkus = new Set(
+          apiState.products.flatMap((p) =>
+            p.variants.map((v) => v.sku.toUpperCase())
+          )
+        );
+        const usedSlugs = new Set(
+          apiState.products.map((p) => p.slug.toLowerCase())
+        );
+
+        const payloadProducts: Record<string, unknown>[] = [];
+        const errors: string[] = [];
+        let skippedCount = 0;
+
+        rows.forEach((row, index) => {
+          const cleanSku = row.sku.trim().toUpperCase();
+          const cat = categoryBySlug.get(row.categorySlug.trim().toLowerCase());
+          const brand = brandBySlug.get(row.brandSlug.trim().toLowerCase());
+          const priceCents = Math.round(row.priceUsd * 100);
+
+          if (!row.name.trim() || !cleanSku || !cat || !brand || priceCents <= 0) {
+            skippedCount += 1;
+            errors.push(`Row ${index + 1}: Missing or invalid required fields.`);
+            return;
+          }
+          if (usedSkus.has(cleanSku)) {
+            skippedCount += 1;
+            errors.push(`Row ${index + 1}: SKU ${cleanSku} already exists.`);
+            return;
+          }
+
+          const baseSlug = slugifyValue(row.name);
+          let finalSlug = baseSlug || `imported-${Date.now()}-${index}`;
+          let suffix = 2;
+          while (usedSlugs.has(finalSlug)) {
+            finalSlug = `${baseSlug}-${suffix}`;
+            suffix += 1;
+          }
+          usedSkus.add(cleanSku);
+          usedSlugs.add(finalSlug);
+
+          payloadProducts.push({
+            categoryId: cat.id,
+            brandId: brand.id,
+            slug: finalSlug,
+            name: row.name.trim(),
+            shortDesc:
+              row.shortDesc?.trim() ||
+              `Imported ${brand.name} product in ${cat.name}.`,
+            description:
+              row.shortDesc?.trim() ||
+              `${row.name.trim()} imported into ${cat.name}.`,
+            specs: { Category: cat.name, Brand: brand.name },
+            status: row.status,
+            tags: ["imported", cat.slug],
+            images: [
+              {
+                id: `img-csv-${index}`,
+                url: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=80",
+                alt: row.name.trim(),
+                sortOrder: 1,
+                isPrimary: true,
+              },
+            ],
+            isFeatured: false,
+            isBestSeller: false,
+            isNewArrival: true,
+            variants: [
+              {
+                sku: cleanSku,
+                title: "Standard Edition",
+                priceCents,
+                weightGrams: 500,
+                options: { Edition: "Standard" },
+                isDefault: true,
+              },
+            ],
+          });
+        });
+
+        if (payloadProducts.length === 0) {
+          return { createdCount: 0, skippedCount, errors };
+        }
+
+        try {
+          const createdRaw = await apiPost<BackendAdminProductOut[]>(
+            "/v1/admin/products/bulk-import",
+            { products: payloadProducts },
+            { realm: "admin" }
+          );
+          const created = createdRaw.map(mapBackendProduct);
+          setApiState((prev) => ({
+            ...prev,
+            products: [...created, ...prev.products],
+          }));
+          return { createdCount: created.length, skippedCount, errors };
+        } catch (err) {
+          return {
+            createdCount: 0,
+            skippedCount: rows.length,
+            errors: [getErrorMessage(err, "Bulk import failed.")],
+          };
+        }
+      }
+
       const current = readCatalogSnapshot();
       const categoryBySlug = new Map(
         current.categories.map((c) => [c.slug.toLowerCase(), c])
@@ -660,17 +1083,46 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         errors,
       };
     },
-    []
+    [apiState.brands, apiState.categories, apiState.products]
   );
 
   const createCategory = React.useCallback(
-    (input: CategoryInput): CatalogResult<Category> => {
-      const current = readCatalogSnapshot();
+    async (input: CategoryInput): Promise<CatalogResult<Category>> => {
       const name = input.name.trim();
       const slug = slugifyValue(input.slug || name);
       if (!name || !slug) {
         return { ok: false, error: "Category name and slug are required." };
       }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<Category>(
+            "/v1/admin/categories",
+            {
+              name,
+              slug,
+              parentId: input.parentId || null,
+              description: input.description.trim(),
+              imageUrl:
+                input.imageUrl.trim() ||
+                "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            categories: [...prev.categories, created],
+          }));
+          return { ok: true, data: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create category."),
+          };
+        }
+      }
+
+      const current = readCatalogSnapshot();
       if (
         current.categories.some(
           (c) => c.slug.toLowerCase() === slug.toLowerCase()
@@ -707,16 +1159,49 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateCategory = React.useCallback(
-    (id: string, input: CategoryInput): CatalogResult<Category> => {
-      const current = readCatalogSnapshot();
-      const target = current.categories.find((c) => c.id === id);
-      if (!target) {
-        return { ok: false, error: "Category not found." };
-      }
+    async (
+      id: string,
+      input: CategoryInput
+    ): Promise<CatalogResult<Category>> => {
       const name = input.name.trim();
       const slug = slugifyValue(input.slug || name);
       if (!name || !slug) {
         return { ok: false, error: "Category name and slug are required." };
+      }
+      if (input.parentId === id) {
+        return { ok: false, error: "A category cannot be its own parent." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<Category>(
+            `/v1/admin/categories/${encodeURIComponent(id)}`,
+            {
+              name,
+              slug,
+              parentId: input.parentId || null,
+              description: input.description.trim(),
+              imageUrl: input.imageUrl.trim() || undefined,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            categories: prev.categories.map((c) => (c.id === id ? updated : c)),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update category."),
+          };
+        }
+      }
+
+      const current = readCatalogSnapshot();
+      const target = current.categories.find((c) => c.id === id);
+      if (!target) {
+        return { ok: false, error: "Category not found." };
       }
       if (input.parentId === id) {
         return { ok: false, error: "A category cannot be its own parent." };
@@ -752,7 +1237,25 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const deleteCategory = React.useCallback(
-    (id: string): CatalogActionResult => {
+    async (id: string): Promise<CatalogActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(`/v1/admin/categories/${encodeURIComponent(id)}`, {
+            realm: "admin",
+          });
+          setApiState((prev) => ({
+            ...prev,
+            categories: prev.categories.filter((c) => c.id !== id),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete category."),
+          };
+        }
+      }
+
       const current = readCatalogSnapshot();
       const hasChildren = current.categories.some((c) => c.parentId === id);
       if (hasChildren) {
@@ -781,13 +1284,40 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createBrand = React.useCallback(
-    (input: BrandInput): CatalogResult<Brand> => {
-      const current = readCatalogSnapshot();
+    async (input: BrandInput): Promise<CatalogResult<Brand>> => {
       const name = input.name.trim();
       const slug = slugifyValue(input.slug || name);
       if (!name || !slug) {
         return { ok: false, error: "Brand name and slug are required." };
       }
+
+      if (IS_API_MODE) {
+        try {
+          const created = await apiPost<Brand>(
+            "/v1/admin/brands",
+            {
+              name,
+              slug,
+              description: input.description?.trim() || null,
+              websiteUrl: input.websiteUrl?.trim() || null,
+              logoUrl: input.logoUrl?.trim() || null,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            brands: [...prev.brands, created],
+          }));
+          return { ok: true, data: created };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to create brand."),
+          };
+        }
+      }
+
+      const current = readCatalogSnapshot();
       if (
         current.brands.some((b) => b.slug.toLowerCase() === slug.toLowerCase())
       ) {
@@ -814,16 +1344,43 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateBrand = React.useCallback(
-    (id: string, input: BrandInput): CatalogResult<Brand> => {
-      const current = readCatalogSnapshot();
-      const target = current.brands.find((b) => b.id === id);
-      if (!target) {
-        return { ok: false, error: "Brand not found." };
-      }
+    async (id: string, input: BrandInput): Promise<CatalogResult<Brand>> => {
       const name = input.name.trim();
       const slug = slugifyValue(input.slug || name);
       if (!name || !slug) {
         return { ok: false, error: "Brand name and slug are required." };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const updated = await apiPatch<Brand>(
+            `/v1/admin/brands/${encodeURIComponent(id)}`,
+            {
+              name,
+              slug,
+              description: input.description?.trim() || null,
+              websiteUrl: input.websiteUrl?.trim() || null,
+              logoUrl: input.logoUrl?.trim() || null,
+            },
+            { realm: "admin" }
+          );
+          setApiState((prev) => ({
+            ...prev,
+            brands: prev.brands.map((b) => (b.id === id ? updated : b)),
+          }));
+          return { ok: true, data: updated };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to update brand."),
+          };
+        }
+      }
+
+      const current = readCatalogSnapshot();
+      const target = current.brands.find((b) => b.id === id);
+      if (!target) {
+        return { ok: false, error: "Brand not found." };
       }
       if (
         current.brands.some(
@@ -852,8 +1409,27 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const deleteBrand = React.useCallback((id: string): CatalogActionResult => {
-    const current = readCatalogSnapshot();
+  const deleteBrand = React.useCallback(
+    async (id: string): Promise<CatalogActionResult> => {
+      if (IS_API_MODE) {
+        try {
+          await apiDelete(`/v1/admin/brands/${encodeURIComponent(id)}`, {
+            realm: "admin",
+          });
+          setApiState((prev) => ({
+            ...prev,
+            brands: prev.brands.filter((b) => b.id !== id),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete brand."),
+          };
+        }
+      }
+
+      const current = readCatalogSnapshot();
     const assignedCount = current.products.filter(
       (p) => p.brandId === id
     ).length;
@@ -870,25 +1446,39 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   }, []);
 
-  const addTag = React.useCallback((tagName: string): CatalogActionResult => {
-    const clean = normalizeTag(tagName);
-    if (!clean) {
-      return { ok: false, error: "Enter a tag name." };
-    }
-    const current = readCatalogSnapshot();
-    const existing = computeAllTags(current.products, current.customTags);
-    if (existing.includes(clean)) {
-      return { ok: false, error: `Tag "${clean}" already exists.` };
-    }
-    writeCatalogSnapshot({
-      ...current,
-      customTags: [...current.customTags, clean],
-    });
-    return { ok: true };
-  }, []);
+  const addTag = React.useCallback(
+    async (tagName: string): Promise<CatalogActionResult> => {
+      const clean = normalizeTag(tagName);
+      if (!clean) {
+        return { ok: false, error: "Enter a tag name." };
+      }
+      if (IS_API_MODE) {
+        const existing = computeAllTags(apiState.products, apiState.customTags);
+        if (existing.includes(clean)) {
+          return { ok: false, error: `Tag "${clean}" already exists.` };
+        }
+        setApiState((prev) => ({
+          ...prev,
+          customTags: [...prev.customTags, clean],
+        }));
+        return { ok: true };
+      }
+      const current = readCatalogSnapshot();
+      const existing = computeAllTags(current.products, current.customTags);
+      if (existing.includes(clean)) {
+        return { ok: false, error: `Tag "${clean}" already exists.` };
+      }
+      writeCatalogSnapshot({
+        ...current,
+        customTags: [...current.customTags, clean],
+      });
+      return { ok: true };
+    },
+    [apiState.customTags, apiState.products]
+  );
 
   const renameTag = React.useCallback(
-    (oldTag: string, newTag: string): CatalogActionResult => {
+    async (oldTag: string, newTag: string): Promise<CatalogActionResult> => {
       const cleanOld = normalizeTag(oldTag);
       const cleanNew = normalizeTag(newTag);
       if (!cleanNew) {
@@ -896,6 +1486,49 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       }
       if (cleanOld === cleanNew) {
         return { ok: true };
+      }
+
+      if (IS_API_MODE) {
+        try {
+          const affected = apiState.products.filter((p) =>
+            p.tags.some((t) => normalizeTag(t) === cleanOld)
+          );
+          const patched = await Promise.all(
+            affected.map(async (p) => {
+              const nextTags = Array.from(
+                new Set(
+                  p.tags.map((t) =>
+                    normalizeTag(t) === cleanOld ? cleanNew : normalizeTag(t)
+                  )
+                )
+              );
+              const updated = await apiPatch<BackendAdminProductOut>(
+                `/v1/admin/products/${encodeURIComponent(p.id)}`,
+                { tags: nextTags },
+                { realm: "admin" }
+              );
+              return mapBackendProduct(updated);
+            })
+          );
+          const patchedMap = new Map(patched.map((p) => [p.id, p]));
+          setApiState((prev) => ({
+            ...prev,
+            products: prev.products.map((p) => patchedMap.get(p.id) ?? p),
+            customTags: Array.from(
+              new Set(
+                prev.customTags.map((t) =>
+                  normalizeTag(t) === cleanOld ? cleanNew : normalizeTag(t)
+                )
+              )
+            ),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to rename tag."),
+          };
+        }
       }
 
       const current = readCatalogSnapshot();
@@ -929,34 +1562,68 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true };
     },
-    []
+    [apiState.products]
   );
 
-  const deleteTag = React.useCallback((tagName: string): CatalogActionResult => {
-    const clean = normalizeTag(tagName);
-    const current = readCatalogSnapshot();
-    const updatedProducts = current.products.map((product) => {
-      if (!product.tags.some((t) => normalizeTag(t) === clean)) {
-        return product;
+  const deleteTag = React.useCallback(
+    async (tagName: string): Promise<CatalogActionResult> => {
+      const clean = normalizeTag(tagName);
+      if (IS_API_MODE) {
+        try {
+          const affected = apiState.products.filter((p) =>
+            p.tags.some((t) => normalizeTag(t) === clean)
+          );
+          const patched = await Promise.all(
+            affected.map(async (p) => {
+              const nextTags = p.tags.filter((t) => normalizeTag(t) !== clean);
+              const updated = await apiPatch<BackendAdminProductOut>(
+                `/v1/admin/products/${encodeURIComponent(p.id)}`,
+                { tags: nextTags },
+                { realm: "admin" }
+              );
+              return mapBackendProduct(updated);
+            })
+          );
+          const patchedMap = new Map(patched.map((p) => [p.id, p]));
+          setApiState((prev) => ({
+            ...prev,
+            products: prev.products.map((p) => patchedMap.get(p.id) ?? p),
+            customTags: prev.customTags.filter((t) => normalizeTag(t) !== clean),
+          }));
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, "Unable to delete tag."),
+          };
+        }
       }
-      return {
-        ...product,
-        tags: product.tags.filter((t) => normalizeTag(t) !== clean),
-      };
-    });
-    writeCatalogSnapshot({
-      ...current,
-      products: updatedProducts,
-      customTags: current.customTags.filter((t) => normalizeTag(t) !== clean),
-    });
-    return { ok: true };
-  }, []);
+
+      const current = readCatalogSnapshot();
+      const updatedProducts = current.products.map((product) => {
+        if (!product.tags.some((t) => normalizeTag(t) === clean)) {
+          return product;
+        }
+        return {
+          ...product,
+          tags: product.tags.filter((t) => normalizeTag(t) !== clean),
+        };
+      });
+      writeCatalogSnapshot({
+        ...current,
+        products: updatedProducts,
+        customTags: current.customTags.filter((t) => normalizeTag(t) !== clean),
+      });
+      return { ok: true };
+    },
+    [apiState.products]
+  );
 
   const value = React.useMemo<CatalogContextValue>(
     () => ({
-      products: storedState.products,
-      categories: storedState.categories,
-      brands: storedState.brands,
+      products: activeState.products,
+      categories: activeState.categories,
+      brands: activeState.brands,
       allTags,
       createProduct,
       updateProduct,
@@ -974,9 +1641,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       deleteTag,
     }),
     [
-      storedState.products,
-      storedState.categories,
-      storedState.brands,
+      activeState.products,
+      activeState.categories,
+      activeState.brands,
       allTags,
       createProduct,
       updateProduct,

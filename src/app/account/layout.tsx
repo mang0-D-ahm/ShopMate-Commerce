@@ -4,6 +4,8 @@ import {
   AccountShellSkeleton,
 } from "@/components/account/account-shell";
 
+export const instant = false;
+
 export default function AccountLayout({
   children,
 }: Readonly<{

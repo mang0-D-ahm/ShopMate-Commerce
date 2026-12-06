@@ -132,9 +132,9 @@ export function AdminTicketDetailClient({ ticketId }: { ticketId: string }) {
       ? ticket.assignedStaffName
       : "unassigned";
 
-  const handleStatusChange = (nextStatus: string) => {
+  const handleStatusChange = async (nextStatus: string) => {
     const typed = nextStatus as TicketStatus;
-    const res = updateTicketStatus(ticket.id, typed);
+    const res = await updateTicketStatus(ticket.id, typed);
     if (res.ok) {
       toast.success(
         `Ticket ${ticket.ticketNumber} status updated to ${formatStatusLabel(typed)}`
@@ -144,8 +144,8 @@ export function AdminTicketDetailClient({ ticketId }: { ticketId: string }) {
     }
   };
 
-  const handleAssignChange = (val: string) => {
-    const res = assignTicket(ticket.id, val === "unassigned" ? null : val);
+  const handleAssignChange = async (val: string) => {
+    const res = await assignTicket(ticket.id, val === "unassigned" ? null : val);
     if (res.ok) {
       toast.success(
         val === "unassigned"
@@ -157,10 +157,10 @@ export function AdminTicketDetailClient({ ticketId }: { ticketId: string }) {
     }
   };
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const isInternalNote = replyMode === "internal";
-    const res = addStaffReply(ticket.id, {
+    const res = await addStaffReply(ticket.id, {
       authorName: currentUser?.fullName ?? "ShopMate Support",
       body: replyBody,
       isInternalNote,
