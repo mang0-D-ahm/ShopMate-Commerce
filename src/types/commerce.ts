@@ -213,6 +213,7 @@ export interface InventoryMovement {
   reason: string;
   referenceId?: string;
   actorId?: string;
+  actorName?: string;
   createdAt: string;
 }
 

@@ -29,10 +29,11 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/auth-context";
+import { useCatalog } from "@/context/catalog-context";
+import { useInventory } from "@/context/inventory-context";
 import { useOrders } from "@/context/orders-context";
 import { useReturns } from "@/context/returns-context";
 import { useTickets } from "@/context/tickets-context";
-import { INVENTORY_LEVELS, PRODUCTS, WAREHOUSES } from "@/data/mock-db";
 import { useReviews } from "@/hooks/use-reviews";
 import {
   hasAdminAreaPermission,
@@ -155,6 +156,8 @@ export function DashboardSkeleton() {
 
 export function DashboardClient() {
   const { currentUser } = useAuth();
+  const { products } = useCatalog();
+  const { inventoryLevels, warehouses } = useInventory();
   const { orders } = useOrders();
   const { returns } = useReturns();
   const { tickets } = useTickets();
@@ -211,32 +214,33 @@ export function DashboardClient() {
     };
   }, [orders, returns, tickets]);
 
-  // 2. Low-Stock Alerts computation
+  // 2. Low-Stock Alerts computation (live from Inventory + Catalog)
   const lowStockRows = React.useMemo(() => {
     const variantById = new Map(
-      PRODUCTS.flatMap((p) =>
+      products.flatMap((p) =>
         p.variants.map((v) => [v.id, { product: p, variant: v }])
       )
     );
-    const warehouseById = new Map(WAREHOUSES.map((w) => [w.id, w]));
+    const warehouseById = new Map(warehouses.map((w) => [w.id, w]));
 
-    return INVENTORY_LEVELS.map((lvl) => {
-      const available = Math.max(0, lvl.onHand - lvl.reserved);
-      const info = variantById.get(lvl.variantId);
-      const warehouse = warehouseById.get(lvl.warehouseId);
-      return {
-        id: lvl.id,
-        sku: info?.variant.sku ?? lvl.variantId,
-        productName: info?.product.name ?? "Unknown Product",
-        variantTitle: info?.variant.title ?? "",
-        warehouseCode: warehouse?.code ?? lvl.warehouseId,
-        available,
-        reorderPoint: lvl.reorderPoint,
-      };
-    })
+    return inventoryLevels
+      .map((lvl) => {
+        const available = Math.max(0, lvl.onHand - lvl.reserved);
+        const info = variantById.get(lvl.variantId);
+        const warehouse = warehouseById.get(lvl.warehouseId);
+        return {
+          id: lvl.id,
+          sku: info?.variant.sku ?? lvl.variantId,
+          productName: info?.product.name ?? "Unknown Product",
+          variantTitle: info?.variant.title ?? "",
+          warehouseCode: warehouse?.code ?? lvl.warehouseId,
+          available,
+          reorderPoint: lvl.reorderPoint,
+        };
+      })
       .filter((row) => row.available <= row.reorderPoint)
       .sort((a, b) => a.available - b.available || a.sku.localeCompare(b.sku));
-  }, []);
+  }, [inventoryLevels, products, warehouses]);
 
   // 3. Charts Data
   const trendData = React.useMemo(
@@ -305,8 +309,8 @@ export function DashboardClient() {
   );
 
   const productsById = React.useMemo(
-    () => new Map(PRODUCTS.map((p) => [p.id, p])),
-    []
+    () => new Map(products.map((p) => [p.id, p])),
+    [products]
   );
 
   if (!currentUser) return null;

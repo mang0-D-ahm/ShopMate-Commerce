@@ -62,6 +62,9 @@ const STATUS_BADGE_MAP: Record<string, SemanticStatusClass> = {
   closed: "status-emerald",
   active: "status-emerald",
   success: "status-emerald",
+  restock: "status-emerald",
+  return_restock: "status-emerald",
+  transfer_in: "status-emerald",
 
   // Amber: pending / processing / awaiting / warning
   pending: "status-amber",
@@ -79,6 +82,8 @@ const STATUS_BADGE_MAP: Record<string, SemanticStatusClass> = {
   suspended: "status-amber",
   draft: "status-amber",
   rate_limited: "status-amber",
+  reserve: "status-amber",
+  adjust: "status-amber",
 
   // Rose: cancelled / failed / rejected / low stock / exception / escalated
   cancelled: "status-rose",
