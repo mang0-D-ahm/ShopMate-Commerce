@@ -14,6 +14,7 @@ from app.models import (
     User,
     Warehouse,
 )
+from app.routers import auth_admin, auth_customer
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -27,6 +28,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_customer.router)
+app.include_router(auth_admin.router)
 
 
 @app.get("/health")

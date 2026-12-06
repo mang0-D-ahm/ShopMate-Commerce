@@ -13,7 +13,17 @@ class Settings(BaseSettings):
         "postgresql+psycopg://postgres:postgres@localhost:5432/shopmate_commerce"
     )
     CORS_ORIGINS: str = "http://localhost:3000"
-    JWT_SECRET: str = "replace-with-a-long-random-secret-key"
+
+    # Separate signing secrets strictly prevent cross-realm JWT reuse
+    JWT_CUSTOMER_SECRET: str = "dev-customer-secret-do-not-use-in-production-32b"
+    JWT_STAFF_SECRET: str = "dev-staff-secret-do-not-use-in-production-32b"
+    JWT_ALGORITHM: str = "HS256"
+
+    CUSTOMER_SESSION_TTL_DAYS: int = 30
+    STAFF_SESSION_TTL_HOURS: int = 8
+    MFA_CHALLENGE_TTL_MINUTES: int = 5
+    ALLOW_DEV_MFA_BYPASS: bool = True
+
     GEMINI_API_KEY: str = ""
 
     model_config = SettingsConfigDict(
@@ -29,6 +39,10 @@ class Settings(BaseSettings):
             for origin in self.CORS_ORIGINS.split(",")
             if origin.strip()
         ]
+
+    @property
+    def dev_mfa_bypass_enabled(self) -> bool:
+        return self.APP_ENV.lower() == "development" and self.ALLOW_DEV_MFA_BYPASS
 
 
 @lru_cache

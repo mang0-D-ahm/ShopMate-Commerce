@@ -166,7 +166,8 @@ def seed_database(db: Session) -> dict[str, int]:
         )
         users_by_id[uid] = {**raw_user, "email": email}
 
-        if db.get(User, uid) is None:
+        existing_user = db.get(User, uid)
+        if existing_user is None:
             is_staff = raw_user["userType"] == "staff"
             mfa_enabled = bool(raw_user.get("mfaEnabled", False))
             db.add(
@@ -183,13 +184,15 @@ def seed_database(db: Session) -> dict[str, int]:
                     status_reason=raw_user.get("statusReason"),
                     password_hash=staff_hash if is_staff else customer_hash,
                     mfa_enabled=mfa_enabled,
-                    mfa_secret=pyotp.random_base32() if mfa_enabled else None,
+                    mfa_secret=pyotp.random_base32() if is_staff else None,
                     created_at=parse_dt(raw_user.get("createdAt"))
                     or datetime.now(timezone.utc),
                     last_login_at=parse_dt(raw_user.get("lastLoginAt")),
                 )
             )
             bump("users")
+        elif existing_user.user_type == "staff" and not existing_user.mfa_secret:
+            existing_user.mfa_secret = pyotp.random_base32()
     db.flush()
 
     # 2. Addresses
