@@ -100,6 +100,7 @@ const STATUS_BADGE_MAP: Record<string, SemanticStatusClass> = {
   archived: "status-rose",
   low_stock: "status-rose",
   error: "status-rose",
+  blocked_guardrail: "status-rose",
 
   // Sky: in transit / confirmed / authorized / info
   confirmed: "status-sky",

@@ -3,6 +3,7 @@ import { Inter, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminSystemProvider } from "@/context/admin-system-context";
+import { AiProvider } from "@/context/ai-context";
 import { AuthProvider } from "@/context/auth-context";
 import { CartProvider } from "@/context/cart-context";
 import { CatalogProvider } from "@/context/catalog-context";
@@ -48,12 +49,14 @@ export default function RootLayout({
                   <ReturnsProvider>
                     <TicketsProvider>
                       <ContentProvider>
-                        <CartProvider>
-                          <TooltipProvider>
-                            {children}
-                            <Toaster theme="light" position="bottom-right" />
-                          </TooltipProvider>
-                        </CartProvider>
+                        <AiProvider>
+                          <CartProvider>
+                            <TooltipProvider>
+                              {children}
+                              <Toaster theme="light" position="bottom-right" />
+                            </TooltipProvider>
+                          </CartProvider>
+                        </AiProvider>
                       </ContentProvider>
                     </TicketsProvider>
                   </ReturnsProvider>

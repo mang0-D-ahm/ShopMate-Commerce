@@ -321,6 +321,18 @@ export function isSuperAdmin(role?: StaffRole): boolean {
   return role === "super_admin";
 }
 
+export function canViewAiUsage(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "analyst"
+  );
+}
+
+export function canEditAiPromptsAndConfig(role?: StaffRole): boolean {
+  return role === "super_admin";
+}
+
 export function shouldMaskCustomerPii(role?: StaffRole): boolean {
   return role === "analyst";
 }

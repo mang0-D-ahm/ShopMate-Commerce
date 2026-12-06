@@ -150,6 +150,7 @@ export interface CreateTicketInput {
   customerId?: string;
   customerName?: string;
   customerEmail?: string;
+  aiHandoff?: boolean;
 }
 
 export type TicketActionResult =
@@ -290,7 +291,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
         status: "open",
         orderNumber: input.orderNumber?.trim() || undefined,
         rmaNumber: input.rmaNumber?.trim() || undefined,
-        aiHandoff: false,
+        aiHandoff: Boolean(input.aiHandoff),
         messages: [firstMessage],
         createdAt: nowIso,
         updatedAt: nowIso,
