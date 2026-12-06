@@ -288,6 +288,13 @@ export interface OrderStatusHistoryEntry {
   createdAt: string;
 }
 
+export interface OrderInternalNote {
+  id: string;
+  actorName: string;
+  body: string;
+  createdAt: string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string; // e.g., "SM-100245"
@@ -308,6 +315,7 @@ export interface Order {
   discountCents: number;
   totalCents: number;
   notes?: string;
+  internalNotes?: OrderInternalNote[];
   cancelledAt?: string;
   cancellationReason?: string;
   createdAt: string;
@@ -385,7 +393,17 @@ export interface ReturnRequest {
   status: ReturnStatus;
   items: ReturnItem[];
   refundAmountCents: number;
-  inspectionCondition?: "unopened" | "like_new" | "used" | "damaged" | "defective";
+  inspectionCondition?:
+    | "unopened"
+    | "like_new"
+    | "used"
+    | "damaged"
+    | "defective"
+    | "resellable"
+    | "not_eligible";
+  inspectedWarehouseId?: string;
+  inspectedAt?: string;
+  inspectedBy?: string;
   refundStatus?: RefundStatus;
   resolutionNote?: string;
   returnLabel?: ReturnShippingLabel;

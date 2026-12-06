@@ -2,37 +2,61 @@
 
 import * as React from "react";
 import { getVariantAvailableStock } from "@/context/cart-context";
-import { ORDERS, SHIPMENTS, SHIPPING_METHODS } from "@/data/mock-db";
+import { useInventory } from "@/context/inventory-context";
+import { ORDERS, SHIPMENTS, SHIPPING_METHODS, WAREHOUSES } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
-import { canCustomerCancelOrder } from "@/lib/commerce-rules";
+import {
+  canCustomerCancelOrder,
+  canTransitionOrderStatus,
+} from "@/lib/commerce-rules";
+import { generateTrackingNumber } from "@/lib/simulated-carrier";
 import type {
+  CarrierCode,
   CartItem,
   Order,
+  OrderInternalNote,
   OrderItem,
   OrderStatus,
   OrderStatusHistoryEntry,
   PaymentStatus,
   Shipment,
+  ShipmentItem,
+  ShipmentStatus,
   ShippingAddressSnapshot,
+  TrackingEvent,
 } from "@/types/commerce";
 
 const ORDERS_STORAGE_KEY = "shopmate_orders_v1";
-const EMPTY_LOCAL_ORDERS: StoredLocalOrder[] = [];
-const SEEDED_ORDERS_SORTED: Order[] = [...ORDERS].sort((a, b) =>
-  b.createdAt.localeCompare(a.createdAt)
-);
-
-export type SimulatedPaymentMode = "auto_paid" | "manual" | "random";
 
 interface StoredLocalOrder extends Order {
   idempotencyKey?: string;
 }
 
+interface StoredOrdersAndShipments {
+  orders: StoredLocalOrder[];
+  shipments: Shipment[];
+}
+
+const EMPTY_LOCAL_STATE: StoredOrdersAndShipments = {
+  orders: [],
+  shipments: [],
+};
+
+const SEEDED_ORDERS_SORTED: Order[] = [...ORDERS].sort((a, b) =>
+  b.createdAt.localeCompare(a.createdAt)
+);
+
+const SEEDED_SHIPMENTS_SORTED: Shipment[] = [...SHIPMENTS].sort((a, b) =>
+  b.createdAt.localeCompare(a.createdAt)
+);
+
+export type SimulatedPaymentMode = "auto_paid" | "manual" | "random";
+
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
 let cachedRaw: string | null = null;
-let cachedLocalOrders: StoredLocalOrder[] = EMPTY_LOCAL_ORDERS;
+let cachedState: StoredOrdersAndShipments = EMPTY_LOCAL_STATE;
 
 function emitOrdersChange() {
   for (const listener of listeners) {
@@ -40,51 +64,80 @@ function emitOrdersChange() {
   }
 }
 
-function readLocalOrdersSnapshot(): StoredLocalOrder[] {
+function isValidOrderEntry(entry: unknown): entry is StoredLocalOrder {
+  return (
+    Boolean(entry) &&
+    typeof entry === "object" &&
+    typeof (entry as StoredLocalOrder).id === "string" &&
+    typeof (entry as StoredLocalOrder).orderNumber === "string"
+  );
+}
+
+function isValidShipmentEntry(entry: unknown): entry is Shipment {
+  return (
+    Boolean(entry) &&
+    typeof entry === "object" &&
+    typeof (entry as Shipment).id === "string" &&
+    typeof (entry as Shipment).orderId === "string" &&
+    typeof (entry as Shipment).trackingNumber === "string"
+  );
+}
+
+function readLocalOrdersStateSnapshot(): StoredOrdersAndShipments {
   if (typeof window === "undefined") {
-    return EMPTY_LOCAL_ORDERS;
+    return EMPTY_LOCAL_STATE;
   }
   try {
     const raw = window.localStorage.getItem(ORDERS_STORAGE_KEY);
     if (raw === cachedRaw) {
-      return cachedLocalOrders;
+      return cachedState;
     }
     if (!raw) {
       cachedRaw = raw;
-      cachedLocalOrders = EMPTY_LOCAL_ORDERS;
-      return cachedLocalOrders;
+      cachedState = EMPTY_LOCAL_STATE;
+      return cachedState;
     }
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
+
+    // Backward compatible with legacy StoredLocalOrder[] array format
+    if (Array.isArray(parsed)) {
+      const validOrders = parsed.filter(isValidOrderEntry);
       cachedRaw = raw;
-      cachedLocalOrders = EMPTY_LOCAL_ORDERS;
-      return cachedLocalOrders;
+      cachedState = { orders: validOrders, shipments: [] };
+      return cachedState;
     }
-    const valid = parsed.filter(
-      (entry): entry is StoredLocalOrder =>
-        Boolean(entry) &&
-        typeof entry === "object" &&
-        typeof (entry as StoredLocalOrder).id === "string" &&
-        typeof (entry as StoredLocalOrder).orderNumber === "string"
-    );
+
+    if (parsed && typeof parsed === "object") {
+      const obj = parsed as Partial<StoredOrdersAndShipments>;
+      const validOrders = Array.isArray(obj.orders)
+        ? obj.orders.filter(isValidOrderEntry)
+        : [];
+      const validShipments = Array.isArray(obj.shipments)
+        ? obj.shipments.filter(isValidShipmentEntry)
+        : [];
+      cachedRaw = raw;
+      cachedState = { orders: validOrders, shipments: validShipments };
+      return cachedState;
+    }
+
     cachedRaw = raw;
-    cachedLocalOrders = valid;
-    return cachedLocalOrders;
+    cachedState = EMPTY_LOCAL_STATE;
+    return cachedState;
   } catch {
     cachedRaw = null;
-    cachedLocalOrders = EMPTY_LOCAL_ORDERS;
-    return EMPTY_LOCAL_ORDERS;
+    cachedState = EMPTY_LOCAL_STATE;
+    return EMPTY_LOCAL_STATE;
   }
 }
 
-function writeLocalOrdersSnapshot(nextOrders: StoredLocalOrder[]) {
+function writeLocalOrdersStateSnapshot(nextState: StoredOrdersAndShipments) {
   if (typeof window === "undefined") {
     return;
   }
   try {
-    const serialized = JSON.stringify(nextOrders);
+    const serialized = JSON.stringify(nextState);
     cachedRaw = serialized;
-    cachedLocalOrders = nextOrders;
+    cachedState = nextState;
     window.localStorage.setItem(ORDERS_STORAGE_KEY, serialized);
     emitOrdersChange();
   } catch {
@@ -111,8 +164,61 @@ function subscribeToOrders(listener: Listener): () => void {
   };
 }
 
-function getServerOrdersSnapshot(): StoredLocalOrder[] {
-  return EMPTY_LOCAL_ORDERS;
+function getServerOrdersSnapshot(): StoredOrdersAndShipments {
+  return EMPTY_LOCAL_STATE;
+}
+
+function mergeOrdersList(localOrders: StoredLocalOrder[]): Order[] {
+  const byNumber = new Map<string, Order>();
+  for (const seeded of ORDERS) {
+    byNumber.set(seeded.orderNumber.toUpperCase(), seeded);
+  }
+  for (const local of localOrders) {
+    byNumber.set(local.orderNumber.toUpperCase(), local);
+  }
+  return Array.from(byNumber.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+function mergeShipmentsList(localShipments: Shipment[]): Shipment[] {
+  const byId = new Map<string, Shipment>();
+  for (const seeded of SHIPMENTS) {
+    byId.set(seeded.id, seeded);
+  }
+  for (const local of localShipments) {
+    byId.set(local.id, local);
+  }
+  return Array.from(byId.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+function upsertLocalOrder(
+  currentLocal: StoredLocalOrder[],
+  updatedOrder: StoredLocalOrder
+): StoredLocalOrder[] {
+  const normalized = updatedOrder.orderNumber.toUpperCase();
+  const exists = currentLocal.some(
+    (o) => o.orderNumber.toUpperCase() === normalized
+  );
+  return exists
+    ? currentLocal.map((o) =>
+        o.orderNumber.toUpperCase() === normalized ? updatedOrder : o
+      )
+    : [updatedOrder, ...currentLocal];
+}
+
+function upsertLocalShipment(
+  currentLocal: Shipment[],
+  updatedShipment: Shipment
+): Shipment[] {
+  const exists = currentLocal.some((s) => s.id === updatedShipment.id);
+  return exists
+    ? currentLocal.map((s) =>
+        s.id === updatedShipment.id ? updatedShipment : s
+      )
+    : [updatedShipment, ...currentLocal];
 }
 
 export interface PlaceOrderInput {
@@ -136,22 +242,76 @@ export interface TrackedOrderResult {
   shipments: Shipment[];
 }
 
-export type CancelOrderResult =
+export type OrderMutationResult =
   | { ok: true; order: Order }
   | { ok: false; error: string };
 
+export type ShipmentMutationResult =
+  | { ok: true; shipment: Shipment; order: Order }
+  | { ok: false; error: string };
+
+export interface CreateShipmentInput {
+  carrier: CarrierCode;
+  items: { variantId: string; quantity: number }[];
+  warehouseId: string;
+  trackingNumber?: string;
+  actorName: string;
+}
+
+export interface AddTrackingEventInput {
+  status: ShipmentStatus;
+  location: string;
+  description: string;
+  actorName: string;
+}
+
+export interface SyncOrderReturnInput {
+  refundAmountCents: number;
+  allItemsReturned: boolean;
+  actorName: string;
+  rmaNumber: string;
+}
+
 export interface OrdersContextValue {
   orders: Order[];
+  shipments: Shipment[];
   placeOrder: (input: PlaceOrderInput) => PlaceOrderResult;
   cancelOrder: (
     orderNumber: string,
     reason: string,
     actorName?: string
-  ) => CancelOrderResult;
+  ) => OrderMutationResult;
   getOrderByNumber: (orderNumber: string) => Order | null;
   getCustomerOrders: (customerEmail: string) => Order[];
   trackOrder: (orderNumber: string, email: string) => TrackedOrderResult | null;
   getShipmentsForOrder: (orderId: string) => Shipment[];
+  transitionOrderStatus: (
+    orderNumber: string,
+    nextStatus: OrderStatus,
+    meta: { actorName: string; actorId?: string; reason?: string }
+  ) => OrderMutationResult;
+  updateSimulatedPaymentStatus: (
+    orderNumber: string,
+    nextPaymentStatus: PaymentStatus,
+    meta: { actorName: string; reason?: string }
+  ) => OrderMutationResult;
+  addOrderNote: (
+    orderNumber: string,
+    note: { actorName: string; body: string }
+  ) => OrderMutationResult;
+  createShipment: (
+    orderNumber: string,
+    input: CreateShipmentInput
+  ) => ShipmentMutationResult;
+  addShipmentTrackingEvent: (
+    orderNumber: string,
+    shipmentId: string,
+    input: AddTrackingEventInput
+  ) => ShipmentMutationResult;
+  syncOrderReturnSettlement: (
+    orderNumber: string,
+    input: SyncOrderReturnInput
+  ) => OrderMutationResult;
 }
 
 const OrdersContext = React.createContext<OrdersContextValue | null>(null);
@@ -216,25 +376,22 @@ function generateNextOrderNumber(existingOrders: Order[]): string {
 }
 
 export function OrdersProvider({ children }: { children: React.ReactNode }) {
-  const localOrders = React.useSyncExternalStore(
+  const { recordOrderInventoryTransition } = useInventory();
+  const localState = React.useSyncExternalStore(
     subscribeToOrders,
-    readLocalOrdersSnapshot,
+    readLocalOrdersStateSnapshot,
     getServerOrdersSnapshot
   );
 
-  const orders = React.useMemo<Order[]>(() => {
-    const byNumber = new Map<string, Order>();
-    for (const seeded of ORDERS) {
-      byNumber.set(seeded.orderNumber.toUpperCase(), seeded);
-    }
-    // Local orders and local overrides take precedence over seeded rows
-    for (const local of localOrders) {
-      byNumber.set(local.orderNumber.toUpperCase(), local);
-    }
-    return Array.from(byNumber.values()).sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt)
-    );
-  }, [localOrders]);
+  const orders = React.useMemo<Order[]>(
+    () => mergeOrdersList(localState.orders),
+    [localState.orders]
+  );
+
+  const shipments = React.useMemo<Shipment[]>(
+    () => mergeShipmentsList(localState.shipments),
+    [localState.shipments]
+  );
 
   const placeOrder = React.useCallback(
     (input: PlaceOrderInput): PlaceOrderResult => {
@@ -245,8 +402,8 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const currentLocal = readLocalOrdersSnapshot();
-      const existingByIdempotency = currentLocal.find(
+      const currentState = readLocalOrdersStateSnapshot();
+      const existingByIdempotency = currentState.orders.find(
         (order) =>
           order.idempotencyKey &&
           order.idempotencyKey === input.idempotencyKey
@@ -259,7 +416,6 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      // Validate live stock for all items
       for (const item of input.items) {
         const available = getVariantAvailableStock(item.variantId);
         if (available < item.quantity) {
@@ -277,7 +433,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
         SHIPPING_METHODS.find((m) => m.id === input.shippingMethodId) ??
         SHIPPING_METHODS[0];
 
-      const allExisting: Order[] = [...currentLocal, ...ORDERS];
+      const allExisting = mergeOrdersList(currentState.orders);
       const orderNumber = generateNextOrderNumber(allExisting);
       const orderId = `ord-${orderNumber.toLowerCase()}`;
       const nowIso = new Date().toISOString();
@@ -308,7 +464,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
 
       const outcome = resolveSimulatedOutcome(
         input.paymentMode,
-        currentLocal.length
+        currentState.orders.length
       );
 
       const newOrder: StoredLocalOrder = {
@@ -355,7 +511,10 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
         updatedAt: nowIso,
       };
 
-      writeLocalOrdersSnapshot([newOrder, ...currentLocal]);
+      writeLocalOrdersStateSnapshot({
+        ...currentState,
+        orders: [newOrder, ...currentState.orders],
+      });
       return { ok: true, order: newOrder, deduplicated: false };
     },
     []
@@ -366,19 +525,17 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       orderNumber: string,
       reason: string,
       actorName?: string
-    ): CancelOrderResult => {
+    ): OrderMutationResult => {
       const normalized = orderNumber.trim().toUpperCase();
       if (!normalized) {
         return { ok: false, error: "Order number is required." };
       }
 
-      const currentLocal = readLocalOrdersSnapshot();
+      const currentState = readLocalOrdersStateSnapshot();
       const target =
-        currentLocal.find(
+        mergeOrdersList(currentState.orders).find(
           (o) => o.orderNumber.toUpperCase() === normalized
-        ) ??
-        ORDERS.find((o) => o.orderNumber.toUpperCase() === normalized) ??
-        null;
+        ) ?? null;
 
       if (!target) {
         return { ok: false, error: `Order ${orderNumber} was not found.` };
@@ -424,16 +581,518 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
         statusHistory: [...target.statusHistory, historyEntry],
       };
 
-      const existsInLocal = currentLocal.some(
-        (o) => o.orderNumber.toUpperCase() === normalized
-      );
-      const nextLocal = existsInLocal
-        ? currentLocal.map((o) =>
-            o.orderNumber.toUpperCase() === normalized ? updatedOrder : o
-          )
-        : [updatedOrder, ...currentLocal];
+      recordOrderInventoryTransition({
+        action: "release",
+        orderNumber: target.orderNumber,
+        items: target.items.map((i) => ({
+          variantId: i.variantId,
+          quantity: i.quantity,
+        })),
+        actorName: actorName?.trim() || target.customerName,
+      });
 
-      writeLocalOrdersSnapshot(nextLocal);
+      writeLocalOrdersStateSnapshot({
+        ...currentState,
+        orders: upsertLocalOrder(currentState.orders, updatedOrder),
+      });
+      return { ok: true, order: updatedOrder };
+    },
+    [recordOrderInventoryTransition]
+  );
+
+  const transitionOrderStatus = React.useCallback(
+    (
+      orderNumber: string,
+      nextStatus: OrderStatus,
+      meta: { actorName: string; actorId?: string; reason?: string }
+    ): OrderMutationResult => {
+      const normalized = orderNumber.trim().toUpperCase();
+      const currentState = readLocalOrdersStateSnapshot();
+      const target =
+        mergeOrdersList(currentState.orders).find(
+          (o) => o.orderNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Order ${orderNumber} not found.` };
+      }
+
+      if (!canTransitionOrderStatus(target.status, nextStatus)) {
+        return {
+          ok: false,
+          error: `Illegal status transition from "${target.status}" to "${nextStatus}".`,
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      const fromStatus = target.status;
+      const reasonText = meta.reason?.trim();
+
+      let nextPaymentStatus = target.paymentStatus;
+      if (
+        nextStatus === "cancelled" &&
+        (target.paymentStatus === "unpaid" ||
+          target.paymentStatus === "authorized" ||
+          target.paymentStatus === "pending")
+      ) {
+        nextPaymentStatus = "voided";
+      }
+
+      if (nextStatus === "processing") {
+        recordOrderInventoryTransition({
+          action: "commit",
+          orderNumber: target.orderNumber,
+          items: target.items.map((i) => ({
+            variantId: i.variantId,
+            quantity: i.quantity,
+          })),
+          actorName: meta.actorName,
+          actorId: meta.actorId,
+        });
+      } else if (nextStatus === "cancelled") {
+        recordOrderInventoryTransition({
+          action: "release",
+          orderNumber: target.orderNumber,
+          items: target.items.map((i) => ({
+            variantId: i.variantId,
+            quantity: i.quantity,
+          })),
+          actorName: meta.actorName,
+          actorId: meta.actorId,
+        });
+      }
+
+      const historyEntry: OrderStatusHistoryEntry = {
+        id: `sh-${target.orderNumber}-${target.statusHistory.length + 1}-${Date.now()}`,
+        status: nextStatus,
+        fromStatus,
+        toStatus: nextStatus,
+        reason: reasonText || undefined,
+        note: reasonText
+          ? `Status updated ${fromStatus} → ${nextStatus}: ${reasonText}`
+          : `Status updated ${fromStatus} → ${nextStatus}`,
+        actorName: meta.actorName,
+        createdAt: nowIso,
+      };
+
+      const updatedOrder: StoredLocalOrder = {
+        ...target,
+        status: nextStatus,
+        paymentStatus: nextPaymentStatus,
+        cancelledAt: nextStatus === "cancelled" ? nowIso : target.cancelledAt,
+        cancellationReason:
+          nextStatus === "cancelled"
+            ? reasonText || "Cancelled by staff"
+            : target.cancellationReason,
+        updatedAt: nowIso,
+        statusHistory: [...target.statusHistory, historyEntry],
+      };
+
+      writeLocalOrdersStateSnapshot({
+        ...currentState,
+        orders: upsertLocalOrder(currentState.orders, updatedOrder),
+      });
+      return { ok: true, order: updatedOrder };
+    },
+    [recordOrderInventoryTransition]
+  );
+
+  const updateSimulatedPaymentStatus = React.useCallback(
+    (
+      orderNumber: string,
+      nextPaymentStatus: PaymentStatus,
+      meta: { actorName: string; reason?: string }
+    ): OrderMutationResult => {
+      const normalized = orderNumber.trim().toUpperCase();
+      const currentState = readLocalOrdersStateSnapshot();
+      const target =
+        mergeOrdersList(currentState.orders).find(
+          (o) => o.orderNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Order ${orderNumber} not found.` };
+      }
+
+      const prevPayment = target.paymentStatus;
+      const nowIso = new Date().toISOString();
+      const reasonText = meta.reason?.trim();
+
+      const historyEntry: OrderStatusHistoryEntry = {
+        id: `sh-${target.orderNumber}-pay-${Date.now()}`,
+        status: target.status,
+        reason: reasonText || undefined,
+        note: `Simulated payment status updated: ${prevPayment} → ${nextPaymentStatus}${
+          reasonText ? ` (${reasonText})` : ""
+        }`,
+        actorName: meta.actorName,
+        createdAt: nowIso,
+      };
+
+      const updatedOrder: StoredLocalOrder = {
+        ...target,
+        paymentStatus: nextPaymentStatus,
+        updatedAt: nowIso,
+        statusHistory: [...target.statusHistory, historyEntry],
+      };
+
+      writeLocalOrdersStateSnapshot({
+        ...currentState,
+        orders: upsertLocalOrder(currentState.orders, updatedOrder),
+      });
+      return { ok: true, order: updatedOrder };
+    },
+    []
+  );
+
+  const addOrderNote = React.useCallback(
+    (
+      orderNumber: string,
+      note: { actorName: string; body: string }
+    ): OrderMutationResult => {
+      const cleanBody = note.body.trim();
+      if (!cleanBody) {
+        return { ok: false, error: "Internal note cannot be empty." };
+      }
+
+      const normalized = orderNumber.trim().toUpperCase();
+      const currentState = readLocalOrdersStateSnapshot();
+      const target =
+        mergeOrdersList(currentState.orders).find(
+          (o) => o.orderNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Order ${orderNumber} not found.` };
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextNote: OrderInternalNote = {
+        id: `note-${target.orderNumber}-${Date.now()}`,
+        actorName: note.actorName,
+        body: cleanBody,
+        createdAt: nowIso,
+      };
+
+      const updatedOrder: StoredLocalOrder = {
+        ...target,
+        internalNotes: [nextNote, ...(target.internalNotes ?? [])],
+        updatedAt: nowIso,
+      };
+
+      writeLocalOrdersStateSnapshot({
+        ...currentState,
+        orders: upsertLocalOrder(currentState.orders, updatedOrder),
+      });
+      return { ok: true, order: updatedOrder };
+    },
+    []
+  );
+
+  const createShipment = React.useCallback(
+    (
+      orderNumber: string,
+      input: CreateShipmentInput
+    ): ShipmentMutationResult => {
+      const normalized = orderNumber.trim().toUpperCase();
+      const currentState = readLocalOrdersStateSnapshot();
+      const target =
+        mergeOrdersList(currentState.orders).find(
+          (o) => o.orderNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Order ${orderNumber} not found.` };
+      }
+      if (target.status === "cancelled") {
+        return {
+          ok: false,
+          error: "Cannot create a shipment for a cancelled order.",
+        };
+      }
+
+      const requestedByVariant = new Map<string, number>();
+      for (const reqItem of input.items) {
+        const qty = Math.trunc(reqItem.quantity);
+        if (qty > 0) {
+          requestedByVariant.set(
+            reqItem.variantId,
+            (requestedByVariant.get(reqItem.variantId) ?? 0) + qty
+          );
+        }
+      }
+
+      if (requestedByVariant.size === 0) {
+        return {
+          ok: false,
+          error: "Select at least 1 unit to include in this shipment.",
+        };
+      }
+
+      const shipmentItems: ShipmentItem[] = [];
+      const updatedOrderItems: OrderItem[] = target.items.map((item) => {
+        const reqQty = requestedByVariant.get(item.variantId) ?? 0;
+        if (reqQty <= 0) return item;
+        const remaining = Math.max(0, item.quantity - item.fulfilledQuantity);
+        if (reqQty > remaining) {
+          return item;
+        }
+        shipmentItems.push({
+          orderItemId: item.id,
+          variantId: item.variantId,
+          sku: item.sku,
+          productName: item.productName,
+          quantity: reqQty,
+        });
+        return {
+          ...item,
+          fulfilledQuantity: item.fulfilledQuantity + reqQty,
+        };
+      });
+
+      // Validate that every requested variant matched remaining unshipped quantity cleanly
+      for (const [variantId, reqQty] of requestedByVariant.entries()) {
+        const matchedItem = target.items.find((i) => i.variantId === variantId);
+        const remaining = matchedItem
+          ? Math.max(0, matchedItem.quantity - matchedItem.fulfilledQuantity)
+          : 0;
+        if (!matchedItem || reqQty > remaining) {
+          return {
+            ok: false,
+            error: `Requested dispatch quantity (${reqQty}) exceeds remaining unshipped quantity (${remaining}) for SKU ${matchedItem?.sku ?? variantId}.`,
+          };
+        }
+      }
+
+      const allShipmentsMerged = mergeShipmentsList(currentState.shipments);
+      const nowIso = new Date().toISOString();
+      const trackingNumber =
+        input.trackingNumber?.trim() ||
+        generateTrackingNumber(
+          input.carrier,
+          allShipmentsMerged.length + Date.now()
+        );
+      const warehouse = WAREHOUSES.find((w) => w.id === input.warehouseId);
+      const hubLocation = warehouse
+        ? `${warehouse.city}, ${warehouse.state}`
+        : "Newark, NJ";
+
+      const shipmentId = `shp-${target.orderNumber.toLowerCase()}-${Date.now().toString(36)}`;
+      const initialEvent: TrackingEvent = {
+        id: `tev-${shipmentId}-1`,
+        status: "label_created",
+        location: hubLocation,
+        description: `${input.carrier} shipping label created for ${shipmentItems.reduce((s, i) => s + i.quantity, 0)} unit(s).`,
+        occurredAt: nowIso,
+      };
+
+      const newShipment: Shipment = {
+        id: shipmentId,
+        orderId: target.id,
+        orderNumber: target.orderNumber,
+        warehouseId: input.warehouseId,
+        carrier: input.carrier,
+        trackingNumber,
+        status: "label_created",
+        items: shipmentItems,
+        events: [initialEvent],
+        createdAt: nowIso,
+      };
+
+      const allFulfilled = updatedOrderItems.every(
+        (i) => i.fulfilledQuantity >= i.quantity
+      );
+      const nextFulfillmentStatus = allFulfilled
+        ? "fulfilled"
+        : "partially_fulfilled";
+      const nextOrderStatus: OrderStatus =
+        target.status === "delivered" || target.status === "completed"
+          ? target.status
+          : allFulfilled
+            ? "shipped"
+            : "partially_shipped";
+
+      const historyEntry: OrderStatusHistoryEntry = {
+        id: `sh-${target.orderNumber}-shp-${Date.now()}`,
+        status: nextOrderStatus,
+        fromStatus: target.status,
+        toStatus: nextOrderStatus,
+        note: `Shipment created (${input.carrier} · ${trackingNumber}) from ${hubLocation}`,
+        actorName: input.actorName,
+        createdAt: nowIso,
+      };
+
+      const updatedOrder: StoredLocalOrder = {
+        ...target,
+        status: nextOrderStatus,
+        fulfillmentStatus: nextFulfillmentStatus,
+        items: updatedOrderItems,
+        updatedAt: nowIso,
+        statusHistory: [...target.statusHistory, historyEntry],
+      };
+
+      writeLocalOrdersStateSnapshot({
+        orders: upsertLocalOrder(currentState.orders, updatedOrder),
+        shipments: upsertLocalShipment(currentState.shipments, newShipment),
+      });
+
+      return { ok: true, shipment: newShipment, order: updatedOrder };
+    },
+    []
+  );
+
+  const addShipmentTrackingEvent = React.useCallback(
+    (
+      orderNumber: string,
+      shipmentId: string,
+      input: AddTrackingEventInput
+    ): ShipmentMutationResult => {
+      const cleanLocation = input.location.trim();
+      const cleanDescription = input.description.trim();
+      if (!cleanLocation || !cleanDescription) {
+        return {
+          ok: false,
+          error: "Location and event description are required.",
+        };
+      }
+
+      const currentState = readLocalOrdersStateSnapshot();
+      const allShipmentsMerged = mergeShipmentsList(currentState.shipments);
+      const targetShipment = allShipmentsMerged.find(
+        (s) => s.id === shipmentId
+      );
+      if (!targetShipment) {
+        return { ok: false, error: "Shipment record not found." };
+      }
+
+      const normalizedOrder =
+        orderNumber.trim().toUpperCase() ||
+        targetShipment.orderNumber.toUpperCase();
+      const targetOrder =
+        mergeOrdersList(currentState.orders).find(
+          (o) => o.orderNumber.toUpperCase() === normalizedOrder
+        ) ?? null;
+
+      if (!targetOrder) {
+        return { ok: false, error: "Linked order record not found." };
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextEvent: TrackingEvent = {
+        id: `tev-${shipmentId}-${targetShipment.events.length + 1}-${Date.now()}`,
+        status: input.status,
+        location: cleanLocation,
+        description: cleanDescription,
+        occurredAt: nowIso,
+      };
+
+      const updatedShipment: Shipment = {
+        ...targetShipment,
+        status: input.status,
+        shippedAt:
+          targetShipment.shippedAt ??
+          (input.status === "picked_up" ||
+          input.status === "in_transit" ||
+          input.status === "out_for_delivery" ||
+          input.status === "delivered"
+            ? nowIso
+            : undefined),
+        deliveredAt:
+          input.status === "delivered" ? nowIso : targetShipment.deliveredAt,
+        events: [...targetShipment.events, nextEvent],
+      };
+
+      const nextShipmentsLocal = upsertLocalShipment(
+        currentState.shipments,
+        updatedShipment
+      );
+      const orderShipmentsAfter = mergeShipmentsList(nextShipmentsLocal).filter(
+        (s) => s.orderId === targetOrder.id
+      );
+
+      const allDelivered =
+        orderShipmentsAfter.length > 0 &&
+        orderShipmentsAfter.every((s) => s.status === "delivered");
+
+      let updatedOrder: StoredLocalOrder = {
+        ...targetOrder,
+        updatedAt: nowIso,
+      };
+
+      if (allDelivered && targetOrder.status === "shipped") {
+        const deliveryEntry: OrderStatusHistoryEntry = {
+          id: `sh-${targetOrder.orderNumber}-del-${Date.now()}`,
+          status: "delivered",
+          fromStatus: targetOrder.status,
+          toStatus: "delivered",
+          note: "All shipments delivered cleanly",
+          actorName: input.actorName,
+          createdAt: nowIso,
+        };
+        updatedOrder = {
+          ...updatedOrder,
+          status: "delivered",
+          statusHistory: [...targetOrder.statusHistory, deliveryEntry],
+        };
+      }
+
+      writeLocalOrdersStateSnapshot({
+        orders: upsertLocalOrder(currentState.orders, updatedOrder),
+        shipments: nextShipmentsLocal,
+      });
+
+      return { ok: true, shipment: updatedShipment, order: updatedOrder };
+    },
+    []
+  );
+
+  const syncOrderReturnSettlement = React.useCallback(
+    (
+      orderNumber: string,
+      input: SyncOrderReturnInput
+    ): OrderMutationResult => {
+      const normalized = orderNumber.trim().toUpperCase();
+      const currentState = readLocalOrdersStateSnapshot();
+      const target =
+        mergeOrdersList(currentState.orders).find(
+          (o) => o.orderNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Order ${orderNumber} not found.` };
+      }
+
+      const nowIso = new Date().toISOString();
+      const isFullRefund =
+        input.allItemsReturned || input.refundAmountCents >= target.totalCents;
+      const nextPaymentStatus: PaymentStatus = isFullRefund
+        ? "refunded"
+        : "partially_refunded";
+      const nextFulfillmentStatus = input.allItemsReturned
+        ? "returned"
+        : "partially_returned";
+
+      const historyEntry: OrderStatusHistoryEntry = {
+        id: `sh-${target.orderNumber}-rma-${Date.now()}`,
+        status: target.status,
+        note: `Simulated refund processed for ${input.rmaNumber} — order marked ${nextPaymentStatus} / ${nextFulfillmentStatus}`,
+        actorName: input.actorName,
+        createdAt: nowIso,
+      };
+
+      const updatedOrder: StoredLocalOrder = {
+        ...target,
+        paymentStatus: nextPaymentStatus,
+        fulfillmentStatus: nextFulfillmentStatus,
+        updatedAt: nowIso,
+        statusHistory: [...target.statusHistory, historyEntry],
+      };
+
+      writeLocalOrdersStateSnapshot({
+        ...currentState,
+        orders: upsertLocalOrder(currentState.orders, updatedOrder),
+      });
+
       return { ok: true, order: updatedOrder };
     },
     []
@@ -463,9 +1122,12 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
     [orders]
   );
 
-  const getShipmentsForOrder = React.useCallback((orderId: string): Shipment[] => {
-    return SHIPMENTS.filter((shipment) => shipment.orderId === orderId);
-  }, []);
+  const getShipmentsForOrder = React.useCallback(
+    (orderId: string): Shipment[] => {
+      return shipments.filter((shipment) => shipment.orderId === orderId);
+    },
+    [shipments]
+  );
 
   const trackOrder = React.useCallback(
     (orderNumber: string, email: string): TrackedOrderResult | null => {
@@ -482,30 +1144,44 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
 
       return {
         order: matched,
-        shipments: SHIPMENTS.filter((s) => s.orderId === matched.id),
+        shipments: shipments.filter((s) => s.orderId === matched.id),
       };
     },
-    [orders]
+    [orders, shipments]
   );
 
   const value = React.useMemo<OrdersContextValue>(
     () => ({
       orders,
+      shipments,
       placeOrder,
       cancelOrder,
       getOrderByNumber,
       getCustomerOrders,
       trackOrder,
       getShipmentsForOrder,
+      transitionOrderStatus,
+      updateSimulatedPaymentStatus,
+      addOrderNote,
+      createShipment,
+      addShipmentTrackingEvent,
+      syncOrderReturnSettlement,
     }),
     [
       orders,
+      shipments,
       placeOrder,
       cancelOrder,
       getOrderByNumber,
       getCustomerOrders,
       trackOrder,
       getShipmentsForOrder,
+      transitionOrderStatus,
+      updateSimulatedPaymentStatus,
+      addOrderNote,
+      createShipment,
+      addShipmentTrackingEvent,
+      syncOrderReturnSettlement,
     ]
   );
 
@@ -528,6 +1204,7 @@ export function useOrders(): OrdersContextValue {
     return {
       ...ctx,
       orders: SEEDED_ORDERS_SORTED,
+      shipments: SEEDED_SHIPMENTS_SORTED,
       getOrderByNumber: (orderNumber: string) => {
         const normalized = orderNumber.trim().toUpperCase();
         if (!normalized) return null;
@@ -544,6 +1221,8 @@ export function useOrders(): OrdersContextValue {
           (order) => order.customerEmail.toLowerCase() === normalized
         );
       },
+      getShipmentsForOrder: (orderId: string) =>
+        SEEDED_SHIPMENTS_SORTED.filter((s) => s.orderId === orderId),
       trackOrder: (orderNumber: string, email: string) => {
         const normalizedOrder = orderNumber.trim().toUpperCase();
         const normalizedEmail = email.trim().toLowerCase();
@@ -558,7 +1237,9 @@ export function useOrders(): OrdersContextValue {
 
         return {
           order: matched,
-          shipments: SHIPMENTS.filter((s) => s.orderId === matched.id),
+          shipments: SEEDED_SHIPMENTS_SORTED.filter(
+            (s) => s.orderId === matched.id
+          ),
         };
       },
     };

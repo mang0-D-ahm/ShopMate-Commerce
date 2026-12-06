@@ -755,7 +755,7 @@ export function DashboardClient() {
                         <StatusBadge status={order.status} />
                         {hasAdminAreaPermission(activeRole, "orders") ? (
                           <Link
-                            href={`/admin/orders?q=${encodeURIComponent(order.orderNumber)}`}
+                            href={`/admin/orders/${order.orderNumber}`}
                             className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
                           >
                             View →
@@ -818,7 +818,7 @@ export function DashboardClient() {
                         <StatusBadge status={rma.status} />
                         {hasAdminAreaPermission(activeRole, "returns") ? (
                           <Link
-                            href="/admin/returns"
+                            href={`/admin/returns/${rma.rmaNumber}`}
                             className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
                           >
                             Review →

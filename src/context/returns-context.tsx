@@ -1,13 +1,20 @@
 "use client";
 
 import * as React from "react";
+import { useInventory } from "@/context/inventory-context";
+import { useOrders } from "@/context/orders-context";
 import { RETURN_REQUESTS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
+import { canTransitionReturnStatus } from "@/lib/commerce-rules";
+import { generateTrackingNumber } from "@/lib/simulated-carrier";
 import type {
+  CarrierCode,
   Order,
   OrderItem,
+  RefundStatus,
   ReturnItem,
   ReturnRequest,
+  ReturnStatus,
   ReturnTimelineEvent,
 } from "@/types/commerce";
 
@@ -108,6 +115,30 @@ function getServerReturnsSnapshot(): ReturnRequest[] {
   return EMPTY_LOCAL_RETURNS;
 }
 
+function mergeReturnsList(localReturns: ReturnRequest[]): ReturnRequest[] {
+  const byNumber = new Map<string, ReturnRequest>();
+  for (const seeded of RETURN_REQUESTS) {
+    byNumber.set(seeded.rmaNumber.toUpperCase(), seeded);
+  }
+  for (const local of localReturns) {
+    byNumber.set(local.rmaNumber.toUpperCase(), local);
+  }
+  return Array.from(byNumber.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+function upsertLocalReturn(
+  currentLocal: ReturnRequest[],
+  updated: ReturnRequest
+): ReturnRequest[] {
+  const key = updated.rmaNumber.toUpperCase();
+  const exists = currentLocal.some((r) => r.rmaNumber.toUpperCase() === key);
+  return exists
+    ? currentLocal.map((r) => (r.rmaNumber.toUpperCase() === key ? updated : r))
+    : [updated, ...currentLocal];
+}
+
 export interface EligibleOrderItemInfo {
   orderItem: OrderItem;
   remainingQuantity: number;
@@ -131,9 +162,31 @@ export interface CreateReturnRequestInput {
   customerNotes?: string;
 }
 
-export type CreateReturnRequestResult =
+export type ReturnMutationResult =
   | { ok: true; returnRequest: ReturnRequest }
   | { ok: false; error: string };
+
+export interface TransitionReturnInput {
+  actorName: string;
+  note?: string;
+  carrier?: CarrierCode;
+  trackingNumber?: string;
+}
+
+export interface RecordReturnInspectionInput {
+  condition: "resellable" | "damaged" | "not_eligible";
+  notes: string;
+  outcome: "refund_pending" | "exchanged" | "rejected";
+  restockWarehouseId?: string;
+  actorName: string;
+}
+
+export interface ProcessSimulatedRefundInput {
+  refundStatus: Extract<RefundStatus, "processed" | "failed" | "cancelled">;
+  amountCents: number;
+  actorName: string;
+  note?: string;
+}
 
 export interface ReturnsContextValue {
   returns: ReturnRequest[];
@@ -147,7 +200,20 @@ export interface ReturnsContextValue {
   ) => EligibleReturnOrder[];
   createReturnRequest: (
     input: CreateReturnRequestInput
-  ) => CreateReturnRequestResult;
+  ) => ReturnMutationResult;
+  transitionReturnStatus: (
+    rmaNumber: string,
+    nextStatus: ReturnStatus,
+    input: TransitionReturnInput
+  ) => ReturnMutationResult;
+  recordReturnInspection: (
+    rmaNumber: string,
+    input: RecordReturnInspectionInput
+  ) => ReturnMutationResult;
+  processSimulatedRefund: (
+    rmaNumber: string,
+    input: ProcessSimulatedRefundInput
+  ) => ReturnMutationResult;
 }
 
 const ReturnsContext = React.createContext<ReturnsContextValue | null>(null);
@@ -237,24 +303,19 @@ function generateNextRmaNumber(existingReturns: ReturnRequest[]): string {
 }
 
 export function ReturnsProvider({ children }: { children: React.ReactNode }) {
+  const { warehouses, adjustStock } = useInventory();
+  const { getOrderByNumber, syncOrderReturnSettlement } = useOrders();
+
   const localReturns = React.useSyncExternalStore(
     subscribeToReturns,
     readLocalReturnsSnapshot,
     getServerReturnsSnapshot
   );
 
-  const returns = React.useMemo<ReturnRequest[]>(() => {
-    const byNumber = new Map<string, ReturnRequest>();
-    for (const seeded of RETURN_REQUESTS) {
-      byNumber.set(seeded.rmaNumber.toUpperCase(), seeded);
-    }
-    for (const local of localReturns) {
-      byNumber.set(local.rmaNumber.toUpperCase(), local);
-    }
-    return Array.from(byNumber.values()).sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt)
-    );
-  }, [localReturns]);
+  const returns = React.useMemo<ReturnRequest[]>(
+    () => mergeReturnsList(localReturns),
+    [localReturns]
+  );
 
   const getCustomerReturns = React.useCallback(
     (customerId: string, customerEmail?: string): ReturnRequest[] => {
@@ -288,7 +349,7 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createReturnRequest = React.useCallback(
-    (input: CreateReturnRequestInput): CreateReturnRequestResult => {
+    (input: CreateReturnRequestInput): ReturnMutationResult => {
       if (input.order.status !== "delivered") {
         return {
           ok: false,
@@ -303,20 +364,12 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
       }
 
       const currentLocal = readLocalReturnsSnapshot();
-      const mergedMap = new Map<string, ReturnRequest>();
-      for (const seeded of RETURN_REQUESTS) {
-        mergedMap.set(seeded.rmaNumber.toUpperCase(), seeded);
-      }
-      for (const local of currentLocal) {
-        mergedMap.set(local.rmaNumber.toUpperCase(), local);
-      }
-      const allExisting = Array.from(mergedMap.values());
+      const allExisting = mergeReturnsList(currentLocal);
 
       const remainingMap = new Map(
-        computeRemainingReturnableItems(input.order, allExisting).map((entry) => [
-          entry.orderItem.id,
-          entry.remainingQuantity,
-        ])
+        computeRemainingReturnableItems(input.order, allExisting).map(
+          (entry) => [entry.orderItem.id, entry.remainingQuantity]
+        )
       );
 
       const returnItems: ReturnItem[] = [];
@@ -384,6 +437,269 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const transitionReturnStatus = React.useCallback(
+    (
+      rmaNumber: string,
+      nextStatus: ReturnStatus,
+      input: TransitionReturnInput
+    ): ReturnMutationResult => {
+      const normalized = rmaNumber.trim().toUpperCase();
+      const currentLocal = readLocalReturnsSnapshot();
+      const target =
+        mergeReturnsList(currentLocal).find(
+          (r) => r.rmaNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Return ${rmaNumber} not found.` };
+      }
+
+      if (!canTransitionReturnStatus(target.status, nextStatus)) {
+        return {
+          ok: false,
+          error: `Cannot transition RMA from "${target.status}" to "${nextStatus}".`,
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      const cleanNote = input.note?.trim();
+
+      let nextLabel = target.returnLabel;
+      if (nextStatus === "label_issued") {
+        const carrier: CarrierCode = input.carrier ?? "UPS";
+        const trackingNumber =
+          input.trackingNumber?.trim() ||
+          generateTrackingNumber(carrier, Date.now() + target.items.length);
+        const primaryWh = warehouses.find((w) => w.isPrimary) ?? warehouses[0];
+        nextLabel = {
+          carrier,
+          trackingNumber,
+          destinationWarehouse: primaryWh
+            ? `${primaryWh.code} · ${primaryWh.name}`
+            : "EWR-01 · Newark East Fulfillment Center",
+          issuedAt: nowIso,
+        };
+      }
+
+      const timelineEntry: ReturnTimelineEvent = {
+        id: `rt-${target.rmaNumber}-${Date.now()}`,
+        status: nextStatus,
+        note:
+          cleanNote ||
+          (nextStatus === "label_issued" && nextLabel
+            ? `Prepaid ${nextLabel.carrier} return label issued (${nextLabel.trackingNumber})`
+            : `RMA status transitioned from ${target.status} → ${nextStatus}`),
+        actorName: input.actorName,
+        createdAt: nowIso,
+      };
+
+      const existingTimeline = target.timeline ?? [
+        {
+          id: `rt-${target.rmaNumber}-seed`,
+          status: target.status,
+          note: target.resolutionNote || target.reason,
+          actorName: target.customerName,
+          createdAt: target.createdAt,
+        },
+      ];
+
+      const updated: ReturnRequest = {
+        ...target,
+        status: nextStatus,
+        returnLabel: nextLabel,
+        resolutionNote: cleanNote || target.resolutionNote,
+        refundStatus:
+          nextStatus === "rejected" ? "cancelled" : target.refundStatus,
+        timeline: [...existingTimeline, timelineEntry],
+        updatedAt: nowIso,
+      };
+
+      writeLocalReturnsSnapshot(upsertLocalReturn(currentLocal, updated));
+      return { ok: true, returnRequest: updated };
+    },
+    [warehouses]
+  );
+
+  const recordReturnInspection = React.useCallback(
+    (
+      rmaNumber: string,
+      input: RecordReturnInspectionInput
+    ): ReturnMutationResult => {
+      const normalized = rmaNumber.trim().toUpperCase();
+      const currentLocal = readLocalReturnsSnapshot();
+      const target =
+        mergeReturnsList(currentLocal).find(
+          (r) => r.rmaNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Return ${rmaNumber} not found.` };
+      }
+
+      if (target.status !== "received" && target.status !== "inspected") {
+        return {
+          ok: false,
+          error: `RMA must be in "received" or "inspected" status before recording inspection.`,
+        };
+      }
+
+      const notes = input.notes.trim();
+      if (!notes) {
+        return {
+          ok: false,
+          error: "Enter inspection findings before saving outcome.",
+        };
+      }
+
+      if (input.condition === "resellable" && !input.restockWarehouseId) {
+        return {
+          ok: false,
+          error: "Select a warehouse to restock resellable units.",
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+
+      // Restock resellable items into Inventory Ledger
+      if (input.condition === "resellable" && input.restockWarehouseId) {
+        for (const item of target.items) {
+          adjustStock({
+            variantId: item.variantId,
+            warehouseId: input.restockWarehouseId,
+            type: "return_restock",
+            quantityDelta: item.quantity,
+            reason: `${target.rmaNumber} resellable return restock — ${notes}`,
+            actorName: input.actorName,
+          });
+        }
+      }
+
+      const existingTimeline = target.timeline ?? [];
+      const inspectedEvent: ReturnTimelineEvent = {
+        id: `rt-${target.rmaNumber}-insp-${Date.now()}`,
+        status: "inspected",
+        note: `Inspection completed (${input.condition}): ${notes}`,
+        actorName: input.actorName,
+        createdAt: nowIso,
+      };
+
+      const outcomeEvent: ReturnTimelineEvent = {
+        id: `rt-${target.rmaNumber}-out-${Date.now() + 1}`,
+        status: input.outcome,
+        note:
+          input.outcome === "refund_pending"
+            ? "Queued for simulated refund processing"
+            : input.outcome === "exchanged"
+              ? "Approved and marked as Exchanged"
+              : `Rejected following inspection: ${notes}`,
+        actorName: input.actorName,
+        createdAt: nowIso,
+      };
+
+      const nextEvents =
+        target.status === "received"
+          ? [inspectedEvent, outcomeEvent]
+          : [outcomeEvent];
+
+      const updated: ReturnRequest = {
+        ...target,
+        status: input.outcome,
+        inspectionCondition: input.condition,
+        inspectedWarehouseId: input.restockWarehouseId,
+        inspectedAt: nowIso,
+        inspectedBy: input.actorName,
+        resolutionNote: notes,
+        refundStatus:
+          input.outcome === "refund_pending"
+            ? "pending"
+            : input.outcome === "rejected"
+              ? "cancelled"
+              : target.refundStatus,
+        timeline: [...existingTimeline, ...nextEvents],
+        updatedAt: nowIso,
+      };
+
+      writeLocalReturnsSnapshot(upsertLocalReturn(currentLocal, updated));
+      return { ok: true, returnRequest: updated };
+    },
+    [adjustStock]
+  );
+
+  const processSimulatedRefund = React.useCallback(
+    (
+      rmaNumber: string,
+      input: ProcessSimulatedRefundInput
+    ): ReturnMutationResult => {
+      const normalized = rmaNumber.trim().toUpperCase();
+      const currentLocal = readLocalReturnsSnapshot();
+      const target =
+        mergeReturnsList(currentLocal).find(
+          (r) => r.rmaNumber.toUpperCase() === normalized
+        ) ?? null;
+
+      if (!target) {
+        return { ok: false, error: `Return ${rmaNumber} not found.` };
+      }
+
+      if (target.status !== "refund_pending" && target.status !== "inspected") {
+        return {
+          ok: false,
+          error: `RMA must be in "refund_pending" status before updating simulated refund.`,
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextStatus: ReturnStatus =
+        input.refundStatus === "processed" ? "refunded" : target.status;
+
+      const noteText =
+        input.note?.trim() ||
+        `Simulated refund record marked ${input.refundStatus} ($${(input.amountCents / 100).toFixed(2)}) — no live gateway transfer`;
+
+      const refundEvent: ReturnTimelineEvent = {
+        id: `rt-${target.rmaNumber}-ref-${Date.now()}`,
+        status: nextStatus,
+        note: noteText,
+        actorName: input.actorName,
+        createdAt: nowIso,
+      };
+
+      const existingTimeline = target.timeline ?? [];
+      const updated: ReturnRequest = {
+        ...target,
+        status: nextStatus,
+        refundStatus: input.refundStatus,
+        refundAmountCents: Math.max(0, Math.round(input.amountCents)),
+        resolutionNote: noteText,
+        timeline: [...existingTimeline, refundEvent],
+        updatedAt: nowIso,
+      };
+
+      if (input.refundStatus === "processed") {
+        const linkedOrder = getOrderByNumber(target.orderNumber);
+        const totalOrderedUnits =
+          linkedOrder?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
+        const returnedUnits = target.items.reduce(
+          (sum, i) => sum + i.quantity,
+          0
+        );
+        const allItemsReturned =
+          totalOrderedUnits > 0 && returnedUnits >= totalOrderedUnits;
+
+        syncOrderReturnSettlement(target.orderNumber, {
+          refundAmountCents: updated.refundAmountCents,
+          allItemsReturned,
+          actorName: input.actorName,
+          rmaNumber: target.rmaNumber,
+        });
+      }
+
+      writeLocalReturnsSnapshot(upsertLocalReturn(currentLocal, updated));
+      return { ok: true, returnRequest: updated };
+    },
+    [getOrderByNumber, syncOrderReturnSettlement]
+  );
+
   const value = React.useMemo<ReturnsContextValue>(
     () => ({
       returns,
@@ -391,6 +707,9 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
       getReturnByNumber,
       getEligibleOrdersForReturn,
       createReturnRequest,
+      transitionReturnStatus,
+      recordReturnInspection,
+      processSimulatedRefund,
     }),
     [
       returns,
@@ -398,6 +717,9 @@ export function ReturnsProvider({ children }: { children: React.ReactNode }) {
       getReturnByNumber,
       getEligibleOrdersForReturn,
       createReturnRequest,
+      transitionReturnStatus,
+      recordReturnInspection,
+      processSimulatedRefund,
     ]
   );
 

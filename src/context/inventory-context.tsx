@@ -166,6 +166,14 @@ export interface WarehouseInput {
   isPrimary: boolean;
 }
 
+export interface OrderInventoryTransitionInput {
+  action: "commit" | "release";
+  orderNumber: string;
+  items: { variantId: string; quantity: number }[];
+  actorName: string;
+  actorId?: string;
+}
+
 export type InventoryResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
@@ -189,6 +197,9 @@ export interface InventoryContextValue {
     input: WarehouseInput
   ) => InventoryResult<Warehouse>;
   deleteWarehouse: (id: string) => InventoryActionResult;
+  recordOrderInventoryTransition: (
+    input: OrderInventoryTransitionInput
+  ) => void;
 }
 
 const InventoryContext = React.createContext<InventoryContextValue | null>(
@@ -617,6 +628,95 @@ export function InventoryProvider({
     []
   );
 
+  const recordOrderInventoryTransition = React.useCallback(
+    (input: OrderInventoryTransitionInput) => {
+      if (input.items.length === 0) return;
+      const current = readInventorySnapshot();
+      const nowIso = new Date().toISOString();
+      const nextLevels = [...current.inventoryLevels];
+      const newMovements: InventoryMovement[] = [];
+      const primaryWhId =
+        current.warehouses.find((w) => w.isPrimary)?.id ??
+        current.warehouses[0]?.id ??
+        "wh-ewr";
+
+      for (const item of input.items) {
+        const qty = Math.max(0, Math.trunc(item.quantity));
+        if (qty <= 0) continue;
+
+        let targetIdx = nextLevels.findIndex(
+          (lvl) =>
+            lvl.variantId === item.variantId &&
+            (input.action === "commit" ? lvl.onHand > 0 : lvl.reserved > 0)
+        );
+        if (targetIdx < 0) {
+          targetIdx = nextLevels.findIndex(
+            (lvl) => lvl.variantId === item.variantId
+          );
+        }
+        if (targetIdx < 0) continue;
+
+        const level = nextLevels[targetIdx];
+        if (input.action === "commit") {
+          const commitQty = Math.min(level.onHand, qty);
+          if (commitQty <= 0) continue;
+          const nextOnHand = Math.max(0, level.onHand - commitQty);
+          const nextReserved = Math.min(
+            nextOnHand,
+            Math.max(0, level.reserved - commitQty)
+          );
+          nextLevels[targetIdx] = {
+            ...level,
+            onHand: nextOnHand,
+            reserved: nextReserved,
+            updatedAt: nowIso,
+          };
+          newMovements.push({
+            id: `mov-ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            variantId: item.variantId,
+            warehouseId: level.warehouseId || primaryWhId,
+            type: "commit",
+            quantityDelta: -commitQty,
+            reason: `Order ${input.orderNumber} moved to processing — stock committed`,
+            referenceId: input.orderNumber,
+            actorId: input.actorId,
+            actorName: input.actorName,
+            createdAt: nowIso,
+          });
+        } else {
+          const releaseQty = Math.min(level.reserved, qty);
+          const nextReserved = Math.max(0, level.reserved - releaseQty);
+          nextLevels[targetIdx] = {
+            ...level,
+            reserved: nextReserved,
+            updatedAt: nowIso,
+          };
+          newMovements.push({
+            id: `mov-rel-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            variantId: item.variantId,
+            warehouseId: level.warehouseId || primaryWhId,
+            type: "release",
+            quantityDelta: releaseQty > 0 ? releaseQty : qty,
+            reason: `Order ${input.orderNumber} cancelled — reserved stock released`,
+            referenceId: input.orderNumber,
+            actorId: input.actorId,
+            actorName: input.actorName,
+            createdAt: nowIso,
+          });
+        }
+      }
+
+      if (newMovements.length > 0) {
+        writeInventorySnapshot({
+          ...current,
+          inventoryLevels: nextLevels,
+          movements: [...newMovements, ...current.movements],
+        });
+      }
+    },
+    []
+  );
+
   const value = React.useMemo<InventoryContextValue>(
     () => ({
       warehouses: storedState.warehouses,
@@ -628,6 +728,7 @@ export function InventoryProvider({
       createWarehouse,
       updateWarehouse,
       deleteWarehouse,
+      recordOrderInventoryTransition,
     }),
     [
       storedState.warehouses,
@@ -639,6 +740,7 @@ export function InventoryProvider({
       createWarehouse,
       updateWarehouse,
       deleteWarehouse,
+      recordOrderInventoryTransition,
     ]
   );
 

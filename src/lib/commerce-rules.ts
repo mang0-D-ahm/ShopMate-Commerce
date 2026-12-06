@@ -1,4 +1,4 @@
-import type { OrderStatus, StaffRole } from "@/types/commerce";
+import type { OrderStatus, ReturnStatus, StaffRole } from "@/types/commerce";
 
 /**
  * Valid order lifecycle transitions enforced across storefront, customer portal, and admin operations.
@@ -27,6 +27,30 @@ export function canTransitionOrderStatus(
   to: OrderStatus
 ): boolean {
   return ALLOWED_ORDER_TRANSITIONS[from].includes(to);
+}
+
+/**
+ * Full 11-state RMA lifecycle transition table.
+ */
+export const ALLOWED_RETURN_TRANSITIONS: Record<ReturnStatus, ReturnStatus[]> = {
+  requested: ["approved", "rejected"],
+  approved: ["label_issued"],
+  label_issued: ["in_transit"],
+  in_transit: ["received"],
+  received: ["inspected"],
+  inspected: ["refund_pending", "exchanged", "rejected"],
+  refund_pending: ["refunded"],
+  refunded: ["closed"],
+  exchanged: ["closed"],
+  rejected: ["closed"],
+  closed: [],
+};
+
+export function canTransitionReturnStatus(
+  from: ReturnStatus,
+  to: ReturnStatus
+): boolean {
+  return ALLOWED_RETURN_TRANSITIONS[from].includes(to);
 }
 
 export type AdminArea =
@@ -182,6 +206,63 @@ export function canWriteInventory(role?: StaffRole): boolean {
     role === "super_admin" ||
     role === "store_manager" ||
     role === "inventory"
+  );
+}
+
+export function canTransitionOrdersAndShipments(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "fulfillment"
+  );
+}
+
+export function canCancelEligibleOrdersAdmin(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "fulfillment" ||
+    role === "support"
+  );
+}
+
+export function canUpdateSimulatedPayments(role?: StaffRole): boolean {
+  return role === "super_admin" || role === "store_manager";
+}
+
+export function canAddOrderNotes(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "support"
+  );
+}
+
+export function canApproveRejectRequestedRma(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "support"
+  );
+}
+
+export function canReceiveAndInspectRma(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "fulfillment"
+  );
+}
+
+export function canProcessSimulatedRefund(role?: StaffRole): boolean {
+  return role === "super_admin" || role === "store_manager";
+}
+
+export function canCloseSettledRma(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "support"
   );
 }
 
