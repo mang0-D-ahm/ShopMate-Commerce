@@ -1,0 +1,6155 @@
+{
+  "categories": [
+    {
+      "id": "cat-electronics",
+      "parentId": null,
+      "slug": "electronics",
+      "name": "Electronics",
+      "description": "Precision audio, smart lighting, and minimalist desktop hardware.",
+      "imageUrl": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-electronics-audio",
+      "parentId": "cat-electronics",
+      "slug": "audio-headphones",
+      "name": "Audio & Headphones",
+      "description": "Wireless ANC headphones, desktop speakers, and studio monitors.",
+      "imageUrl": "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-electronics-smart-home",
+      "parentId": "cat-electronics",
+      "slug": "smart-home-lighting",
+      "name": "Smart Home & Lighting",
+      "description": "Connected desk lamps, ambient light bars, and climate sensors.",
+      "imageUrl": "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-electronics-peripherals",
+      "parentId": "cat-electronics",
+      "slug": "keyboards-peripherals",
+      "name": "Keyboards & Peripherals",
+      "description": "Mechanical keyboards, precision mice, and USB-C hubs.",
+      "imageUrl": "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 3
+    },
+    {
+      "id": "cat-accessories",
+      "parentId": null,
+      "slug": "accessories",
+      "name": "Accessories",
+      "description": "Everyday carry bags, tech sleeves, chargers, and watches.",
+      "imageUrl": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-accessories-bags",
+      "parentId": "cat-accessories",
+      "slug": "everyday-carry-bags",
+      "name": "Everyday Carry & Bags",
+      "description": "Weatherproof commuter backpacks, slings, and laptop sleeves.",
+      "imageUrl": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-accessories-power",
+      "parentId": "cat-accessories",
+      "slug": "power-cables",
+      "name": "Power & Cables",
+      "description": "GaN fast chargers, MagSafe stands, and braided USB-C cables.",
+      "imageUrl": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-clothing",
+      "parentId": null,
+      "slug": "clothing",
+      "name": "Clothing",
+      "description": "Tailored everyday essentials crafted from organic cotton and merino.",
+      "imageUrl": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 3
+    },
+    {
+      "id": "cat-clothing-tops",
+      "parentId": "cat-clothing",
+      "slug": "tees-knitwear",
+      "name": "Tees & Knitwear",
+      "description": "Heavyweight organic tees, merino crewnecks, and overshirts.",
+      "imageUrl": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-clothing-outerwear",
+      "parentId": "cat-clothing",
+      "slug": "outerwear-layers",
+      "name": "Outerwear & Layers",
+      "description": "All-weather shell jackets, insulated vests, and chore coats.",
+      "imageUrl": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-books",
+      "parentId": null,
+      "slug": "books",
+      "name": "Books",
+      "description": "Curated design monographs, engineering manuals, and culinary volumes.",
+      "imageUrl": "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 4
+    },
+    {
+      "id": "cat-books-design",
+      "parentId": "cat-books",
+      "slug": "design-engineering",
+      "name": "Design & Engineering",
+      "description": "Product design systems, typography, and software architecture.",
+      "imageUrl": "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-books-lifestyle",
+      "parentId": "cat-books",
+      "slug": "cooking-lifestyle",
+      "name": "Cooking & Lifestyle",
+      "description": "Artisanal baking, slow living, and specialty coffee guides.",
+      "imageUrl": "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-home-kitchen",
+      "parentId": null,
+      "slug": "home-kitchen",
+      "name": "Home & Kitchen",
+      "description": "Precision coffee brewers, cast-iron cookware, and stoneware.",
+      "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 5
+    },
+    {
+      "id": "cat-home-coffee",
+      "parentId": "cat-home-kitchen",
+      "slug": "coffee-tea-gear",
+      "name": "Coffee & Tea Gear",
+      "description": "Gooseneck kettles, burr grinders, and pour-over carafes.",
+      "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-home-cookware",
+      "parentId": "cat-home-kitchen",
+      "slug": "cookware-tableware",
+      "name": "Cookware & Tableware",
+      "description": "Enameled Dutch ovens, ceramic dinnerware, and linen napkins.",
+      "imageUrl": "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-beauty",
+      "parentId": null,
+      "slug": "beauty-personal-care",
+      "name": "Beauty & Personal Care",
+      "description": "Clean botanical skincare, mineral SPF, and daily grooming essentials.",
+      "imageUrl": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 6
+    },
+    {
+      "id": "cat-beauty-skincare",
+      "parentId": "cat-beauty",
+      "slug": "skincare-serums",
+      "name": "Skincare & Serums",
+      "description": "Hydrating barrier serums, gentle cleansers, and daily moisturizers.",
+      "imageUrl": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-beauty-grooming",
+      "parentId": "cat-beauty",
+      "slug": "grooming-fragrance",
+      "name": "Grooming & Fragrance",
+      "description": "Botanical hand washes, cedarwood balms, and eau de parfum.",
+      "imageUrl": "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-sports",
+      "parentId": null,
+      "slug": "sports-outdoors",
+      "name": "Sports & Outdoors",
+      "description": "Trail-ready hydration, recovery tools, and studio fitness gear.",
+      "imageUrl": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 7
+    },
+    {
+      "id": "cat-sports-fitness",
+      "parentId": "cat-sports",
+      "slug": "fitness-training",
+      "name": "Fitness & Training",
+      "description": "Natural rubber yoga mats, adjustable dumbbells, and foam rollers.",
+      "imageUrl": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-sports-camping",
+      "parentId": "cat-sports",
+      "slug": "camping-hydration",
+      "name": "Camping & Hydration",
+      "description": "Insulated stainless flasks, packable lanterns, and trail packs.",
+      "imageUrl": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-toys",
+      "parentId": null,
+      "slug": "toys-games",
+      "name": "Toys & Games",
+      "description": "Tabletop strategy games, wooden STEM kits, and architectural puzzles.",
+      "imageUrl": "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 8
+    },
+    {
+      "id": "cat-toys-board",
+      "parentId": "cat-toys",
+      "slug": "board-strategy-games",
+      "name": "Board & Strategy Games",
+      "description": "Modern family board games and two-player abstract classics.",
+      "imageUrl": "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-toys-stem",
+      "parentId": "cat-toys",
+      "slug": "stem-building-kits",
+      "name": "STEM & Building Kits",
+      "description": "Modular magnetic blocks and solar robotics kits.",
+      "imageUrl": "https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-office",
+      "parentId": null,
+      "slug": "office-supplies",
+      "name": "Office Supplies",
+      "description": "Architectural desk organizers, fountain-friendly paper, and stands.",
+      "imageUrl": "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 9
+    },
+    {
+      "id": "cat-office-stationery",
+      "parentId": "cat-office",
+      "slug": "notebooks-pens",
+      "name": "Notebooks & Pens",
+      "description": "Lay-flat dot-grid journals and machined brass rollerballs.",
+      "imageUrl": "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-office-desk",
+      "parentId": "cat-office",
+      "slug": "desk-organizers",
+      "name": "Desk Organizers & Stands",
+      "description": "Anodized aluminum laptop risers and wool desk mats.",
+      "imageUrl": "https://images.unsplash.com/photo-1593062096033-9a26b09da705?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-pets",
+      "parentId": null,
+      "slug": "pet-supplies",
+      "name": "Pet Supplies",
+      "description": "Durable waterproof leashes, ceramic bowls, and enrichment toys.",
+      "imageUrl": "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 10
+    },
+    {
+      "id": "cat-pets-dog",
+      "parentId": "cat-pets",
+      "slug": "dog-gear-collars",
+      "name": "Dog Gear & Collars",
+      "description": "Biothane collars, hands-free leashes, and orthopedic beds.",
+      "imageUrl": "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-pets-feeding",
+      "parentId": "cat-pets",
+      "slug": "feeding-enrichment",
+      "name": "Feeding & Enrichment",
+      "description": "Elevated ceramic feeders and interactive puzzle toys.",
+      "imageUrl": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=80",
+      "sortOrder": 2
+    }
+  ],
+  "brands": [
+    {
+      "id": "brand-kova",
+      "slug": "kova-audio",
+      "name": "Kova Audio",
+      "description": "Acoustic engineering for focused listening and studio clarity."
+    },
+    {
+      "id": "brand-lumencraft",
+      "slug": "lumencraft",
+      "name": "LumenCraft",
+      "description": "Architectural LED lighting with warm circadian dimming."
+    },
+    {
+      "id": "brand-northline",
+      "slug": "northline-carry",
+      "name": "Northline Carry",
+      "description": "Weather-sealed packs and modular organization for daily transit."
+    },
+    {
+      "id": "brand-circuitry",
+      "slug": "circuitry-lab",
+      "name": "Circuitry Lab",
+      "description": "Compact GaN power adapters, hubs, and braided interconnects."
+    },
+    {
+      "id": "brand-vespera",
+      "slug": "vespera-apparel",
+      "name": "Vespera Apparel",
+      "description": "Responsibly milled knitwear, heavyweight tees, and tailored layers."
+    },
+    {
+      "id": "brand-alder",
+      "slug": "alder-pine-press",
+      "name": "Alder & Pine Press",
+      "description": "Independent publisher of design, craft, and technology monographs."
+    },
+    {
+      "id": "brand-hearthstone",
+      "slug": "hearthstone-goods",
+      "name": "Hearthstone Goods",
+      "description": "Precision brewing instruments and heirloom kitchenware."
+    },
+    {
+      "id": "brand-sora",
+      "slug": "sora-ceramics",
+      "name": "Sora Ceramics",
+      "description": "Wheel-thrown stoneware and minimalist table vessels."
+    },
+    {
+      "id": "brand-botanica",
+      "slug": "botanica-pure",
+      "name": "Botanica Pure",
+      "description": "Dermatologist-tested botanical skincare in refillable glass."
+    },
+    {
+      "id": "brand-trailpeak",
+      "slug": "trailpeak",
+      "name": "TrailPeak",
+      "description": "Lightweight camp hydration, lighting, and endurance equipment."
+    },
+    {
+      "id": "brand-aeroform",
+      "slug": "aeroform",
+      "name": "AeroForm",
+      "description": "High-density studio mats, recovery rollers, and home weights."
+    },
+    {
+      "id": "brand-tactileplay",
+      "slug": "tactileplay",
+      "name": "TactilePlay",
+      "description": "Heirloom tabletop strategy games and hands-on STEM building sets."
+    },
+    {
+      "id": "brand-monolith",
+      "slug": "monolith-studio",
+      "name": "Monolith Studio",
+      "description": "Machined aluminum desk accessories and archival stationery."
+    },
+    {
+      "id": "brand-paws",
+      "slug": "paws-meadow",
+      "name": "Paws & Meadow",
+      "description": "Waterproof adventure gear and ceramic feeders for pets."
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-kova-anc",
+      "categoryId": "cat-electronics-audio",
+      "brandId": "brand-kova",
+      "slug": "kova-studio-anc-headphones",
+      "name": "Kova Studio ANC Wireless Headphones",
+      "shortDesc": "Hybrid active noise cancellation with 45-hour battery life and spatial tuning.",
+      "description": "Engineered with custom 40mm beryllium-coated drivers and six-mic adaptive ANC, the Kova Studio Wireless Headphones deliver balanced studio sound whether you are commuting or editing in a busy office.",
+      "specs": {
+        "Drivers": "40mm Dynamic Beryllium",
+        "Battery Life": "45 hours (ANC on)",
+        "Connectivity": "Bluetooth 5.4, USB-C Audio, 3.5mm",
+        "Weight": "265 g"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 142,
+      "tags": [
+        "wireless",
+        "anc",
+        "bluetooth",
+        "audio"
+      ],
+      "isFeatured": true,
+      "isBestSeller": true,
+      "createdAt": "2026-08-10T10:00:00Z",
+      "updatedAt": "2026-11-15T14:20:00Z",
+      "images": [
+        {
+          "id": "img-kova-anc-1",
+          "url": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
+          "alt": "Kova Studio ANC Wireless Headphones side profile",
+          "sortOrder": 1,
+          "isPrimary": true
+        },
+        {
+          "id": "img-kova-anc-2",
+          "url": "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=900&q=80",
+          "alt": "Kova Studio Headphones cushioned earcups",
+          "sortOrder": 2
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-kova-anc-blk",
+          "productId": "prod-kova-anc",
+          "sku": "KOV-ANC-BLK",
+          "title": "Matte Obsidian",
+          "priceCents": 24900,
+          "compareAtCents": 29900,
+          "weightGrams": 265,
+          "options": {
+            "Color": "Matte Obsidian"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-kova-anc-slv",
+          "productId": "prod-kova-anc",
+          "sku": "KOV-ANC-SLV",
+          "title": "Brushed Silver",
+          "priceCents": 24900,
+          "compareAtCents": 29900,
+          "weightGrams": 265,
+          "options": {
+            "Color": "Brushed Silver"
+          },
+          "isDefault": false
+        },
+        {
+          "id": "var-kova-anc-snd",
+          "productId": "prod-kova-anc",
+          "sku": "KOV-ANC-SND",
+          "title": "Warm Sand",
+          "priceCents": 25900,
+          "weightGrams": 265,
+          "options": {
+            "Color": "Warm Sand"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-kova-mech75",
+      "categoryId": "cat-electronics-peripherals",
+      "brandId": "brand-kova",
+      "slug": "kova-tactile-75-mechanical-keyboard",
+      "name": "Kova Tactile 75% Mechanical Keyboard",
+      "shortDesc": "Hot-swappable aluminum mechanical keyboard with gasket mount and QMK/VIA.",
+      "description": "CNC-machined from 6063 aluminum with dual silicone dampening layers and PBT double-shot keycaps. Supports tri-mode wireless pairing across three hosts.",
+      "specs": {
+        "Layout": "75% (84 Keys)",
+        "Chassis": "CNC Anodized Aluminum",
+        "Connectivity": "2.4GHz, Bluetooth 5.2, USB-C",
+        "Firmware": "QMK / VIA Compatible"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 98,
+      "tags": [
+        "keyboard",
+        "mechanical",
+        "wireless",
+        "workspace"
+      ],
+      "isFeatured": true,
+      "isNewArrival": true,
+      "createdAt": "2026-09-20T09:00:00Z",
+      "updatedAt": "2026-11-20T11:10:00Z",
+      "images": [
+        {
+          "id": "img-mech75-1",
+          "url": "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=80",
+          "alt": "Kova Tactile 75% Mechanical Keyboard",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-mech75-tactile-gry",
+          "productId": "prod-kova-mech75",
+          "sku": "KOV-KB75-TAC-GRY",
+          "title": "Space Gray / Tactile Brown",
+          "priceCents": 16900,
+          "weightGrams": 1120,
+          "options": {
+            "Color": "Space Gray",
+            "Switch": "Tactile Brown"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-mech75-linear-gry",
+          "productId": "prod-kova-mech75",
+          "sku": "KOV-KB75-LIN-GRY",
+          "title": "Space Gray / Linear Red",
+          "priceCents": 16900,
+          "weightGrams": 1120,
+          "options": {
+            "Color": "Space Gray",
+            "Switch": "Linear Red"
+          },
+          "isDefault": false
+        },
+        {
+          "id": "var-mech75-tactile-chk",
+          "productId": "prod-kova-mech75",
+          "sku": "KOV-KB75-TAC-CHK",
+          "title": "Chalk White / Tactile Brown",
+          "priceCents": 17900,
+          "weightGrams": 1120,
+          "options": {
+            "Color": "Chalk White",
+            "Switch": "Tactile Brown"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-lumen-halo",
+      "categoryId": "cat-electronics-smart-home",
+      "brandId": "brand-lumencraft",
+      "slug": "lumencraft-halo-desk-lamp",
+      "name": "LumenCraft Halo Circadian Desk Lamp",
+      "shortDesc": "CRI 97+ architectural task light with stepless 2700K–5000K color tuning.",
+      "description": "Designed for glare-free illumination across monitors and drafting tables. Features an ambient light sensor that automatically balances brightness throughout the day.",
+      "specs": {
+        "Color Rendering": "CRI 97+",
+        "Color Temp": "2700K – 5000K",
+        "Lumens": "950 lm max",
+        "Power Input": "USB-C PD 24W"
+      },
+      "status": "active",
+      "ratingAvg": 4.7,
+      "ratingCount": 64,
+      "tags": [
+        "lighting",
+        "smart-home",
+        "desk"
+      ],
+      "isNewArrival": true,
+      "createdAt": "2026-10-05T12:00:00Z",
+      "updatedAt": "2026-11-18T16:00:00Z",
+      "images": [
+        {
+          "id": "img-halo-1",
+          "url": "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=80",
+          "alt": "LumenCraft Halo Desk Lamp",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-halo-blk",
+          "productId": "prod-lumen-halo",
+          "sku": "LUM-HALO-BLK",
+          "title": "Anodized Black",
+          "priceCents": 13500,
+          "compareAtCents": 15500,
+          "weightGrams": 1450,
+          "options": {
+            "Finish": "Anodized Black"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-halo-slv",
+          "productId": "prod-lumen-halo",
+          "sku": "LUM-HALO-SLV",
+          "title": "Raw Aluminum",
+          "priceCents": 13500,
+          "weightGrams": 1450,
+          "options": {
+            "Finish": "Raw Aluminum"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-northline-pack",
+      "categoryId": "cat-accessories-bags",
+      "brandId": "brand-northline",
+      "slug": "northline-transit-22l-backpack",
+      "name": "Northline Transit 22L Commuter Pack",
+      "shortDesc": "Waterproof Cordura ballistic pack with suspended 16-inch laptop vault.",
+      "description": "Built for daily rain-or-shine commuting with YKK AquaGuard zippers, magnetic sternum strap, and a clamshell main compartment that opens flat for weekend trips.",
+      "specs": {
+        "Capacity": "22 Liters",
+        "Material": "840D Ballistic Nylon",
+        "Laptop Fit": "Up to 16 inches",
+        "Weight": "1.08 kg"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 215,
+      "tags": [
+        "backpack",
+        "commuter",
+        "waterproof",
+        "carry"
+      ],
+      "isFeatured": true,
+      "isBestSeller": true,
+      "createdAt": "2026-07-14T08:00:00Z",
+      "updatedAt": "2026-11-10T09:30:00Z",
+      "images": [
+        {
+          "id": "img-pack-1",
+          "url": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+          "alt": "Northline Transit 22L Commuter Pack",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-pack-blk",
+          "productId": "prod-northline-pack",
+          "sku": "NLC-BP22-BLK",
+          "title": "Jet Black",
+          "priceCents": 18500,
+          "weightGrams": 1080,
+          "options": {
+            "Color": "Jet Black"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-pack-olv",
+          "productId": "prod-northline-pack",
+          "sku": "NLC-BP22-OLV",
+          "title": "Ranger Olive",
+          "priceCents": 18500,
+          "weightGrams": 1080,
+          "options": {
+            "Color": "Ranger Olive"
+          },
+          "isDefault": false
+        },
+        {
+          "id": "var-pack-nvy",
+          "productId": "prod-northline-pack",
+          "sku": "NLC-BP22-NVY",
+          "title": "Deep Navy",
+          "priceCents": 18500,
+          "weightGrams": 1080,
+          "options": {
+            "Color": "Deep Navy"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-circuitry-gan100",
+      "categoryId": "cat-accessories-power",
+      "brandId": "brand-circuitry",
+      "slug": "circuitry-100w-gan-charger",
+      "name": "Circuitry 100W 4-Port GaN Fast Charger",
+      "shortDesc": "Pocket-sized GaN III power brick with triple USB-C PD and single USB-A.",
+      "description": "Charge a laptop, tablet, and phone simultaneously from a single wall outlet. Dynamic power allocation and real-time thermal monitoring keep devices cool.",
+      "specs": {
+        "Max Output": "100W USB-C PD 3.0",
+        "Ports": "3x USB-C, 1x USB-A",
+        "Prongs": "Foldable US Type-A",
+        "Weight": "205 g"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 178,
+      "tags": [
+        "charger",
+        "gan",
+        "usb-c",
+        "travel"
+      ],
+      "isBestSeller": true,
+      "createdAt": "2026-08-01T10:00:00Z",
+      "updatedAt": "2026-11-12T10:00:00Z",
+      "images": [
+        {
+          "id": "img-gan100-1",
+          "url": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=900&q=80",
+          "alt": "Circuitry 100W GaN Fast Charger",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-gan100-wht",
+          "productId": "prod-circuitry-gan100",
+          "sku": "CIR-GAN100-WHT",
+          "title": "Glacier White (US Plug)",
+          "priceCents": 6900,
+          "compareAtCents": 8400,
+          "weightGrams": 205,
+          "options": {
+            "Color": "Glacier White"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-gan100-blk",
+          "productId": "prod-circuitry-gan100",
+          "sku": "CIR-GAN100-BLK",
+          "title": "Matte Charcoal (US Plug)",
+          "priceCents": 6900,
+          "compareAtCents": 8400,
+          "weightGrams": 205,
+          "options": {
+            "Color": "Matte Charcoal"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-northline-pouch",
+      "categoryId": "cat-accessories-bags",
+      "brandId": "brand-northline",
+      "slug": "northline-accordion-tech-organizer",
+      "name": "Northline Accordion Tech Organizer",
+      "shortDesc": "Stand-up desk pouch with elastic cable loops and padded SSD pockets.",
+      "description": "Keeps dongles, chargers, SD cards, and stylus pens neatly separated and upright on your desk or inside your carry-on.",
+      "specs": {
+        "Dimensions": "23 x 14 x 9 cm",
+        "Exterior": "Recycled Ripstop Nylon",
+        "Pockets": "9 Internal Compartments",
+        "Weight": "210 g"
+      },
+      "status": "active",
+      "ratingAvg": 4.6,
+      "ratingCount": 89,
+      "tags": [
+        "organizer",
+        "pouch",
+        "travel"
+      ],
+      "createdAt": "2026-09-02T11:00:00Z",
+      "updatedAt": "2026-11-01T10:00:00Z",
+      "images": [
+        {
+          "id": "img-pouch-1",
+          "url": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+          "alt": "Northline Accordion Tech Organizer",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-pouch-slate",
+          "productId": "prod-northline-pouch",
+          "sku": "NLC-TCH-SLT",
+          "title": "Slate Gray",
+          "priceCents": 4400,
+          "weightGrams": 210,
+          "options": {
+            "Color": "Slate Gray"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-pouch-blk",
+          "productId": "prod-northline-pouch",
+          "sku": "NLC-TCH-BLK",
+          "title": "Obsidian Black",
+          "priceCents": 4400,
+          "weightGrams": 210,
+          "options": {
+            "Color": "Obsidian Black"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-vespera-tee",
+      "categoryId": "cat-clothing-tops",
+      "brandId": "brand-vespera",
+      "slug": "vespera-heavyweight-organic-tee",
+      "name": "Vespera 260gsm Heavyweight Organic Tee",
+      "shortDesc": "Garment-dyed 100% GOTS organic ring-spun cotton with relaxed drape.",
+      "description": "Knitted in small batches from long-staple organic cotton for structure that resists twisting or shrinking wash after wash.",
+      "specs": {
+        "Fabric": "260gsm 100% Organic Cotton",
+        "Fit": "Relaxed Boxy",
+        "Collar": "1-inch Ribbed Crewneck",
+        "Care": "Machine Wash Cold"
+      },
+      "status": "active",
+      "ratingAvg": 4.7,
+      "ratingCount": 310,
+      "tags": [
+        "organic",
+        "cotton",
+        "t-shirt",
+        "apparel"
+      ],
+      "isBestSeller": true,
+      "createdAt": "2026-06-15T10:00:00Z",
+      "updatedAt": "2026-11-05T15:00:00Z",
+      "images": [
+        {
+          "id": "img-tee-1",
+          "url": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80",
+          "alt": "Vespera Heavyweight Organic Tee",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-tee-wht-m",
+          "productId": "prod-vespera-tee",
+          "sku": "VSP-TEE-WHT-M",
+          "title": "Chalk White / M",
+          "priceCents": 4200,
+          "weightGrams": 290,
+          "options": {
+            "Color": "Chalk White",
+            "Size": "M"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-tee-blk-l",
+          "productId": "prod-vespera-tee",
+          "sku": "VSP-TEE-BLK-L",
+          "title": "Washed Charcoal / L",
+          "priceCents": 4200,
+          "weightGrams": 310,
+          "options": {
+            "Color": "Washed Charcoal",
+            "Size": "L"
+          },
+          "isDefault": false
+        },
+        {
+          "id": "var-tee-ind-m",
+          "productId": "prod-vespera-tee",
+          "sku": "VSP-TEE-IND-M",
+          "title": "Deep Indigo / M",
+          "priceCents": 4400,
+          "weightGrams": 290,
+          "options": {
+            "Color": "Deep Indigo",
+            "Size": "M"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-vespera-merino",
+      "categoryId": "cat-clothing-tops",
+      "brandId": "brand-vespera",
+      "slug": "vespera-merino-crewneck-sweater",
+      "name": "Vespera Fine Merino Crewneck Sweater",
+      "shortDesc": "19.5-micron Australian merino wool knit for breathable year-round layering.",
+      "description": "Linked-seam construction eliminates bulky shoulder stitching while naturally regulating warmth from brisk mornings to heated offices.",
+      "specs": {
+        "Material": "100% Extra-Fine Merino Wool",
+        "Gauge": "12-Gauge Jersey Knit",
+        "Origin": "ZQ-Certified Wool",
+        "Care": "Hand Wash or Gentle Cycle"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 74,
+      "tags": [
+        "merino",
+        "sweater",
+        "knitwear"
+      ],
+      "isNewArrival": true,
+      "createdAt": "2026-10-01T09:00:00Z",
+      "updatedAt": "2026-11-18T12:00:00Z",
+      "images": [
+        {
+          "id": "img-merino-1",
+          "url": "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=900&q=80",
+          "alt": "Vespera Fine Merino Crewneck Sweater",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-merino-oat-m",
+          "productId": "prod-vespera-merino",
+          "sku": "VSP-MER-OAT-M",
+          "title": "Heather Oat / M",
+          "priceCents": 12800,
+          "weightGrams": 420,
+          "options": {
+            "Color": "Heather Oat",
+            "Size": "M"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-merino-nvy-l",
+          "productId": "prod-vespera-merino",
+          "sku": "VSP-MER-NVY-L",
+          "title": "Midnight Navy / L",
+          "priceCents": 12800,
+          "weightGrams": 445,
+          "options": {
+            "Color": "Midnight Navy",
+            "Size": "L"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-vespera-shell",
+      "categoryId": "cat-clothing-outerwear",
+      "brandId": "brand-vespera",
+      "slug": "vespera-all-weather-field-jacket",
+      "name": "Vespera 3-Layer All-Weather Field Jacket",
+      "shortDesc": "Seam-taped waterproof breathable shell with articulated sleeves.",
+      "description": "Cut with room for a midweight knit underneath, featuring PFC-free DWR finish, storm cuffs, and dual zippered chest pockets.",
+      "specs": {
+        "Waterproofness": "20,000 mm hydrostatic head",
+        "Breathability": "18,000 g/m2/24h",
+        "Shell": "3-Layer Recycled Nylon",
+        "Weight": "490 g"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 53,
+      "tags": [
+        "jacket",
+        "waterproof",
+        "outerwear"
+      ],
+      "isFeatured": true,
+      "createdAt": "2026-09-12T10:00:00Z",
+      "updatedAt": "2026-11-16T09:00:00Z",
+      "images": [
+        {
+          "id": "img-shell-1",
+          "url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=80",
+          "alt": "Vespera 3-Layer All-Weather Field Jacket",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-shell-blk-m",
+          "productId": "prod-vespera-shell",
+          "sku": "VSP-SHL-BLK-M",
+          "title": "Carbon Black / M",
+          "priceCents": 22500,
+          "compareAtCents": 26000,
+          "weightGrams": 490,
+          "options": {
+            "Color": "Carbon Black",
+            "Size": "M"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-shell-mos-l",
+          "productId": "prod-vespera-shell",
+          "sku": "VSP-SHL-MOS-L",
+          "title": "Moss Green / L",
+          "priceCents": 22500,
+          "compareAtCents": 26000,
+          "weightGrams": 515,
+          "options": {
+            "Color": "Moss Green",
+            "Size": "L"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-alder-systems",
+      "categoryId": "cat-books-design",
+      "brandId": "brand-alder",
+      "slug": "designing-modular-interfaces-hardcover",
+      "name": "Designing Modular Interfaces (Hardcover)",
+      "shortDesc": "320-page clothbound reference on design tokens, typography, and grid systems.",
+      "description": "Written for product designers and frontend engineers, packed with full-color component anatomy diagrams, accessibility checklists, and real production case studies.",
+      "specs": {
+        "Pages": "320 pp, Smyth-sewn binding",
+        "Paper": "130gsm Munken Polar Matte",
+        "Dimensions": "210 x 260 mm",
+        "ISBN": "978-1-958201-14-2"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 112,
+      "tags": [
+        "book",
+        "design",
+        "ui",
+        "hardcover"
+      ],
+      "isFeatured": true,
+      "createdAt": "2026-07-04T12:00:00Z",
+      "updatedAt": "2026-11-03T10:00:00Z",
+      "images": [
+        {
+          "id": "img-book-design-1",
+          "url": "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=80",
+          "alt": "Designing Modular Interfaces Hardcover Book",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-book-design-hc",
+          "productId": "prod-alder-systems",
+          "sku": "ALD-DMI-HC",
+          "title": "Hardcover Edition",
+          "priceCents": 4800,
+          "weightGrams": 920,
+          "options": {
+            "Format": "Hardcover"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-book-design-pb",
+          "productId": "prod-alder-systems",
+          "sku": "ALD-DMI-PB",
+          "title": "Softcover Edition",
+          "priceCents": 3400,
+          "weightGrams": 640,
+          "options": {
+            "Format": "Softcover"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-alder-ferment",
+      "categoryId": "cat-books-lifestyle",
+      "brandId": "brand-alder",
+      "slug": "modern-fermentation-and-sourdough-almanac",
+      "name": "The Sourdough & Slow Pantry Almanac",
+      "shortDesc": "Seasonal recipes, starter schedules, and fermentation ratios for home kitchens.",
+      "description": "A practical kitchen companion covering naturally leavened loaves, cultured butter, pickles, and weeknight grain bowls with metric and US measurements.",
+      "specs": {
+        "Pages": "272 pp, Lay-flat Linen Cover",
+        "Photographs": "110 Full-Bleed Plates",
+        "Dimensions": "195 x 250 mm",
+        "ISBN": "978-1-958201-29-6"
+      },
+      "status": "active",
+      "ratingAvg": 4.7,
+      "ratingCount": 58,
+      "tags": [
+        "cookbook",
+        "sourdough",
+        "baking"
+      ],
+      "createdAt": "2026-08-19T14:00:00Z",
+      "updatedAt": "2026-10-28T11:00:00Z",
+      "images": [
+        {
+          "id": "img-book-cook-1",
+          "url": "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=900&q=80",
+          "alt": "The Sourdough and Slow Pantry Almanac",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-book-cook-hc",
+          "productId": "prod-alder-ferment",
+          "sku": "ALD-SSP-HC",
+          "title": "Linen Hardcover",
+          "priceCents": 3900,
+          "weightGrams": 810,
+          "options": {
+            "Format": "Linen Hardcover"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-book-cook-signed",
+          "productId": "prod-alder-ferment",
+          "sku": "ALD-SSP-SG",
+          "title": "Signed Collector Print",
+          "priceCents": 5200,
+          "weightGrams": 830,
+          "options": {
+            "Format": "Signed Collector"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-hearth-kettle",
+      "categoryId": "cat-home-coffee",
+      "brandId": "brand-hearthstone",
+      "slug": "hearthstone-stagg-pour-over-kettle",
+      "name": "Hearthstone Precision Gooseneck Electric Kettle",
+      "shortDesc": "PID temperature-controlled 0.9L kettle with brew stopwatch and walnut handle.",
+      "description": "Holds your exact brew temperature between 104°F and 212°F for 60 minutes, paired with a counterbalanced precision spout for steady pour-over extraction.",
+      "specs": {
+        "Capacity": "0.9 Liters",
+        "Wattage": "1200W Quick Heat",
+        "Body": "304 Stainless Steel",
+        "Temp Range": "104°F – 212°F (1° increments)"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 241,
+      "tags": [
+        "coffee",
+        "kettle",
+        "pour-over",
+        "kitchen"
+      ],
+      "isFeatured": true,
+      "isBestSeller": true,
+      "createdAt": "2026-06-20T09:00:00Z",
+      "updatedAt": "2026-11-19T08:45:00Z",
+      "images": [
+        {
+          "id": "img-kettle-1",
+          "url": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+          "alt": "Hearthstone Precision Gooseneck Kettle",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-kettle-blk",
+          "productId": "prod-hearth-kettle",
+          "sku": "HRT-KTL-BLK",
+          "title": "Matte Black / Walnut",
+          "priceCents": 16500,
+          "compareAtCents": 18500,
+          "weightGrams": 1380,
+          "options": {
+            "Finish": "Matte Black / Walnut"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-kettle-wht",
+          "productId": "prod-hearth-kettle",
+          "sku": "HRT-KTL-WHT",
+          "title": "Warm White / Maple",
+          "priceCents": 16500,
+          "compareAtCents": 18500,
+          "weightGrams": 1380,
+          "options": {
+            "Finish": "Warm White / Maple"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-hearth-grinder",
+      "categoryId": "cat-home-coffee",
+      "brandId": "brand-hearthstone",
+      "slug": "hearthstone-flat-burr-coffee-grinder",
+      "name": "Hearthstone 64mm Flat Burr Grinder",
+      "shortDesc": "Low-retention single-dose grinder with 31 stepped espresso-to-cold-brew settings.",
+      "description": "Machined 64mm stainless flat burrs paired with an anti-static ionizer and magnetic catch cup for clean countertops and uniform particle distribution.",
+      "specs": {
+        "Burrs": "64mm Stainless Flat",
+        "Grind Steps": "31 Micrometric Steps",
+        "Hopper Capacity": "100 g Single Dose",
+        "Weight": "3.9 kg"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 67,
+      "tags": [
+        "coffee",
+        "grinder",
+        "espresso"
+      ],
+      "isNewArrival": true,
+      "createdAt": "2026-10-12T10:00:00Z",
+      "updatedAt": "2026-11-21T14:00:00Z",
+      "images": [
+        {
+          "id": "img-grinder-1",
+          "url": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
+          "alt": "Hearthstone Flat Burr Coffee Grinder",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-grinder-blk",
+          "productId": "prod-hearth-grinder",
+          "sku": "HRT-GRD-BLK",
+          "title": "Matte Black",
+          "priceCents": 29500,
+          "weightGrams": 3900,
+          "options": {
+            "Finish": "Matte Black"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-grinder-slv",
+          "productId": "prod-hearth-grinder",
+          "sku": "HRT-GRD-SLV",
+          "title": "Brushed Steel",
+          "priceCents": 31000,
+          "weightGrams": 3900,
+          "options": {
+            "Finish": "Brushed Steel"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-sora-dinnerware",
+      "categoryId": "cat-home-cookware",
+      "brandId": "brand-sora",
+      "slug": "sora-stoneware-12pc-dinner-set",
+      "name": "Sora Speckled Stoneware 12-Piece Set",
+      "shortDesc": "Kiln-fired matte glazed plates and bowls for four, dishwasher and oven safe.",
+      "description": "Each piece is finished with a satin mineral glaze and unglazed raw clay foot ring, giving everyday meals a calm, tactile presence.",
+      "specs": {
+        "Pieces": "4 Dinner Plates, 4 Salad Plates, 4 Bowls",
+        "Material": "High-Fired Stoneware",
+        "Oven Safe": "Up to 450°F",
+        "Care": "Dishwasher & Microwave Safe"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 95,
+      "tags": [
+        "ceramics",
+        "stoneware",
+        "dinnerware",
+        "kitchen"
+      ],
+      "createdAt": "2026-08-25T10:00:00Z",
+      "updatedAt": "2026-11-11T10:00:00Z",
+      "images": [
+        {
+          "id": "img-sora-1",
+          "url": "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80",
+          "alt": "Sora Speckled Stoneware Dinner Set",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-sora-chalk",
+          "productId": "prod-sora-dinnerware",
+          "sku": "SOR-SET12-CHK",
+          "title": "Speckled Chalk",
+          "priceCents": 14800,
+          "weightGrams": 5400,
+          "options": {
+            "Glaze": "Speckled Chalk"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-sora-sage",
+          "productId": "prod-sora-dinnerware",
+          "sku": "SOR-SET12-SAG",
+          "title": "Eucalyptus Sage",
+          "priceCents": 14800,
+          "weightGrams": 5400,
+          "options": {
+            "Glaze": "Eucalyptus Sage"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-botanica-serum",
+      "categoryId": "cat-beauty-skincare",
+      "brandId": "brand-botanica",
+      "slug": "botanica-barrier-niacinamide-serum",
+      "name": "Botanica Barrier Repair Niacinamide Serum",
+      "shortDesc": "5% niacinamide, squalane, and ceramide complex in UV-shielded amber glass.",
+      "description": "Formulated without synthetic fragrance or essential oils to calm redness, lock in hydration, and strengthen stressed skin barriers.",
+      "specs": {
+        "Volume": "30 ml / 1.0 fl oz",
+        "Key Actives": "5% Niacinamide, Plant Squalane, Ceramide NP",
+        "Skin Type": "All / Sensitive",
+        "Packaging": "Recyclable UV Amber Glass"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 164,
+      "tags": [
+        "skincare",
+        "serum",
+        "vegan",
+        "fragrance-free"
+      ],
+      "isBestSeller": true,
+      "createdAt": "2026-07-29T10:00:00Z",
+      "updatedAt": "2026-11-14T16:00:00Z",
+      "images": [
+        {
+          "id": "img-serum-1",
+          "url": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=900&q=80",
+          "alt": "Botanica Barrier Repair Serum bottle",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-serum-30",
+          "productId": "prod-botanica-serum",
+          "sku": "BOT-SRM-30ML",
+          "title": "30 ml Standard",
+          "priceCents": 4600,
+          "weightGrams": 120,
+          "options": {
+            "Size": "30 ml"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-serum-50",
+          "productId": "prod-botanica-serum",
+          "sku": "BOT-SRM-50ML",
+          "title": "50 ml Value Refill",
+          "priceCents": 6800,
+          "compareAtCents": 7600,
+          "weightGrams": 175,
+          "options": {
+            "Size": "50 ml"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-botanica-cleanser",
+      "categoryId": "cat-beauty-grooming",
+      "brandId": "brand-botanica",
+      "slug": "botanica-hinoki-body-hand-wash",
+      "name": "Botanica Hinoki & Cedar Hand & Body Wash",
+      "shortDesc": "pH-balanced botanical gel cleanser scented with Japanese hinoki cypress.",
+      "description": "Coconut-derived surfactants lift impurities without stripping moisture, leaving subtle notes of hinoki wood, bergamot rind, and vetiver.",
+      "specs": {
+        "Volume": "500 ml / 16.9 fl oz",
+        "Scent": "Hinoki, Bergamot, Vetiver",
+        "pH": "5.2 – 5.5",
+        "Formula": "Sulfate & Paraben Free"
+      },
+      "status": "active",
+      "ratingAvg": 4.7,
+      "ratingCount": 83,
+      "tags": [
+        "grooming",
+        "cleanser",
+        "hinoki"
+      ],
+      "createdAt": "2026-09-08T10:00:00Z",
+      "updatedAt": "2026-11-08T13:00:00Z",
+      "images": [
+        {
+          "id": "img-wash-1",
+          "url": "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=900&q=80",
+          "alt": "Botanica Hinoki Hand and Body Wash",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-wash-500",
+          "productId": "prod-botanica-cleanser",
+          "sku": "BOT-HNK-500",
+          "title": "500 ml Pump Bottle",
+          "priceCents": 3600,
+          "weightGrams": 590,
+          "options": {
+            "Size": "500 ml"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-wash-1000",
+          "productId": "prod-botanica-cleanser",
+          "sku": "BOT-HNK-1000",
+          "title": "1000 ml Aluminum Refill",
+          "priceCents": 5800,
+          "weightGrams": 1090,
+          "options": {
+            "Size": "1000 ml Refill"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-aeroform-mat",
+      "categoryId": "cat-sports-fitness",
+      "brandId": "brand-aeroform",
+      "slug": "aeroform-natural-rubber-studio-mat",
+      "name": "AeroForm 5mm Natural Rubber Studio Mat",
+      "shortDesc": "High-grip open-cell polyurethane top coat over dense natural tree rubber.",
+      "description": "Stays planted flat on hardwood and studio floors with wet-or-dry traction and zero PVC off-gassing.",
+      "specs": {
+        "Dimensions": "185 x 68 cm",
+        "Thickness": "5 mm",
+        "Material": "FSC Natural Tree Rubber + PU",
+        "Weight": "2.6 kg"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 129,
+      "tags": [
+        "yoga",
+        "fitness",
+        "mat",
+        "studio"
+      ],
+      "isFeatured": true,
+      "createdAt": "2026-07-11T08:00:00Z",
+      "updatedAt": "2026-11-17T10:00:00Z",
+      "images": [
+        {
+          "id": "img-mat-1",
+          "url": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+          "alt": "AeroForm Studio Mat",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-mat-ind",
+          "productId": "prod-aeroform-mat",
+          "sku": "AER-MAT-IND",
+          "title": "Midnight Indigo",
+          "priceCents": 9800,
+          "weightGrams": 2600,
+          "options": {
+            "Color": "Midnight Indigo"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-mat-slt",
+          "productId": "prod-aeroform-mat",
+          "sku": "AER-MAT-SLT",
+          "title": "Basalt Slate",
+          "priceCents": 9800,
+          "weightGrams": 2600,
+          "options": {
+            "Color": "Basalt Slate"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-trailpeak-flask",
+      "categoryId": "cat-sports-camping",
+      "brandId": "brand-trailpeak",
+      "slug": "trailpeak-insulated-titanium-flask",
+      "name": "TrailPeak Vacuum-Insulated Trail Flask",
+      "shortDesc": "Double-wall 18/8 stainless steel flask keeping drinks icy 24h or hot 12h.",
+      "description": "Powder-coated for gloved grip with a leak-proof chug cap and wide-mouth ice opening, sized to fit standard bike cages and pack side pockets.",
+      "specs": {
+        "Material": "18/8 Pro-Grade Stainless Steel",
+        "Insulation": "TempLock Double-Wall Vacuum",
+        "BPA Free": "Yes",
+        "Dishwasher": "Top-Rack Safe"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 204,
+      "tags": [
+        "hydration",
+        "flask",
+        "camping",
+        "hiking"
+      ],
+      "isBestSeller": true,
+      "createdAt": "2026-06-28T08:00:00Z",
+      "updatedAt": "2026-11-04T09:00:00Z",
+      "images": [
+        {
+          "id": "img-flask-1",
+          "url": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80",
+          "alt": "TrailPeak Insulated Flask outdoors",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-flask-24-for",
+          "productId": "prod-trailpeak-flask",
+          "sku": "TRP-FLK-24-FOR",
+          "title": "24 oz / Forest Pine",
+          "priceCents": 3400,
+          "weightGrams": 340,
+          "options": {
+            "Size": "24 oz",
+            "Color": "Forest Pine"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-flask-32-obs",
+          "productId": "prod-trailpeak-flask",
+          "sku": "TRP-FLK-32-OBS",
+          "title": "32 oz / Obsidian",
+          "priceCents": 4000,
+          "weightGrams": 420,
+          "options": {
+            "Size": "32 oz",
+            "Color": "Obsidian"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-tactile-archipelago",
+      "categoryId": "cat-toys-board",
+      "brandId": "brand-tactileplay",
+      "slug": "tactileplay-archipelago-strategy-game",
+      "name": "Archipelago Trade Routes Strategy Game",
+      "shortDesc": "2–4 player tile-laying and resource management tabletop game (45 min).",
+      "description": "Featuring laser-cut birch wood ships, linen-finish hexagonal sea tiles, and compact solo-mode rules for replayable tactical sessions.",
+      "specs": {
+        "Players": "1–4 Players",
+        "Play Time": "45–60 minutes",
+        "Ages": "10+",
+        "Components": "64 Birch Tokens, 48 Hex Tiles"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 77,
+      "tags": [
+        "board-game",
+        "strategy",
+        "tabletop",
+        "family"
+      ],
+      "isNewArrival": true,
+      "createdAt": "2026-09-25T10:00:00Z",
+      "updatedAt": "2026-11-15T10:00:00Z",
+      "images": [
+        {
+          "id": "img-board-1",
+          "url": "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80",
+          "alt": "Archipelago Trade Routes Strategy Board Game",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-board-std",
+          "productId": "prod-tactile-archipelago",
+          "sku": "TPL-ARC-STD",
+          "title": "Standard Edition",
+          "priceCents": 4900,
+          "weightGrams": 1180,
+          "options": {
+            "Edition": "Standard"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-board-dlx",
+          "productId": "prod-tactile-archipelago",
+          "sku": "TPL-ARC-DLX",
+          "title": "Deluxe Wood Insert Edition",
+          "priceCents": 6900,
+          "weightGrams": 1520,
+          "options": {
+            "Edition": "Deluxe"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-tactile-blocks",
+      "categoryId": "cat-toys-stem",
+      "brandId": "brand-tactileplay",
+      "slug": "tactileplay-magnetic-architecture-kit",
+      "name": "Magnetic Architecture STEM Kit (64-Piece)",
+      "shortDesc": "Beechwood geometric blocks with encapsulated neodymium magnets.",
+      "description": "Encourages spatial reasoning and structural design without exposed fasteners. Smooth water-based matte finishes safe for ages 4+.",
+      "specs": {
+        "Pieces": "64 Magnetic Blocks",
+        "Material": "FSC Beechwood",
+        "Age Range": "4–12 Years",
+        "Safety": "ASTM F963 Certified"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 62,
+      "tags": [
+        "stem",
+        "wooden-toys",
+        "magnetic",
+        "kids"
+      ],
+      "createdAt": "2026-08-30T10:00:00Z",
+      "updatedAt": "2026-11-09T11:00:00Z",
+      "images": [
+        {
+          "id": "img-stem-1",
+          "url": "https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=900&q=80",
+          "alt": "Magnetic Architecture STEM Kit",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-stem-64",
+          "productId": "prod-tactile-blocks",
+          "sku": "TPL-MAG-64",
+          "title": "64-Piece Studio Box",
+          "priceCents": 7400,
+          "weightGrams": 1350,
+          "options": {
+            "Set": "64 Pieces"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-stem-120",
+          "productId": "prod-tactile-blocks",
+          "sku": "TPL-MAG-120",
+          "title": "120-Piece Architect Box",
+          "priceCents": 11800,
+          "weightGrams": 2450,
+          "options": {
+            "Set": "120 Pieces"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-monolith-notebook",
+      "categoryId": "cat-office-stationery",
+      "brandId": "brand-monolith",
+      "slug": "monolith-120gsm-dot-grid-notebook",
+      "name": "Monolith 120gsm Lay-Flat Dot Grid Notebook",
+      "shortDesc": "192 numbered fountain-pen-friendly pages with twin bookmark ribbons.",
+      "description": "Japanese 120gsm acid-free ivory paper resists ink bleed and ghosting, bound in a durable buckram cloth cover that opens 180° flat.",
+      "specs": {
+        "Paper": "120gsm Acid-Free Ivory",
+        "Pages": "192 Numbered Pages",
+        "Ruling": "5mm Subtle Dot Grid",
+        "Size": "A5 (148 x 210 mm)"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 156,
+      "tags": [
+        "notebook",
+        "stationery",
+        "dot-grid",
+        "office"
+      ],
+      "isBestSeller": true,
+      "createdAt": "2026-07-08T10:00:00Z",
+      "updatedAt": "2026-11-12T10:00:00Z",
+      "images": [
+        {
+          "id": "img-nb-1",
+          "url": "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80",
+          "alt": "Monolith Lay-Flat Dot Grid Notebook",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-nb-ind",
+          "productId": "prod-monolith-notebook",
+          "sku": "MNL-NB-A5-IND",
+          "title": "Indigo Cloth / A5",
+          "priceCents": 2600,
+          "weightGrams": 340,
+          "options": {
+            "Color": "Indigo Cloth",
+            "Format": "A5"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-nb-ash",
+          "productId": "prod-monolith-notebook",
+          "sku": "MNL-NB-A5-ASH",
+          "title": "Warm Ash / A5",
+          "priceCents": 2600,
+          "weightGrams": 340,
+          "options": {
+            "Color": "Warm Ash",
+            "Format": "A5"
+          },
+          "isDefault": false
+        },
+        {
+          "id": "var-nb-2pk",
+          "productId": "prod-monolith-notebook",
+          "sku": "MNL-NB-A5-2PK",
+          "title": "Studio Duo Pack (Indigo + Ash)",
+          "priceCents": 4600,
+          "compareAtCents": 5200,
+          "weightGrams": 680,
+          "options": {
+            "Color": "Duo Pack",
+            "Format": "A5 (2-Pack)"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-monolith-riser",
+      "categoryId": "cat-office-desk",
+      "brandId": "brand-monolith",
+      "slug": "monolith-aluminum-laptop-monitor-stand",
+      "name": "Monolith Anodized Desk Riser & Valet Tray",
+      "shortDesc": "Bead-blasted aluminum monitor shelf with cork-lined keyboard recess.",
+      "description": "Elevates displays by 4.2 inches for ergonomic eye-level posture while tucking a full-size mechanical keyboard and notebook cleanly underneath.",
+      "specs": {
+        "Material": "4mm 5052 Anodized Aluminum",
+        "Width": "540 mm",
+        "Load Rating": "20 kg",
+        "Feet": "Natural Portuguese Cork"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 91,
+      "tags": [
+        "desk",
+        "stand",
+        "ergonomic",
+        "aluminum"
+      ],
+      "isFeatured": true,
+      "createdAt": "2026-08-14T10:00:00Z",
+      "updatedAt": "2026-11-18T10:00:00Z",
+      "images": [
+        {
+          "id": "img-riser-1",
+          "url": "https://images.unsplash.com/photo-1593062096033-9a26b09da705?auto=format&fit=crop&w=900&q=80",
+          "alt": "Monolith Anodized Desk Riser",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-riser-slv",
+          "productId": "prod-monolith-riser",
+          "sku": "MNL-RSR-SLV",
+          "title": "Natural Silver",
+          "priceCents": 11900,
+          "weightGrams": 1840,
+          "options": {
+            "Finish": "Natural Silver"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-riser-blk",
+          "productId": "prod-monolith-riser",
+          "sku": "MNL-RSR-BLK",
+          "title": "Space Black",
+          "priceCents": 11900,
+          "weightGrams": 1840,
+          "options": {
+            "Finish": "Space Black"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-monolith-pen",
+      "categoryId": "cat-office-stationery",
+      "brandId": "brand-monolith",
+      "slug": "monolith-machined-brass-rollerball-pen",
+      "name": "Monolith Machined Rollerball Pen",
+      "shortDesc": "Precision-turned solid brass and titanium pocket pen with Schmidt ink refill.",
+      "description": "Balanced low center of gravity reduces wrist fatigue during long writing sessions, paired with a smooth ceramic rollerball cartridge.",
+      "specs": {
+        "Refill": "Schmidt P8126 Capless Rollerball",
+        "Tip Size": "0.6 mm",
+        "Length": "136 mm",
+        "Weight": "38 g (Brass) / 24 g (Titanium)"
+      },
+      "status": "active",
+      "ratingAvg": 4.8,
+      "ratingCount": 68,
+      "tags": [
+        "pen",
+        "brass",
+        "stationery"
+      ],
+      "createdAt": "2026-09-18T10:00:00Z",
+      "updatedAt": "2026-11-10T10:00:00Z",
+      "images": [
+        {
+          "id": "img-pen-1",
+          "url": "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=900&q=80",
+          "alt": "Monolith Machined Rollerball Pen",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-pen-brs",
+          "productId": "prod-monolith-pen",
+          "sku": "MNL-PEN-BRS",
+          "title": "Raw Machined Brass",
+          "priceCents": 5800,
+          "weightGrams": 38,
+          "options": {
+            "Material": "Solid Brass"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-pen-ti",
+          "productId": "prod-monolith-pen",
+          "sku": "MNL-PEN-TI",
+          "title": "Bead-Blasted Titanium",
+          "priceCents": 7800,
+          "weightGrams": 24,
+          "options": {
+            "Material": "Grade 5 Titanium"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-paws-leash",
+      "categoryId": "cat-pets-dog",
+      "brandId": "brand-paws",
+      "slug": "paws-meadow-waterproof-hands-free-leash",
+      "name": "Paws & Meadow Waterproof Hands-Free Leash",
+      "shortDesc": "Odor-proof BioThane webbing with solid brass swivel carabiner.",
+      "description": "Wipes clean in seconds after muddy trail hikes and converts effortlessly from a 6-foot handheld lead to a crossbody waist leash.",
+      "specs": {
+        "Length": "6 ft (Adjustable)",
+        "Webbing": "Genuine BioThane Coated",
+        "Hardware": "Solid Marine Brass",
+        "Pull Strength": "500 lbs"
+      },
+      "status": "active",
+      "ratingAvg": 4.9,
+      "ratingCount": 118,
+      "tags": [
+        "dog",
+        "leash",
+        "waterproof",
+        "pets"
+      ],
+      "isNewArrival": true,
+      "createdAt": "2026-09-14T10:00:00Z",
+      "updatedAt": "2026-11-17T10:00:00Z",
+      "images": [
+        {
+          "id": "img-leash-1",
+          "url": "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=900&q=80",
+          "alt": "Paws & Meadow Waterproof Dog Leash",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-leash-ter",
+          "productId": "prod-paws-leash",
+          "sku": "PMW-LSH-TER",
+          "title": "Terracotta",
+          "priceCents": 4800,
+          "weightGrams": 220,
+          "options": {
+            "Color": "Terracotta"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-leash-sag",
+          "productId": "prod-paws-leash",
+          "sku": "PMW-LSH-SAG",
+          "title": "Meadow Sage",
+          "priceCents": 4800,
+          "weightGrams": 220,
+          "options": {
+            "Color": "Meadow Sage"
+          },
+          "isDefault": false
+        }
+      ]
+    },
+    {
+      "id": "prod-paws-feeder",
+      "categoryId": "cat-pets-feeding",
+      "brandId": "brand-paws",
+      "slug": "paws-meadow-elevated-ceramic-pet-feeder",
+      "name": "Paws & Meadow Elevated Ceramic Feeder",
+      "shortDesc": "Heavy-walled stoneware bowl nestled in a sustainably sourced bamboo stand.",
+      "description": "Reduces neck strain during mealtime and resists tipping or sliding with silicone base pads. Ceramic bowl is dishwasher safe.",
+      "specs": {
+        "Material": "Lead-Free Stoneware + Bamboo",
+        "Stand Height": "14 cm",
+        "Care": "Dishwasher-Safe Bowl"
+      },
+      "status": "active",
+      "ratingAvg": 4.7,
+      "ratingCount": 54,
+      "tags": [
+        "pets",
+        "feeder",
+        "ceramic",
+        "dog",
+        "cat"
+      ],
+      "createdAt": "2026-08-22T10:00:00Z",
+      "updatedAt": "2026-11-06T10:00:00Z",
+      "images": [
+        {
+          "id": "img-feeder-1",
+          "url": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=80",
+          "alt": "Paws & Meadow Elevated Ceramic Pet Feeder",
+          "sortOrder": 1,
+          "isPrimary": true
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-feeder-sm",
+          "productId": "prod-paws-feeder",
+          "sku": "PMW-FDR-SM",
+          "title": "Small (16 oz / Cats & Small Dogs)",
+          "priceCents": 4200,
+          "weightGrams": 980,
+          "options": {
+            "Size": "Small (16 oz)"
+          },
+          "isDefault": true
+        },
+        {
+          "id": "var-feeder-lg",
+          "productId": "prod-paws-feeder",
+          "sku": "PMW-FDR-LG",
+          "title": "Large (40 oz / Medium-Large Dogs)",
+          "priceCents": 5600,
+          "weightGrams": 1480,
+          "options": {
+            "Size": "Large (40 oz)"
+          },
+          "isDefault": false
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "var-kova-anc-blk",
+      "productId": "prod-kova-anc",
+      "sku": "KOV-ANC-BLK",
+      "title": "Matte Obsidian",
+      "priceCents": 24900,
+      "compareAtCents": 29900,
+      "weightGrams": 265,
+      "options": {
+        "Color": "Matte Obsidian"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-kova-anc-slv",
+      "productId": "prod-kova-anc",
+      "sku": "KOV-ANC-SLV",
+      "title": "Brushed Silver",
+      "priceCents": 24900,
+      "compareAtCents": 29900,
+      "weightGrams": 265,
+      "options": {
+        "Color": "Brushed Silver"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-kova-anc-snd",
+      "productId": "prod-kova-anc",
+      "sku": "KOV-ANC-SND",
+      "title": "Warm Sand",
+      "priceCents": 25900,
+      "weightGrams": 265,
+      "options": {
+        "Color": "Warm Sand"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-mech75-tactile-gry",
+      "productId": "prod-kova-mech75",
+      "sku": "KOV-KB75-TAC-GRY",
+      "title": "Space Gray / Tactile Brown",
+      "priceCents": 16900,
+      "weightGrams": 1120,
+      "options": {
+        "Color": "Space Gray",
+        "Switch": "Tactile Brown"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-mech75-linear-gry",
+      "productId": "prod-kova-mech75",
+      "sku": "KOV-KB75-LIN-GRY",
+      "title": "Space Gray / Linear Red",
+      "priceCents": 16900,
+      "weightGrams": 1120,
+      "options": {
+        "Color": "Space Gray",
+        "Switch": "Linear Red"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-mech75-tactile-chk",
+      "productId": "prod-kova-mech75",
+      "sku": "KOV-KB75-TAC-CHK",
+      "title": "Chalk White / Tactile Brown",
+      "priceCents": 17900,
+      "weightGrams": 1120,
+      "options": {
+        "Color": "Chalk White",
+        "Switch": "Tactile Brown"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-halo-blk",
+      "productId": "prod-lumen-halo",
+      "sku": "LUM-HALO-BLK",
+      "title": "Anodized Black",
+      "priceCents": 13500,
+      "compareAtCents": 15500,
+      "weightGrams": 1450,
+      "options": {
+        "Finish": "Anodized Black"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-halo-slv",
+      "productId": "prod-lumen-halo",
+      "sku": "LUM-HALO-SLV",
+      "title": "Raw Aluminum",
+      "priceCents": 13500,
+      "weightGrams": 1450,
+      "options": {
+        "Finish": "Raw Aluminum"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-pack-blk",
+      "productId": "prod-northline-pack",
+      "sku": "NLC-BP22-BLK",
+      "title": "Jet Black",
+      "priceCents": 18500,
+      "weightGrams": 1080,
+      "options": {
+        "Color": "Jet Black"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-pack-olv",
+      "productId": "prod-northline-pack",
+      "sku": "NLC-BP22-OLV",
+      "title": "Ranger Olive",
+      "priceCents": 18500,
+      "weightGrams": 1080,
+      "options": {
+        "Color": "Ranger Olive"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-pack-nvy",
+      "productId": "prod-northline-pack",
+      "sku": "NLC-BP22-NVY",
+      "title": "Deep Navy",
+      "priceCents": 18500,
+      "weightGrams": 1080,
+      "options": {
+        "Color": "Deep Navy"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-gan100-wht",
+      "productId": "prod-circuitry-gan100",
+      "sku": "CIR-GAN100-WHT",
+      "title": "Glacier White (US Plug)",
+      "priceCents": 6900,
+      "compareAtCents": 8400,
+      "weightGrams": 205,
+      "options": {
+        "Color": "Glacier White"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-gan100-blk",
+      "productId": "prod-circuitry-gan100",
+      "sku": "CIR-GAN100-BLK",
+      "title": "Matte Charcoal (US Plug)",
+      "priceCents": 6900,
+      "compareAtCents": 8400,
+      "weightGrams": 205,
+      "options": {
+        "Color": "Matte Charcoal"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-pouch-slate",
+      "productId": "prod-northline-pouch",
+      "sku": "NLC-TCH-SLT",
+      "title": "Slate Gray",
+      "priceCents": 4400,
+      "weightGrams": 210,
+      "options": {
+        "Color": "Slate Gray"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-pouch-blk",
+      "productId": "prod-northline-pouch",
+      "sku": "NLC-TCH-BLK",
+      "title": "Obsidian Black",
+      "priceCents": 4400,
+      "weightGrams": 210,
+      "options": {
+        "Color": "Obsidian Black"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-tee-wht-m",
+      "productId": "prod-vespera-tee",
+      "sku": "VSP-TEE-WHT-M",
+      "title": "Chalk White / M",
+      "priceCents": 4200,
+      "weightGrams": 290,
+      "options": {
+        "Color": "Chalk White",
+        "Size": "M"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-tee-blk-l",
+      "productId": "prod-vespera-tee",
+      "sku": "VSP-TEE-BLK-L",
+      "title": "Washed Charcoal / L",
+      "priceCents": 4200,
+      "weightGrams": 310,
+      "options": {
+        "Color": "Washed Charcoal",
+        "Size": "L"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-tee-ind-m",
+      "productId": "prod-vespera-tee",
+      "sku": "VSP-TEE-IND-M",
+      "title": "Deep Indigo / M",
+      "priceCents": 4400,
+      "weightGrams": 290,
+      "options": {
+        "Color": "Deep Indigo",
+        "Size": "M"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-merino-oat-m",
+      "productId": "prod-vespera-merino",
+      "sku": "VSP-MER-OAT-M",
+      "title": "Heather Oat / M",
+      "priceCents": 12800,
+      "weightGrams": 420,
+      "options": {
+        "Color": "Heather Oat",
+        "Size": "M"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-merino-nvy-l",
+      "productId": "prod-vespera-merino",
+      "sku": "VSP-MER-NVY-L",
+      "title": "Midnight Navy / L",
+      "priceCents": 12800,
+      "weightGrams": 445,
+      "options": {
+        "Color": "Midnight Navy",
+        "Size": "L"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-shell-blk-m",
+      "productId": "prod-vespera-shell",
+      "sku": "VSP-SHL-BLK-M",
+      "title": "Carbon Black / M",
+      "priceCents": 22500,
+      "compareAtCents": 26000,
+      "weightGrams": 490,
+      "options": {
+        "Color": "Carbon Black",
+        "Size": "M"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-shell-mos-l",
+      "productId": "prod-vespera-shell",
+      "sku": "VSP-SHL-MOS-L",
+      "title": "Moss Green / L",
+      "priceCents": 22500,
+      "compareAtCents": 26000,
+      "weightGrams": 515,
+      "options": {
+        "Color": "Moss Green",
+        "Size": "L"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-book-design-hc",
+      "productId": "prod-alder-systems",
+      "sku": "ALD-DMI-HC",
+      "title": "Hardcover Edition",
+      "priceCents": 4800,
+      "weightGrams": 920,
+      "options": {
+        "Format": "Hardcover"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-book-design-pb",
+      "productId": "prod-alder-systems",
+      "sku": "ALD-DMI-PB",
+      "title": "Softcover Edition",
+      "priceCents": 3400,
+      "weightGrams": 640,
+      "options": {
+        "Format": "Softcover"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-book-cook-hc",
+      "productId": "prod-alder-ferment",
+      "sku": "ALD-SSP-HC",
+      "title": "Linen Hardcover",
+      "priceCents": 3900,
+      "weightGrams": 810,
+      "options": {
+        "Format": "Linen Hardcover"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-book-cook-signed",
+      "productId": "prod-alder-ferment",
+      "sku": "ALD-SSP-SG",
+      "title": "Signed Collector Print",
+      "priceCents": 5200,
+      "weightGrams": 830,
+      "options": {
+        "Format": "Signed Collector"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-kettle-blk",
+      "productId": "prod-hearth-kettle",
+      "sku": "HRT-KTL-BLK",
+      "title": "Matte Black / Walnut",
+      "priceCents": 16500,
+      "compareAtCents": 18500,
+      "weightGrams": 1380,
+      "options": {
+        "Finish": "Matte Black / Walnut"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-kettle-wht",
+      "productId": "prod-hearth-kettle",
+      "sku": "HRT-KTL-WHT",
+      "title": "Warm White / Maple",
+      "priceCents": 16500,
+      "compareAtCents": 18500,
+      "weightGrams": 1380,
+      "options": {
+        "Finish": "Warm White / Maple"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-grinder-blk",
+      "productId": "prod-hearth-grinder",
+      "sku": "HRT-GRD-BLK",
+      "title": "Matte Black",
+      "priceCents": 29500,
+      "weightGrams": 3900,
+      "options": {
+        "Finish": "Matte Black"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-grinder-slv",
+      "productId": "prod-hearth-grinder",
+      "sku": "HRT-GRD-SLV",
+      "title": "Brushed Steel",
+      "priceCents": 31000,
+      "weightGrams": 3900,
+      "options": {
+        "Finish": "Brushed Steel"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-sora-chalk",
+      "productId": "prod-sora-dinnerware",
+      "sku": "SOR-SET12-CHK",
+      "title": "Speckled Chalk",
+      "priceCents": 14800,
+      "weightGrams": 5400,
+      "options": {
+        "Glaze": "Speckled Chalk"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-sora-sage",
+      "productId": "prod-sora-dinnerware",
+      "sku": "SOR-SET12-SAG",
+      "title": "Eucalyptus Sage",
+      "priceCents": 14800,
+      "weightGrams": 5400,
+      "options": {
+        "Glaze": "Eucalyptus Sage"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-serum-30",
+      "productId": "prod-botanica-serum",
+      "sku": "BOT-SRM-30ML",
+      "title": "30 ml Standard",
+      "priceCents": 4600,
+      "weightGrams": 120,
+      "options": {
+        "Size": "30 ml"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-serum-50",
+      "productId": "prod-botanica-serum",
+      "sku": "BOT-SRM-50ML",
+      "title": "50 ml Value Refill",
+      "priceCents": 6800,
+      "compareAtCents": 7600,
+      "weightGrams": 175,
+      "options": {
+        "Size": "50 ml"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-wash-500",
+      "productId": "prod-botanica-cleanser",
+      "sku": "BOT-HNK-500",
+      "title": "500 ml Pump Bottle",
+      "priceCents": 3600,
+      "weightGrams": 590,
+      "options": {
+        "Size": "500 ml"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-wash-1000",
+      "productId": "prod-botanica-cleanser",
+      "sku": "BOT-HNK-1000",
+      "title": "1000 ml Aluminum Refill",
+      "priceCents": 5800,
+      "weightGrams": 1090,
+      "options": {
+        "Size": "1000 ml Refill"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-mat-ind",
+      "productId": "prod-aeroform-mat",
+      "sku": "AER-MAT-IND",
+      "title": "Midnight Indigo",
+      "priceCents": 9800,
+      "weightGrams": 2600,
+      "options": {
+        "Color": "Midnight Indigo"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-mat-slt",
+      "productId": "prod-aeroform-mat",
+      "sku": "AER-MAT-SLT",
+      "title": "Basalt Slate",
+      "priceCents": 9800,
+      "weightGrams": 2600,
+      "options": {
+        "Color": "Basalt Slate"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-flask-24-for",
+      "productId": "prod-trailpeak-flask",
+      "sku": "TRP-FLK-24-FOR",
+      "title": "24 oz / Forest Pine",
+      "priceCents": 3400,
+      "weightGrams": 340,
+      "options": {
+        "Size": "24 oz",
+        "Color": "Forest Pine"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-flask-32-obs",
+      "productId": "prod-trailpeak-flask",
+      "sku": "TRP-FLK-32-OBS",
+      "title": "32 oz / Obsidian",
+      "priceCents": 4000,
+      "weightGrams": 420,
+      "options": {
+        "Size": "32 oz",
+        "Color": "Obsidian"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-board-std",
+      "productId": "prod-tactile-archipelago",
+      "sku": "TPL-ARC-STD",
+      "title": "Standard Edition",
+      "priceCents": 4900,
+      "weightGrams": 1180,
+      "options": {
+        "Edition": "Standard"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-board-dlx",
+      "productId": "prod-tactile-archipelago",
+      "sku": "TPL-ARC-DLX",
+      "title": "Deluxe Wood Insert Edition",
+      "priceCents": 6900,
+      "weightGrams": 1520,
+      "options": {
+        "Edition": "Deluxe"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-stem-64",
+      "productId": "prod-tactile-blocks",
+      "sku": "TPL-MAG-64",
+      "title": "64-Piece Studio Box",
+      "priceCents": 7400,
+      "weightGrams": 1350,
+      "options": {
+        "Set": "64 Pieces"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-stem-120",
+      "productId": "prod-tactile-blocks",
+      "sku": "TPL-MAG-120",
+      "title": "120-Piece Architect Box",
+      "priceCents": 11800,
+      "weightGrams": 2450,
+      "options": {
+        "Set": "120 Pieces"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-nb-ind",
+      "productId": "prod-monolith-notebook",
+      "sku": "MNL-NB-A5-IND",
+      "title": "Indigo Cloth / A5",
+      "priceCents": 2600,
+      "weightGrams": 340,
+      "options": {
+        "Color": "Indigo Cloth",
+        "Format": "A5"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-nb-ash",
+      "productId": "prod-monolith-notebook",
+      "sku": "MNL-NB-A5-ASH",
+      "title": "Warm Ash / A5",
+      "priceCents": 2600,
+      "weightGrams": 340,
+      "options": {
+        "Color": "Warm Ash",
+        "Format": "A5"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-nb-2pk",
+      "productId": "prod-monolith-notebook",
+      "sku": "MNL-NB-A5-2PK",
+      "title": "Studio Duo Pack (Indigo + Ash)",
+      "priceCents": 4600,
+      "compareAtCents": 5200,
+      "weightGrams": 680,
+      "options": {
+        "Color": "Duo Pack",
+        "Format": "A5 (2-Pack)"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-riser-slv",
+      "productId": "prod-monolith-riser",
+      "sku": "MNL-RSR-SLV",
+      "title": "Natural Silver",
+      "priceCents": 11900,
+      "weightGrams": 1840,
+      "options": {
+        "Finish": "Natural Silver"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-riser-blk",
+      "productId": "prod-monolith-riser",
+      "sku": "MNL-RSR-BLK",
+      "title": "Space Black",
+      "priceCents": 11900,
+      "weightGrams": 1840,
+      "options": {
+        "Finish": "Space Black"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-pen-brs",
+      "productId": "prod-monolith-pen",
+      "sku": "MNL-PEN-BRS",
+      "title": "Raw Machined Brass",
+      "priceCents": 5800,
+      "weightGrams": 38,
+      "options": {
+        "Material": "Solid Brass"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-pen-ti",
+      "productId": "prod-monolith-pen",
+      "sku": "MNL-PEN-TI",
+      "title": "Bead-Blasted Titanium",
+      "priceCents": 7800,
+      "weightGrams": 24,
+      "options": {
+        "Material": "Grade 5 Titanium"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-leash-ter",
+      "productId": "prod-paws-leash",
+      "sku": "PMW-LSH-TER",
+      "title": "Terracotta",
+      "priceCents": 4800,
+      "weightGrams": 220,
+      "options": {
+        "Color": "Terracotta"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-leash-sag",
+      "productId": "prod-paws-leash",
+      "sku": "PMW-LSH-SAG",
+      "title": "Meadow Sage",
+      "priceCents": 4800,
+      "weightGrams": 220,
+      "options": {
+        "Color": "Meadow Sage"
+      },
+      "isDefault": false
+    },
+    {
+      "id": "var-feeder-sm",
+      "productId": "prod-paws-feeder",
+      "sku": "PMW-FDR-SM",
+      "title": "Small (16 oz / Cats & Small Dogs)",
+      "priceCents": 4200,
+      "weightGrams": 980,
+      "options": {
+        "Size": "Small (16 oz)"
+      },
+      "isDefault": true
+    },
+    {
+      "id": "var-feeder-lg",
+      "productId": "prod-paws-feeder",
+      "sku": "PMW-FDR-LG",
+      "title": "Large (40 oz / Medium-Large Dogs)",
+      "priceCents": 5600,
+      "weightGrams": 1480,
+      "options": {
+        "Size": "Large (40 oz)"
+      },
+      "isDefault": false
+    }
+  ],
+  "warehouses": [
+    {
+      "id": "wh-ewr",
+      "code": "EWR-01",
+      "name": "Newark East Fulfillment Center",
+      "city": "Newark",
+      "state": "NJ",
+      "isPrimary": true
+    },
+    {
+      "id": "wh-dfw",
+      "code": "DFW-02",
+      "name": "Dallas Central Distribution Hub",
+      "city": "Dallas",
+      "state": "TX",
+      "isPrimary": true
+    },
+    {
+      "id": "wh-rno",
+      "code": "RNO-03",
+      "name": "Reno West Coast Depot",
+      "city": "Reno",
+      "state": "NV",
+      "isPrimary": false
+    }
+  ],
+  "inventoryLevels": [
+    {
+      "id": "inv-var-kova-anc-blk-ewr",
+      "variantId": "var-kova-anc-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 24,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-kova-anc-blk-rno",
+      "variantId": "var-kova-anc-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 12,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-kova-anc-slv-ewr",
+      "variantId": "var-kova-anc-slv",
+      "warehouseId": "wh-dfw",
+      "onHand": 37,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-kova-anc-snd-ewr",
+      "variantId": "var-kova-anc-snd",
+      "warehouseId": "wh-ewr",
+      "onHand": 6,
+      "reserved": 2,
+      "reorderPoint": 15,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-kova-anc-snd-rno",
+      "variantId": "var-kova-anc-snd",
+      "warehouseId": "wh-rno",
+      "onHand": 0,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-mech75-tactile-gry-ewr",
+      "variantId": "var-mech75-tactile-gry",
+      "warehouseId": "wh-dfw",
+      "onHand": 63,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-mech75-linear-gry-ewr",
+      "variantId": "var-mech75-linear-gry",
+      "warehouseId": "wh-ewr",
+      "onHand": 31,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-mech75-linear-gry-rno",
+      "variantId": "var-mech75-linear-gry",
+      "warehouseId": "wh-rno",
+      "onHand": 15,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-mech75-tactile-chk-ewr",
+      "variantId": "var-mech75-tactile-chk",
+      "warehouseId": "wh-dfw",
+      "onHand": 4,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-halo-blk-ewr",
+      "variantId": "var-halo-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 57,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-halo-blk-rno",
+      "variantId": "var-halo-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 29,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-halo-slv-ewr",
+      "variantId": "var-halo-slv",
+      "warehouseId": "wh-dfw",
+      "onHand": 25,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pack-blk-ewr",
+      "variantId": "var-pack-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 38,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pack-blk-rno",
+      "variantId": "var-pack-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 18,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pack-olv-ewr",
+      "variantId": "var-pack-olv",
+      "warehouseId": "wh-dfw",
+      "onHand": 8,
+      "reserved": 3,
+      "reorderPoint": 15,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pack-nvy-ewr",
+      "variantId": "var-pack-nvy",
+      "warehouseId": "wh-ewr",
+      "onHand": 64,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pack-nvy-rno",
+      "variantId": "var-pack-nvy",
+      "warehouseId": "wh-rno",
+      "onHand": 32,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-gan100-wht-ewr",
+      "variantId": "var-gan100-wht",
+      "warehouseId": "wh-dfw",
+      "onHand": 32,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-gan100-blk-ewr",
+      "variantId": "var-gan100-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 45,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-gan100-blk-rno",
+      "variantId": "var-gan100-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 21,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pouch-slate-ewr",
+      "variantId": "var-pouch-slate",
+      "warehouseId": "wh-dfw",
+      "onHand": 58,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pouch-blk-ewr",
+      "variantId": "var-pouch-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 26,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pouch-blk-rno",
+      "variantId": "var-pouch-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 35,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-tee-wht-m-ewr",
+      "variantId": "var-tee-wht-m",
+      "warehouseId": "wh-dfw",
+      "onHand": 39,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-tee-blk-l-ewr",
+      "variantId": "var-tee-blk-l",
+      "warehouseId": "wh-ewr",
+      "onHand": 52,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-tee-blk-l-rno",
+      "variantId": "var-tee-blk-l",
+      "warehouseId": "wh-rno",
+      "onHand": 24,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-tee-ind-m-ewr",
+      "variantId": "var-tee-ind-m",
+      "warehouseId": "wh-dfw",
+      "onHand": 65,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-merino-oat-m-ewr",
+      "variantId": "var-merino-oat-m",
+      "warehouseId": "wh-ewr",
+      "onHand": 33,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-merino-oat-m-rno",
+      "variantId": "var-merino-oat-m",
+      "warehouseId": "wh-rno",
+      "onHand": 13,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-merino-nvy-l-ewr",
+      "variantId": "var-merino-nvy-l",
+      "warehouseId": "wh-dfw",
+      "onHand": 46,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-shell-blk-m-ewr",
+      "variantId": "var-shell-blk-m",
+      "warehouseId": "wh-ewr",
+      "onHand": 59,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-shell-blk-m-rno",
+      "variantId": "var-shell-blk-m",
+      "warehouseId": "wh-rno",
+      "onHand": 27,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-shell-mos-l-ewr",
+      "variantId": "var-shell-mos-l",
+      "warehouseId": "wh-dfw",
+      "onHand": 5,
+      "reserved": 2,
+      "reorderPoint": 10,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-book-design-hc-ewr",
+      "variantId": "var-book-design-hc",
+      "warehouseId": "wh-ewr",
+      "onHand": 40,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-book-design-hc-rno",
+      "variantId": "var-book-design-hc",
+      "warehouseId": "wh-rno",
+      "onHand": 16,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-book-design-pb-ewr",
+      "variantId": "var-book-design-pb",
+      "warehouseId": "wh-dfw",
+      "onHand": 53,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-book-cook-hc-ewr",
+      "variantId": "var-book-cook-hc",
+      "warehouseId": "wh-ewr",
+      "onHand": 66,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-book-cook-hc-rno",
+      "variantId": "var-book-cook-hc",
+      "warehouseId": "wh-rno",
+      "onHand": 30,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-book-cook-signed-ewr",
+      "variantId": "var-book-cook-signed",
+      "warehouseId": "wh-dfw",
+      "onHand": 34,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-kettle-blk-ewr",
+      "variantId": "var-kettle-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 47,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-kettle-blk-rno",
+      "variantId": "var-kettle-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 19,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-kettle-wht-ewr",
+      "variantId": "var-kettle-wht",
+      "warehouseId": "wh-dfw",
+      "onHand": 60,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-grinder-blk-ewr",
+      "variantId": "var-grinder-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 28,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-grinder-blk-rno",
+      "variantId": "var-grinder-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 33,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-grinder-slv-ewr",
+      "variantId": "var-grinder-slv",
+      "warehouseId": "wh-dfw",
+      "onHand": 3,
+      "reserved": 1,
+      "reorderPoint": 10,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-sora-chalk-ewr",
+      "variantId": "var-sora-chalk",
+      "warehouseId": "wh-ewr",
+      "onHand": 54,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-sora-chalk-rno",
+      "variantId": "var-sora-chalk",
+      "warehouseId": "wh-rno",
+      "onHand": 22,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-sora-sage-ewr",
+      "variantId": "var-sora-sage",
+      "warehouseId": "wh-dfw",
+      "onHand": 67,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-serum-30-ewr",
+      "variantId": "var-serum-30",
+      "warehouseId": "wh-ewr",
+      "onHand": 35,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-serum-30-rno",
+      "variantId": "var-serum-30",
+      "warehouseId": "wh-rno",
+      "onHand": 36,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-serum-50-ewr",
+      "variantId": "var-serum-50",
+      "warehouseId": "wh-dfw",
+      "onHand": 48,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-wash-500-ewr",
+      "variantId": "var-wash-500",
+      "warehouseId": "wh-ewr",
+      "onHand": 61,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-wash-500-rno",
+      "variantId": "var-wash-500",
+      "warehouseId": "wh-rno",
+      "onHand": 25,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-wash-1000-ewr",
+      "variantId": "var-wash-1000",
+      "warehouseId": "wh-dfw",
+      "onHand": 29,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-mat-ind-ewr",
+      "variantId": "var-mat-ind",
+      "warehouseId": "wh-ewr",
+      "onHand": 42,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-mat-ind-rno",
+      "variantId": "var-mat-ind",
+      "warehouseId": "wh-rno",
+      "onHand": 14,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-mat-slt-ewr",
+      "variantId": "var-mat-slt",
+      "warehouseId": "wh-dfw",
+      "onHand": 55,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-flask-24-for-ewr",
+      "variantId": "var-flask-24-for",
+      "warehouseId": "wh-ewr",
+      "onHand": 68,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-flask-24-for-rno",
+      "variantId": "var-flask-24-for",
+      "warehouseId": "wh-rno",
+      "onHand": 28,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-flask-32-obs-ewr",
+      "variantId": "var-flask-32-obs",
+      "warehouseId": "wh-dfw",
+      "onHand": 36,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-board-std-ewr",
+      "variantId": "var-board-std",
+      "warehouseId": "wh-ewr",
+      "onHand": 49,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-board-std-rno",
+      "variantId": "var-board-std",
+      "warehouseId": "wh-rno",
+      "onHand": 17,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-board-dlx-ewr",
+      "variantId": "var-board-dlx",
+      "warehouseId": "wh-dfw",
+      "onHand": 4,
+      "reserved": 0,
+      "reorderPoint": 10,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-stem-64-ewr",
+      "variantId": "var-stem-64",
+      "warehouseId": "wh-ewr",
+      "onHand": 30,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-stem-64-rno",
+      "variantId": "var-stem-64",
+      "warehouseId": "wh-rno",
+      "onHand": 31,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-stem-120-ewr",
+      "variantId": "var-stem-120",
+      "warehouseId": "wh-dfw",
+      "onHand": 43,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-nb-ind-ewr",
+      "variantId": "var-nb-ind",
+      "warehouseId": "wh-ewr",
+      "onHand": 56,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-nb-ind-rno",
+      "variantId": "var-nb-ind",
+      "warehouseId": "wh-rno",
+      "onHand": 20,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-nb-ash-ewr",
+      "variantId": "var-nb-ash",
+      "warehouseId": "wh-dfw",
+      "onHand": 24,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-nb-2pk-ewr",
+      "variantId": "var-nb-2pk",
+      "warehouseId": "wh-ewr",
+      "onHand": 37,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-nb-2pk-rno",
+      "variantId": "var-nb-2pk",
+      "warehouseId": "wh-rno",
+      "onHand": 34,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-riser-slv-ewr",
+      "variantId": "var-riser-slv",
+      "warehouseId": "wh-dfw",
+      "onHand": 50,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-riser-blk-ewr",
+      "variantId": "var-riser-blk",
+      "warehouseId": "wh-ewr",
+      "onHand": 63,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-riser-blk-rno",
+      "variantId": "var-riser-blk",
+      "warehouseId": "wh-rno",
+      "onHand": 23,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pen-brs-ewr",
+      "variantId": "var-pen-brs",
+      "warehouseId": "wh-dfw",
+      "onHand": 31,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pen-ti-ewr",
+      "variantId": "var-pen-ti",
+      "warehouseId": "wh-ewr",
+      "onHand": 7,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-pen-ti-rno",
+      "variantId": "var-pen-ti",
+      "warehouseId": "wh-rno",
+      "onHand": 0,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-leash-ter-ewr",
+      "variantId": "var-leash-ter",
+      "warehouseId": "wh-dfw",
+      "onHand": 57,
+      "reserved": 3,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-leash-sag-ewr",
+      "variantId": "var-leash-sag",
+      "warehouseId": "wh-ewr",
+      "onHand": 25,
+      "reserved": 0,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-leash-sag-rno",
+      "variantId": "var-leash-sag",
+      "warehouseId": "wh-rno",
+      "onHand": 26,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-feeder-sm-ewr",
+      "variantId": "var-feeder-sm",
+      "warehouseId": "wh-dfw",
+      "onHand": 38,
+      "reserved": 1,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-feeder-lg-ewr",
+      "variantId": "var-feeder-lg",
+      "warehouseId": "wh-ewr",
+      "onHand": 51,
+      "reserved": 2,
+      "reorderPoint": 12,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "inv-var-feeder-lg-rno",
+      "variantId": "var-feeder-lg",
+      "warehouseId": "wh-rno",
+      "onHand": 15,
+      "reserved": 0,
+      "reorderPoint": 8,
+      "updatedAt": "2026-11-24T12:00:00Z"
+    }
+  ],
+  "inventoryMovements": [
+    {
+      "id": "mov-001",
+      "variantId": "var-kova-anc-blk",
+      "warehouseId": "wh-ewr",
+      "type": "restock",
+      "quantityDelta": 50,
+      "reason": "PO-2026-884 Supplier replenishment",
+      "referenceId": "PO-2026-884",
+      "actorId": "staff-04",
+      "createdAt": "2026-11-12T09:15:00Z"
+    },
+    {
+      "id": "mov-002",
+      "variantId": "var-kova-anc-blk",
+      "warehouseId": "wh-ewr",
+      "type": "reserve",
+      "quantityDelta": -1,
+      "reason": "Order placement hold",
+      "referenceId": "SM-100245",
+      "actorId": "system",
+      "createdAt": "2026-11-18T14:22:00Z"
+    },
+    {
+      "id": "mov-003",
+      "variantId": "var-kova-anc-blk",
+      "warehouseId": "wh-ewr",
+      "type": "commit",
+      "quantityDelta": -1,
+      "reason": "Shipment packed and dispatched",
+      "referenceId": "SM-100245",
+      "actorId": "staff-05",
+      "createdAt": "2026-11-19T10:05:00Z"
+    },
+    {
+      "id": "mov-004",
+      "variantId": "var-pack-blk",
+      "warehouseId": "wh-dfw",
+      "type": "transfer_out",
+      "quantityDelta": -10,
+      "reason": "Rebalance inventory to Reno depot",
+      "referenceId": "TRF-409",
+      "actorId": "staff-04",
+      "createdAt": "2026-11-20T15:30:00Z"
+    },
+    {
+      "id": "mov-005",
+      "variantId": "var-pack-blk",
+      "warehouseId": "wh-rno",
+      "type": "transfer_in",
+      "quantityDelta": 10,
+      "reason": "Received stock transfer from Dallas hub",
+      "referenceId": "TRF-409",
+      "actorId": "staff-04",
+      "createdAt": "2026-11-22T11:45:00Z"
+    },
+    {
+      "id": "mov-006",
+      "variantId": "var-tee-wht-m",
+      "warehouseId": "wh-ewr",
+      "type": "release",
+      "quantityDelta": 2,
+      "reason": "Customer cancelled order prior to fulfillment",
+      "referenceId": "SM-100249",
+      "actorId": "system",
+      "createdAt": "2026-11-22T17:10:00Z"
+    },
+    {
+      "id": "mov-007",
+      "variantId": "var-kettle-blk",
+      "warehouseId": "wh-ewr",
+      "type": "return_restock",
+      "quantityDelta": 1,
+      "reason": "RMA-10011 inspected like_new and returned to shelf",
+      "referenceId": "RMA-10011",
+      "actorId": "staff-05",
+      "createdAt": "2026-11-23T13:20:00Z"
+    },
+    {
+      "id": "mov-008",
+      "variantId": "var-grinder-slv",
+      "warehouseId": "wh-dfw",
+      "type": "adjust",
+      "quantityDelta": -2,
+      "reason": "Cycle count discrepancy correction",
+      "referenceId": "CC-2026-11",
+      "actorId": "staff-04",
+      "createdAt": "2026-11-24T08:40:00Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "cust-01",
+      "email": "customer@example.com",
+      "fullName": "Clara Vance",
+      "phone": "(212) 555-0148",
+      "userType": "customer",
+      "status": "active",
+      "mfaEnabled": false,
+      "createdAt": "2026-04-10T14:00:00Z",
+      "lastLoginAt": "2026-11-25T09:12:00Z"
+    },
+    {
+      "id": "cust-02",
+      "email": "julian.mercer@example.com",
+      "fullName": "Julian Mercer",
+      "phone": "(512) 555-0192",
+      "userType": "customer",
+      "status": "active",
+      "createdAt": "2026-05-19T11:30:00Z",
+      "lastLoginAt": "2026-11-23T18:40:00Z"
+    },
+    {
+      "id": "cust-03",
+      "email": "naomi.takahashi@example.com",
+      "fullName": "Naomi Takahashi",
+      "phone": "(206) 555-0174",
+      "userType": "customer",
+      "status": "active",
+      "createdAt": "2026-06-08T16:20:00Z",
+      "lastLoginAt": "2026-11-21T21:05:00Z"
+    },
+    {
+      "id": "cust-04",
+      "email": "david.okafor@example.com",
+      "fullName": "David Okafor",
+      "phone": "(312) 555-0165",
+      "userType": "customer",
+      "status": "suspended",
+      "createdAt": "2026-07-02T08:45:00Z",
+      "lastLoginAt": "2026-10-14T12:10:00Z"
+    },
+    {
+      "id": "staff-01",
+      "email": "alex.chen@shopmate.com",
+      "fullName": "Alex Chen",
+      "phone": "(973) 555-0101",
+      "userType": "staff",
+      "status": "active",
+      "staffRole": "super_admin",
+      "permissions": [
+        "dashboard",
+        "orders",
+        "fulfillment",
+        "returns",
+        "catalog",
+        "inventory",
+        "customers",
+        "support",
+        "reviews",
+        "cms",
+        "analytics",
+        "ai_usage",
+        "ai_prompts",
+        "staff",
+        "audit_logs",
+        "settings"
+      ],
+      "mfaEnabled": true,
+      "createdAt": "2026-01-15T09:00:00Z",
+      "lastLoginAt": "2026-11-25T08:00:00Z"
+    },
+    {
+      "id": "staff-02",
+      "email": "maya.patel@shopmate.com",
+      "fullName": "Maya Patel",
+      "phone": "(973) 555-0102",
+      "userType": "staff",
+      "status": "active",
+      "staffRole": "store_manager",
+      "permissions": [
+        "dashboard",
+        "orders",
+        "fulfillment",
+        "returns",
+        "catalog",
+        "inventory",
+        "customers",
+        "support",
+        "reviews",
+        "cms",
+        "analytics",
+        "ai_usage",
+        "audit_logs"
+      ],
+      "mfaEnabled": true,
+      "createdAt": "2026-01-20T09:00:00Z",
+      "lastLoginAt": "2026-11-25T08:30:00Z"
+    },
+    {
+      "id": "staff-03",
+      "email": "liam.brooks@shopmate.com",
+      "fullName": "Liam Brooks",
+      "userType": "staff",
+      "status": "active",
+      "staffRole": "catalog",
+      "permissions": [
+        "dashboard",
+        "catalog",
+        "reviews",
+        "cms"
+      ],
+      "mfaEnabled": true,
+      "createdAt": "2026-02-05T10:00:00Z",
+      "lastLoginAt": "2026-11-24T17:15:00Z"
+    },
+    {
+      "id": "staff-04",
+      "email": "sofia.reyes@shopmate.com",
+      "fullName": "Sofia Reyes",
+      "userType": "staff",
+      "status": "active",
+      "staffRole": "inventory",
+      "permissions": [
+        "dashboard",
+        "inventory",
+        "catalog",
+        "fulfillment",
+        "analytics"
+      ],
+      "mfaEnabled": true,
+      "createdAt": "2026-02-12T10:00:00Z",
+      "lastLoginAt": "2026-11-25T07:50:00Z"
+    },
+    {
+      "id": "staff-05",
+      "email": "marcus.cole@shopmate.com",
+      "fullName": "Marcus Cole",
+      "userType": "staff",
+      "status": "active",
+      "staffRole": "fulfillment",
+      "permissions": [
+        "dashboard",
+        "orders",
+        "fulfillment",
+        "returns",
+        "inventory"
+      ],
+      "mfaEnabled": false,
+      "createdAt": "2026-03-01T10:00:00Z",
+      "lastLoginAt": "2026-11-25T08:45:00Z"
+    },
+    {
+      "id": "staff-06",
+      "email": "hannah.kim@shopmate.com",
+      "fullName": "Hannah Kim",
+      "userType": "staff",
+      "status": "active",
+      "staffRole": "support",
+      "permissions": [
+        "dashboard",
+        "orders",
+        "returns",
+        "customers",
+        "support",
+        "reviews"
+      ],
+      "mfaEnabled": true,
+      "createdAt": "2026-03-18T10:00:00Z",
+      "lastLoginAt": "2026-11-25T09:05:00Z"
+    },
+    {
+      "id": "staff-07",
+      "email": "devon.wright@shopmate.com",
+      "fullName": "Devon Wright",
+      "userType": "staff",
+      "status": "active",
+      "staffRole": "analyst",
+      "permissions": [
+        "dashboard",
+        "orders",
+        "inventory",
+        "customers",
+        "analytics",
+        "ai_usage",
+        "audit_logs"
+      ],
+      "mfaEnabled": true,
+      "createdAt": "2026-04-02T10:00:00Z",
+      "lastLoginAt": "2026-11-24T19:20:00Z"
+    },
+    {
+      "id": "staff-08",
+      "email": "elena.morales@shopmate.com",
+      "fullName": "Elena Morales",
+      "userType": "staff",
+      "status": "invited",
+      "staffRole": "support",
+      "permissions": [
+        "dashboard",
+        "orders",
+        "returns",
+        "customers",
+        "support",
+        "reviews"
+      ],
+      "mfaEnabled": false,
+      "createdAt": "2026-11-22T15:00:00Z"
+    }
+  ],
+  "addresses": [
+    {
+      "id": "addr-01",
+      "userId": "cust-01",
+      "label": "Home Loft",
+      "fullName": "Clara Vance",
+      "line1": "418 Mercer St",
+      "line2": "Apt 4B",
+      "city": "New York",
+      "state": "NY",
+      "postalCode": "10013",
+      "country": "US",
+      "phone": "(212) 555-0148",
+      "isDefault": true
+    },
+    {
+      "id": "addr-02",
+      "userId": "cust-01",
+      "label": "Studio Office",
+      "fullName": "Clara Vance",
+      "line1": "75 Crosby St",
+      "line2": "Suite 302",
+      "city": "New York",
+      "state": "NY",
+      "postalCode": "10012",
+      "country": "US",
+      "phone": "(212) 555-0148",
+      "isDefault": false
+    },
+    {
+      "id": "addr-03",
+      "userId": "cust-02",
+      "label": "Primary",
+      "fullName": "Julian Mercer",
+      "line1": "1904 S Congress Ave",
+      "city": "Austin",
+      "state": "TX",
+      "postalCode": "78704",
+      "country": "US",
+      "phone": "(512) 555-0192",
+      "isDefault": true
+    },
+    {
+      "id": "addr-04",
+      "userId": "cust-03",
+      "label": "Home",
+      "fullName": "Naomi Takahashi",
+      "line1": "2815 Ballard Ave NW",
+      "city": "Seattle",
+      "state": "WA",
+      "postalCode": "98107",
+      "country": "US",
+      "phone": "(206) 555-0174",
+      "isDefault": true
+    },
+    {
+      "id": "addr-05",
+      "userId": "cust-04",
+      "label": "Apartment",
+      "fullName": "David Okafor",
+      "line1": "1420 N Milwaukee Ave",
+      "line2": "Unit 5A",
+      "city": "Chicago",
+      "state": "IL",
+      "postalCode": "60622",
+      "country": "US",
+      "phone": "(312) 555-0165",
+      "isDefault": true
+    }
+  ],
+  "shippingMethods": [
+    {
+      "id": "ship-standard",
+      "name": "Standard Ground",
+      "carrier": "USPS",
+      "estimatedDays": "4–6 business days",
+      "priceCents": 699,
+      "description": "Reliable ground delivery across all 50 US states."
+    },
+    {
+      "id": "ship-express",
+      "name": "Express Two-Day",
+      "carrier": "UPS",
+      "estimatedDays": "2 business days",
+      "priceCents": 1499,
+      "description": "Guaranteed 2-day air delivery with real-time tracking."
+    },
+    {
+      "id": "ship-overnight",
+      "name": "Priority Overnight",
+      "carrier": "FedEx",
+      "estimatedDays": "1 business day",
+      "priceCents": 2899,
+      "description": "Next-morning priority courier delivery by 10:30 AM."
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-100241",
+      "orderNumber": "SM-100241",
+      "customerId": "cust-01",
+      "customerEmail": "customer@example.com",
+      "customerName": "Clara Vance",
+      "status": "completed",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "fulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-01",
+        "label": "Home Loft",
+        "fullName": "Clara Vance",
+        "line1": "418 Mercer St",
+        "line2": "Apt 4B",
+        "city": "New York",
+        "state": "NY",
+        "postalCode": "10013",
+        "country": "US",
+        "phone": "(212) 555-0148"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-241-1",
+          "orderId": "ord-100241",
+          "productId": "prod-hearth-kettle",
+          "variantId": "var-kettle-blk",
+          "sku": "HRT-KTL-BLK",
+          "productName": "Hearthstone Precision Gooseneck Electric Kettle",
+          "variantTitle": "Matte Black / Walnut",
+          "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 16500,
+          "quantity": 1,
+          "totalCents": 16500,
+          "fulfilledQuantity": 1
+        },
+        {
+          "id": "oi-241-2",
+          "orderId": "ord-100241",
+          "productId": "prod-monolith-notebook",
+          "variantId": "var-nb-ind",
+          "sku": "MNL-NB-A5-IND",
+          "productName": "Monolith 120gsm Lay-Flat Dot Grid Notebook",
+          "variantTitle": "Indigo Cloth / A5",
+          "imageUrl": "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 2600,
+          "quantity": 2,
+          "totalCents": 5200,
+          "fulfilledQuantity": 2
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-241-1",
+          "status": "pending",
+          "note": "Order placed by customer",
+          "actorName": "Clara Vance",
+          "createdAt": "2026-10-28T14:00:00Z"
+        },
+        {
+          "id": "sh-241-2",
+          "status": "confirmed",
+          "note": "Payment captured via card ending 4242",
+          "actorName": "System",
+          "createdAt": "2026-10-28T14:01:00Z"
+        },
+        {
+          "id": "sh-241-3",
+          "status": "shipped",
+          "note": "Dispatched from EWR-01 via USPS",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-10-29T11:20:00Z"
+        },
+        {
+          "id": "sh-241-4",
+          "status": "delivered",
+          "note": "Delivered to front desk",
+          "actorName": "USPS",
+          "createdAt": "2026-11-01T15:40:00Z"
+        },
+        {
+          "id": "sh-241-5",
+          "status": "completed",
+          "note": "Return window closed cleanly",
+          "actorName": "System",
+          "createdAt": "2026-11-15T00:00:00Z"
+        }
+      ],
+      "subtotalCents": 21700,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 22399,
+      "createdAt": "2026-10-28T14:00:00Z",
+      "updatedAt": "2026-11-15T00:00:00Z"
+    },
+    {
+      "id": "ord-100242",
+      "orderNumber": "SM-100242",
+      "customerId": "cust-01",
+      "customerEmail": "customer@example.com",
+      "customerName": "Clara Vance",
+      "status": "delivered",
+      "paymentStatus": "partially_refunded",
+      "fulfillmentStatus": "partially_returned",
+      "shippingAddressSnapshot": {
+        "id": "addr-02",
+        "label": "Studio Office",
+        "fullName": "Clara Vance",
+        "line1": "75 Crosby St",
+        "line2": "Suite 302",
+        "city": "New York",
+        "state": "NY",
+        "postalCode": "10012",
+        "country": "US",
+        "phone": "(212) 555-0148"
+      },
+      "shippingMethodId": "ship-express",
+      "shippingMethodName": "Express Two-Day",
+      "items": [
+        {
+          "id": "oi-242-1",
+          "orderId": "ord-100242",
+          "productId": "prod-lumen-halo",
+          "variantId": "var-halo-blk",
+          "sku": "LUM-HALO-BLK",
+          "productName": "LumenCraft Halo Circadian Desk Lamp",
+          "variantTitle": "Anodized Black",
+          "imageUrl": "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 13500,
+          "quantity": 1,
+          "totalCents": 13500,
+          "fulfilledQuantity": 1
+        },
+        {
+          "id": "oi-242-2",
+          "orderId": "ord-100242",
+          "productId": "prod-circuitry-gan100",
+          "variantId": "var-gan100-wht",
+          "sku": "CIR-GAN100-WHT",
+          "productName": "Circuitry 100W 4-Port GaN Fast Charger",
+          "variantTitle": "Glacier White (US Plug)",
+          "imageUrl": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 6900,
+          "quantity": 1,
+          "totalCents": 6900,
+          "fulfilledQuantity": 1
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-242-1",
+          "status": "pending",
+          "note": "Order placed",
+          "actorName": "Clara Vance",
+          "createdAt": "2026-11-04T10:15:00Z"
+        },
+        {
+          "id": "sh-242-2",
+          "status": "confirmed",
+          "note": "Payment verified",
+          "actorName": "System",
+          "createdAt": "2026-11-04T10:16:00Z"
+        },
+        {
+          "id": "sh-242-3",
+          "status": "shipped",
+          "note": "Shipped via UPS 2-Day",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-05T09:00:00Z"
+        },
+        {
+          "id": "sh-242-4",
+          "status": "delivered",
+          "note": "Signed by reception",
+          "actorName": "UPS",
+          "createdAt": "2026-11-07T13:10:00Z"
+        }
+      ],
+      "subtotalCents": 20400,
+      "shippingCents": 1499,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 21899,
+      "createdAt": "2026-11-04T10:15:00Z",
+      "updatedAt": "2026-11-23T13:30:00Z"
+    },
+    {
+      "id": "ord-100243",
+      "orderNumber": "SM-100243",
+      "customerId": "cust-02",
+      "customerEmail": "julian.mercer@example.com",
+      "customerName": "Julian Mercer",
+      "status": "delivered",
+      "paymentStatus": "refunded",
+      "fulfillmentStatus": "returned",
+      "shippingAddressSnapshot": {
+        "id": "addr-03",
+        "label": "Primary",
+        "fullName": "Julian Mercer",
+        "line1": "1904 S Congress Ave",
+        "city": "Austin",
+        "state": "TX",
+        "postalCode": "78704",
+        "country": "US",
+        "phone": "(512) 555-0192"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-243-1",
+          "orderId": "ord-100243",
+          "productId": "prod-vespera-shell",
+          "variantId": "var-shell-blk-m",
+          "sku": "VSP-SHL-BLK-M",
+          "productName": "Vespera 3-Layer All-Weather Field Jacket",
+          "variantTitle": "Carbon Black / M",
+          "imageUrl": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 22500,
+          "quantity": 1,
+          "totalCents": 22500,
+          "fulfilledQuantity": 1
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-243-1",
+          "status": "confirmed",
+          "note": "Payment settled",
+          "actorName": "System",
+          "createdAt": "2026-11-06T12:00:00Z"
+        },
+        {
+          "id": "sh-243-2",
+          "status": "shipped",
+          "note": "Dispatched from DFW-02",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-07T09:15:00Z"
+        },
+        {
+          "id": "sh-243-3",
+          "status": "delivered",
+          "note": "Left at porch",
+          "actorName": "FedEx",
+          "createdAt": "2026-11-09T14:50:00Z"
+        }
+      ],
+      "subtotalCents": 22500,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 23199,
+      "createdAt": "2026-11-06T12:00:00Z",
+      "updatedAt": "2026-11-21T16:00:00Z"
+    },
+    {
+      "id": "ord-100244",
+      "orderNumber": "SM-100244",
+      "customerId": "cust-01",
+      "customerEmail": "customer@example.com",
+      "customerName": "Clara Vance",
+      "status": "partially_shipped",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "partially_fulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-01",
+        "label": "Home Loft",
+        "fullName": "Clara Vance",
+        "line1": "418 Mercer St",
+        "line2": "Apt 4B",
+        "city": "New York",
+        "state": "NY",
+        "postalCode": "10013",
+        "country": "US",
+        "phone": "(212) 555-0148"
+      },
+      "shippingMethodId": "ship-express",
+      "shippingMethodName": "Express Two-Day",
+      "items": [
+        {
+          "id": "oi-244-1",
+          "orderId": "ord-100244",
+          "productId": "prod-northline-pack",
+          "variantId": "var-pack-blk",
+          "sku": "NLC-BP22-BLK",
+          "productName": "Northline Transit 22L Commuter Pack",
+          "variantTitle": "Jet Black",
+          "imageUrl": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 18500,
+          "quantity": 1,
+          "totalCents": 18500,
+          "fulfilledQuantity": 1
+        },
+        {
+          "id": "oi-244-2",
+          "orderId": "ord-100244",
+          "productId": "prod-monolith-riser",
+          "variantId": "var-riser-slv",
+          "sku": "MNL-RSR-SLV",
+          "productName": "Monolith Anodized Desk Riser & Valet Tray",
+          "variantTitle": "Natural Silver",
+          "imageUrl": "https://images.unsplash.com/photo-1593062096033-9a26b09da705?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 11900,
+          "quantity": 1,
+          "totalCents": 11900,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-244-1",
+          "status": "confirmed",
+          "note": "Payment captured",
+          "actorName": "System",
+          "createdAt": "2026-11-16T09:30:00Z"
+        },
+        {
+          "id": "sh-244-2",
+          "status": "processing",
+          "note": "Split across EWR-01 and DFW-02 hubs",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-16T14:00:00Z"
+        },
+        {
+          "id": "sh-244-3",
+          "status": "partially_shipped",
+          "note": "Backpack shipped first via UPS; riser awaiting carrier pickup",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-17T10:15:00Z"
+        }
+      ],
+      "subtotalCents": 30400,
+      "shippingCents": 1499,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 31899,
+      "createdAt": "2026-11-16T09:30:00Z",
+      "updatedAt": "2026-11-24T11:00:00Z"
+    },
+    {
+      "id": "ord-100245",
+      "orderNumber": "SM-100245",
+      "customerId": "cust-01",
+      "customerEmail": "customer@example.com",
+      "customerName": "Clara Vance",
+      "status": "shipped",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "fulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-01",
+        "label": "Home Loft",
+        "fullName": "Clara Vance",
+        "line1": "418 Mercer St",
+        "line2": "Apt 4B",
+        "city": "New York",
+        "state": "NY",
+        "postalCode": "10013",
+        "country": "US",
+        "phone": "(212) 555-0148"
+      },
+      "shippingMethodId": "ship-express",
+      "shippingMethodName": "Express Two-Day",
+      "items": [
+        {
+          "id": "oi-245-1",
+          "orderId": "ord-100245",
+          "productId": "prod-kova-anc",
+          "variantId": "var-kova-anc-blk",
+          "sku": "KOV-ANC-BLK",
+          "productName": "Kova Studio ANC Wireless Headphones",
+          "variantTitle": "Matte Obsidian",
+          "imageUrl": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 24900,
+          "quantity": 1,
+          "totalCents": 24900,
+          "fulfilledQuantity": 1
+        },
+        {
+          "id": "oi-245-2",
+          "orderId": "ord-100245",
+          "productId": "prod-alder-systems",
+          "variantId": "var-book-design-hc",
+          "sku": "ALD-DMI-HC",
+          "productName": "Designing Modular Interfaces (Hardcover)",
+          "variantTitle": "Hardcover Edition",
+          "imageUrl": "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 4800,
+          "quantity": 1,
+          "totalCents": 4800,
+          "fulfilledQuantity": 1
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-245-1",
+          "status": "pending",
+          "note": "Order received",
+          "actorName": "Clara Vance",
+          "createdAt": "2026-11-18T14:20:00Z"
+        },
+        {
+          "id": "sh-245-2",
+          "status": "confirmed",
+          "note": "Payment settled",
+          "actorName": "System",
+          "createdAt": "2026-11-18T14:22:00Z"
+        },
+        {
+          "id": "sh-245-3",
+          "status": "processing",
+          "note": "Picked at EWR-01",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-19T08:30:00Z"
+        },
+        {
+          "id": "sh-245-4",
+          "status": "shipped",
+          "note": "In transit via UPS Express",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-19T16:10:00Z"
+        }
+      ],
+      "subtotalCents": 29700,
+      "shippingCents": 1499,
+      "taxCents": 0,
+      "discountCents": 1500,
+      "totalCents": 29699,
+      "notes": "Promo WELCOME15 applied ($15.00 off)",
+      "createdAt": "2026-11-18T14:20:00Z",
+      "updatedAt": "2026-11-24T08:00:00Z"
+    },
+    {
+      "id": "ord-100246",
+      "orderNumber": "SM-100246",
+      "customerId": "cust-03",
+      "customerEmail": "naomi.takahashi@example.com",
+      "customerName": "Naomi Takahashi",
+      "status": "processing",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-04",
+        "label": "Home",
+        "fullName": "Naomi Takahashi",
+        "line1": "2815 Ballard Ave NW",
+        "city": "Seattle",
+        "state": "WA",
+        "postalCode": "98107",
+        "country": "US",
+        "phone": "(206) 555-0174"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-246-1",
+          "orderId": "ord-100246",
+          "productId": "prod-sora-dinnerware",
+          "variantId": "var-sora-chalk",
+          "sku": "SOR-SET12-CHK",
+          "productName": "Sora Speckled Stoneware 12-Piece Set",
+          "variantTitle": "Speckled Chalk",
+          "imageUrl": "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 14800,
+          "quantity": 1,
+          "totalCents": 14800,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-246-1",
+          "status": "confirmed",
+          "note": "Payment verified",
+          "actorName": "System",
+          "createdAt": "2026-11-23T09:10:00Z"
+        },
+        {
+          "id": "sh-246-2",
+          "status": "processing",
+          "note": "Queued for protective fragile packaging at RNO-03",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-24T08:00:00Z"
+        }
+      ],
+      "subtotalCents": 14800,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 15499,
+      "createdAt": "2026-11-23T09:10:00Z",
+      "updatedAt": "2026-11-24T08:00:00Z"
+    },
+    {
+      "id": "ord-100247",
+      "orderNumber": "SM-100247",
+      "customerId": "cust-01",
+      "customerEmail": "customer@example.com",
+      "customerName": "Clara Vance",
+      "status": "confirmed",
+      "paymentStatus": "authorized",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-01",
+        "label": "Home Loft",
+        "fullName": "Clara Vance",
+        "line1": "418 Mercer St",
+        "line2": "Apt 4B",
+        "city": "New York",
+        "state": "NY",
+        "postalCode": "10013",
+        "country": "US",
+        "phone": "(212) 555-0148"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-247-1",
+          "orderId": "ord-100247",
+          "productId": "prod-botanica-serum",
+          "variantId": "var-serum-30",
+          "sku": "BOT-SRM-30ML",
+          "productName": "Botanica Barrier Repair Niacinamide Serum",
+          "variantTitle": "30 ml Standard",
+          "imageUrl": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 4600,
+          "quantity": 2,
+          "totalCents": 9200,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-247-1",
+          "status": "pending",
+          "note": "Order placed",
+          "actorName": "Clara Vance",
+          "createdAt": "2026-11-24T18:10:00Z"
+        },
+        {
+          "id": "sh-247-2",
+          "status": "confirmed",
+          "note": "Authorization hold placed on Visa",
+          "actorName": "System",
+          "createdAt": "2026-11-24T18:11:00Z"
+        }
+      ],
+      "subtotalCents": 9200,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 9899,
+      "createdAt": "2026-11-24T18:10:00Z",
+      "updatedAt": "2026-11-24T18:11:00Z"
+    },
+    {
+      "id": "ord-100248",
+      "orderNumber": "SM-100248",
+      "customerId": "cust-02",
+      "customerEmail": "julian.mercer@example.com",
+      "customerName": "Julian Mercer",
+      "status": "pending",
+      "paymentStatus": "pending",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-03",
+        "label": "Primary",
+        "fullName": "Julian Mercer",
+        "line1": "1904 S Congress Ave",
+        "city": "Austin",
+        "state": "TX",
+        "postalCode": "78704",
+        "country": "US",
+        "phone": "(512) 555-0192"
+      },
+      "shippingMethodId": "ship-overnight",
+      "shippingMethodName": "Priority Overnight",
+      "items": [
+        {
+          "id": "oi-248-1",
+          "orderId": "ord-100248",
+          "productId": "prod-kova-mech75",
+          "variantId": "var-mech75-tactile-gry",
+          "sku": "KOV-KB75-TAC-GRY",
+          "productName": "Kova Tactile 75% Mechanical Keyboard",
+          "variantTitle": "Space Gray / Tactile Brown",
+          "imageUrl": "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 16900,
+          "quantity": 1,
+          "totalCents": 16900,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-248-1",
+          "status": "pending",
+          "note": "Awaiting bank ACH confirmation",
+          "actorName": "System",
+          "createdAt": "2026-11-25T07:45:00Z"
+        }
+      ],
+      "subtotalCents": 16900,
+      "shippingCents": 2899,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 19799,
+      "createdAt": "2026-11-25T07:45:00Z",
+      "updatedAt": "2026-11-25T07:45:00Z"
+    },
+    {
+      "id": "ord-100249",
+      "orderNumber": "SM-100249",
+      "customerId": "cust-01",
+      "customerEmail": "customer@example.com",
+      "customerName": "Clara Vance",
+      "status": "cancelled",
+      "paymentStatus": "voided",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-01",
+        "label": "Home Loft",
+        "fullName": "Clara Vance",
+        "line1": "418 Mercer St",
+        "line2": "Apt 4B",
+        "city": "New York",
+        "state": "NY",
+        "postalCode": "10013",
+        "country": "US",
+        "phone": "(212) 555-0148"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-249-1",
+          "orderId": "ord-100249",
+          "productId": "prod-vespera-tee",
+          "variantId": "var-tee-wht-m",
+          "sku": "VSP-TEE-WHT-M",
+          "productName": "Vespera 260gsm Heavyweight Organic Tee",
+          "variantTitle": "Chalk White / M",
+          "imageUrl": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 4200,
+          "quantity": 2,
+          "totalCents": 8400,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-249-1",
+          "status": "confirmed",
+          "note": "Card authorized",
+          "actorName": "System",
+          "createdAt": "2026-11-22T15:00:00Z"
+        },
+        {
+          "id": "sh-249-2",
+          "status": "cancelled",
+          "note": "Customer cancelled to switch size; authorization voided",
+          "actorName": "Clara Vance",
+          "createdAt": "2026-11-22T17:10:00Z"
+        }
+      ],
+      "subtotalCents": 8400,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 9099,
+      "createdAt": "2026-11-22T15:00:00Z",
+      "updatedAt": "2026-11-22T17:10:00Z"
+    },
+    {
+      "id": "ord-100250",
+      "orderNumber": "SM-100250",
+      "customerId": "cust-04",
+      "customerEmail": "david.okafor@example.com",
+      "customerName": "David Okafor",
+      "status": "on_hold",
+      "paymentStatus": "failed",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-05",
+        "label": "Apartment",
+        "fullName": "David Okafor",
+        "line1": "1420 N Milwaukee Ave",
+        "line2": "Unit 5A",
+        "city": "Chicago",
+        "state": "IL",
+        "postalCode": "60622",
+        "country": "US",
+        "phone": "(312) 555-0165"
+      },
+      "shippingMethodId": "ship-express",
+      "shippingMethodName": "Express Two-Day",
+      "items": [
+        {
+          "id": "oi-250-1",
+          "orderId": "ord-100250",
+          "productId": "prod-hearth-grinder",
+          "variantId": "var-grinder-blk",
+          "sku": "HRT-GRD-BLK",
+          "productName": "Hearthstone 64mm Flat Burr Grinder",
+          "variantTitle": "Matte Black",
+          "imageUrl": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 29500,
+          "quantity": 1,
+          "totalCents": 29500,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-250-1",
+          "status": "pending",
+          "note": "Order created",
+          "actorName": "David Okafor",
+          "createdAt": "2026-11-21T19:00:00Z"
+        },
+        {
+          "id": "sh-250-2",
+          "status": "on_hold",
+          "note": "Payment capture declined by issuer (do_not_honor)",
+          "actorName": "System",
+          "createdAt": "2026-11-21T19:01:00Z"
+        }
+      ],
+      "subtotalCents": 29500,
+      "shippingCents": 1499,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 30999,
+      "createdAt": "2026-11-21T19:00:00Z",
+      "updatedAt": "2026-11-21T19:01:00Z"
+    },
+    {
+      "id": "ord-100251",
+      "orderNumber": "SM-100251",
+      "customerId": "cust-03",
+      "customerEmail": "naomi.takahashi@example.com",
+      "customerName": "Naomi Takahashi",
+      "status": "on_hold",
+      "paymentStatus": "unpaid",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-04",
+        "label": "Home",
+        "fullName": "Naomi Takahashi",
+        "line1": "2815 Ballard Ave NW",
+        "city": "Seattle",
+        "state": "WA",
+        "postalCode": "98107",
+        "country": "US",
+        "phone": "(206) 555-0174"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-251-1",
+          "orderId": "ord-100251",
+          "productId": "prod-aeroform-mat",
+          "variantId": "var-mat-ind",
+          "sku": "AER-MAT-IND",
+          "productName": "AeroForm 5mm Natural Rubber Studio Mat",
+          "variantTitle": "Midnight Indigo",
+          "imageUrl": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 9800,
+          "quantity": 1,
+          "totalCents": 9800,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-251-1",
+          "status": "pending",
+          "note": "Invoice generated",
+          "actorName": "System",
+          "createdAt": "2026-11-23T11:00:00Z"
+        },
+        {
+          "id": "sh-251-2",
+          "status": "on_hold",
+          "note": "Awaiting payment link completion",
+          "actorName": "Maya Patel",
+          "createdAt": "2026-11-23T13:00:00Z"
+        }
+      ],
+      "subtotalCents": 9800,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 10499,
+      "createdAt": "2026-11-23T11:00:00Z",
+      "updatedAt": "2026-11-23T13:00:00Z"
+    },
+    {
+      "id": "ord-100252",
+      "orderNumber": "SM-100252",
+      "customerId": "cust-02",
+      "customerEmail": "julian.mercer@example.com",
+      "customerName": "Julian Mercer",
+      "status": "shipped",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "fulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-03",
+        "label": "Primary",
+        "fullName": "Julian Mercer",
+        "line1": "1904 S Congress Ave",
+        "city": "Austin",
+        "state": "TX",
+        "postalCode": "78704",
+        "country": "US",
+        "phone": "(512) 555-0192"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-252-1",
+          "orderId": "ord-100252",
+          "productId": "prod-tactile-archipelago",
+          "variantId": "var-board-dlx",
+          "sku": "TPL-ARC-DLX",
+          "productName": "Archipelago Trade Routes Strategy Game",
+          "variantTitle": "Deluxe Wood Insert Edition",
+          "imageUrl": "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 6900,
+          "quantity": 1,
+          "totalCents": 6900,
+          "fulfilledQuantity": 1
+        },
+        {
+          "id": "oi-252-2",
+          "orderId": "ord-100252",
+          "productId": "prod-trailpeak-flask",
+          "variantId": "var-flask-24-for",
+          "sku": "TRP-FLK-24-FOR",
+          "productName": "TrailPeak Vacuum-Insulated Trail Flask",
+          "variantTitle": "24 oz / Forest Pine",
+          "imageUrl": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 3400,
+          "quantity": 2,
+          "totalCents": 6800,
+          "fulfilledQuantity": 2
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-252-1",
+          "status": "confirmed",
+          "note": "Paid",
+          "actorName": "System",
+          "createdAt": "2026-11-19T12:00:00Z"
+        },
+        {
+          "id": "sh-252-2",
+          "status": "shipped",
+          "note": "Handed to DHL eCommerce",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-20T11:30:00Z"
+        }
+      ],
+      "subtotalCents": 13700,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 14399,
+      "createdAt": "2026-11-19T12:00:00Z",
+      "updatedAt": "2026-11-24T09:15:00Z"
+    },
+    {
+      "id": "ord-100253",
+      "orderNumber": "SM-100253",
+      "customerId": "cust-03",
+      "customerEmail": "naomi.takahashi@example.com",
+      "customerName": "Naomi Takahashi",
+      "status": "delivered",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "fulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-04",
+        "label": "Home",
+        "fullName": "Naomi Takahashi",
+        "line1": "2815 Ballard Ave NW",
+        "city": "Seattle",
+        "state": "WA",
+        "postalCode": "98107",
+        "country": "US",
+        "phone": "(206) 555-0174"
+      },
+      "shippingMethodId": "ship-overnight",
+      "shippingMethodName": "Priority Overnight",
+      "items": [
+        {
+          "id": "oi-253-1",
+          "orderId": "ord-100253",
+          "productId": "prod-paws-leash",
+          "variantId": "var-leash-ter",
+          "sku": "PMW-LSH-TER",
+          "productName": "Paws & Meadow Waterproof Hands-Free Leash",
+          "variantTitle": "Terracotta",
+          "imageUrl": "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 4800,
+          "quantity": 1,
+          "totalCents": 4800,
+          "fulfilledQuantity": 1
+        },
+        {
+          "id": "oi-253-2",
+          "orderId": "ord-100253",
+          "productId": "prod-paws-feeder",
+          "variantId": "var-feeder-lg",
+          "sku": "PMW-FDR-LG",
+          "productName": "Paws & Meadow Elevated Ceramic Feeder",
+          "variantTitle": "Large (40 oz / Medium-Large Dogs)",
+          "imageUrl": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 5600,
+          "quantity": 1,
+          "totalCents": 5600,
+          "fulfilledQuantity": 1
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-253-1",
+          "status": "confirmed",
+          "note": "Payment verified",
+          "actorName": "System",
+          "createdAt": "2026-11-17T10:00:00Z"
+        },
+        {
+          "id": "sh-253-2",
+          "status": "shipped",
+          "note": "Dispatched from RNO-03 via FedEx Overnight",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-17T16:40:00Z"
+        },
+        {
+          "id": "sh-253-3",
+          "status": "delivered",
+          "note": "Delivered at front door",
+          "actorName": "FedEx",
+          "createdAt": "2026-11-18T10:15:00Z"
+        }
+      ],
+      "subtotalCents": 10400,
+      "shippingCents": 2899,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 13299,
+      "createdAt": "2026-11-17T10:00:00Z",
+      "updatedAt": "2026-11-18T10:15:00Z"
+    },
+    {
+      "id": "ord-100254",
+      "orderNumber": "SM-100254",
+      "customerId": "cust-01",
+      "customerEmail": "customer@example.com",
+      "customerName": "Clara Vance",
+      "status": "processing",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingAddressSnapshot": {
+        "id": "addr-01",
+        "label": "Home Loft",
+        "fullName": "Clara Vance",
+        "line1": "418 Mercer St",
+        "line2": "Apt 4B",
+        "city": "New York",
+        "state": "NY",
+        "postalCode": "10013",
+        "country": "US",
+        "phone": "(212) 555-0148"
+      },
+      "shippingMethodId": "ship-standard",
+      "shippingMethodName": "Standard Ground",
+      "items": [
+        {
+          "id": "oi-254-1",
+          "orderId": "ord-100254",
+          "productId": "prod-vespera-merino",
+          "variantId": "var-merino-oat-m",
+          "sku": "VSP-MER-OAT-M",
+          "productName": "Vespera Fine Merino Crewneck Sweater",
+          "variantTitle": "Heather Oat / M",
+          "imageUrl": "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 12800,
+          "quantity": 1,
+          "totalCents": 12800,
+          "fulfilledQuantity": 0
+        },
+        {
+          "id": "oi-254-2",
+          "orderId": "ord-100254",
+          "productId": "prod-monolith-pen",
+          "variantId": "var-pen-brs",
+          "sku": "MNL-PEN-BRS",
+          "productName": "Monolith Machined Rollerball Pen",
+          "variantTitle": "Raw Machined Brass",
+          "imageUrl": "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=900&q=80",
+          "unitPriceCents": 5800,
+          "quantity": 1,
+          "totalCents": 5800,
+          "fulfilledQuantity": 0
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "sh-254-1",
+          "status": "confirmed",
+          "note": "Payment captured",
+          "actorName": "System",
+          "createdAt": "2026-11-24T13:20:00Z"
+        },
+        {
+          "id": "sh-254-2",
+          "status": "processing",
+          "note": "Assigned to picker at EWR-01",
+          "actorName": "Marcus Cole",
+          "createdAt": "2026-11-25T08:15:00Z"
+        }
+      ],
+      "subtotalCents": 18600,
+      "shippingCents": 699,
+      "taxCents": 0,
+      "discountCents": 0,
+      "totalCents": 19299,
+      "createdAt": "2026-11-24T13:20:00Z",
+      "updatedAt": "2026-11-25T08:15:00Z"
+    }
+  ],
+  "shipments": [
+    {
+      "id": "shp-241",
+      "orderId": "ord-100241",
+      "orderNumber": "SM-100241",
+      "warehouseId": "wh-ewr",
+      "carrier": "USPS",
+      "trackingNumber": "9400111899223490100241",
+      "status": "delivered",
+      "items": [
+        {
+          "orderItemId": "oi-241-1",
+          "variantId": "var-kettle-blk",
+          "sku": "HRT-KTL-BLK",
+          "productName": "Hearthstone Precision Gooseneck Electric Kettle",
+          "quantity": 1
+        },
+        {
+          "orderItemId": "oi-241-2",
+          "variantId": "var-nb-ind",
+          "sku": "MNL-NB-A5-IND",
+          "productName": "Monolith 120gsm Lay-Flat Dot Grid Notebook",
+          "quantity": 2
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-241-1",
+          "status": "label_created",
+          "location": "Newark, NJ",
+          "description": "Shipping label created at EWR-01",
+          "occurredAt": "2026-10-29T09:00:00Z"
+        },
+        {
+          "id": "tev-241-2",
+          "status": "picked_up",
+          "location": "Newark, NJ",
+          "description": "Accepted at USPS Origin Facility",
+          "occurredAt": "2026-10-29T16:40:00Z"
+        },
+        {
+          "id": "tev-241-3",
+          "status": "in_transit",
+          "location": "Jersey City, NJ",
+          "description": "Departed USPS Regional Distribution Center",
+          "occurredAt": "2026-10-30T21:15:00Z"
+        },
+        {
+          "id": "tev-241-4",
+          "status": "out_for_delivery",
+          "location": "New York, NY",
+          "description": "Out for delivery",
+          "occurredAt": "2026-11-01T08:10:00Z"
+        },
+        {
+          "id": "tev-241-5",
+          "status": "delivered",
+          "location": "New York, NY",
+          "description": "Delivered to mailroom/front desk",
+          "occurredAt": "2026-11-01T15:40:00Z"
+        }
+      ],
+      "shippedAt": "2026-10-29T16:40:00Z",
+      "estimatedDeliveryAt": "2026-11-01T20:00:00Z",
+      "deliveredAt": "2026-11-01T15:40:00Z",
+      "createdAt": "2026-10-29T09:00:00Z"
+    },
+    {
+      "id": "shp-242",
+      "orderId": "ord-100242",
+      "orderNumber": "SM-100242",
+      "warehouseId": "wh-ewr",
+      "carrier": "UPS",
+      "trackingNumber": "1Z999AA10123456242",
+      "status": "delivered",
+      "items": [
+        {
+          "orderItemId": "oi-242-1",
+          "variantId": "var-halo-blk",
+          "sku": "LUM-HALO-BLK",
+          "productName": "LumenCraft Halo Circadian Desk Lamp",
+          "quantity": 1
+        },
+        {
+          "orderItemId": "oi-242-2",
+          "variantId": "var-gan100-wht",
+          "sku": "CIR-GAN100-WHT",
+          "productName": "Circuitry 100W 4-Port GaN Fast Charger",
+          "quantity": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-242-1",
+          "status": "picked_up",
+          "location": "Newark, NJ",
+          "description": "UPS 2nd Day Air origin scan",
+          "occurredAt": "2026-11-05T14:20:00Z"
+        },
+        {
+          "id": "tev-242-2",
+          "status": "delivered",
+          "location": "New York, NY",
+          "description": "Delivered to Suite 302",
+          "occurredAt": "2026-11-07T13:10:00Z"
+        }
+      ],
+      "shippedAt": "2026-11-05T14:20:00Z",
+      "deliveredAt": "2026-11-07T13:10:00Z",
+      "createdAt": "2026-11-05T09:00:00Z"
+    },
+    {
+      "id": "shp-243",
+      "orderId": "ord-100243",
+      "orderNumber": "SM-100243",
+      "warehouseId": "wh-dfw",
+      "carrier": "FedEx",
+      "trackingNumber": "784920194820243",
+      "status": "delivered",
+      "items": [
+        {
+          "orderItemId": "oi-243-1",
+          "variantId": "var-shell-blk-m",
+          "sku": "VSP-SHL-BLK-M",
+          "productName": "Vespera 3-Layer All-Weather Field Jacket",
+          "quantity": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-243-1",
+          "status": "picked_up",
+          "location": "Dallas, TX",
+          "description": "Picked up by FedEx Ground",
+          "occurredAt": "2026-11-07T13:00:00Z"
+        },
+        {
+          "id": "tev-243-2",
+          "status": "delivered",
+          "location": "Austin, TX",
+          "description": "Left at front porch",
+          "occurredAt": "2026-11-09T14:50:00Z"
+        }
+      ],
+      "shippedAt": "2026-11-07T13:00:00Z",
+      "deliveredAt": "2026-11-09T14:50:00Z",
+      "createdAt": "2026-11-07T09:15:00Z"
+    },
+    {
+      "id": "shp-244-a",
+      "orderId": "ord-100244",
+      "orderNumber": "SM-100244",
+      "warehouseId": "wh-ewr",
+      "carrier": "UPS",
+      "trackingNumber": "1Z999AA10123456244",
+      "status": "delivered",
+      "items": [
+        {
+          "orderItemId": "oi-244-1",
+          "variantId": "var-pack-blk",
+          "sku": "NLC-BP22-BLK",
+          "productName": "Northline Transit 22L Commuter Pack",
+          "quantity": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-244a-1",
+          "status": "label_created",
+          "location": "Newark, NJ",
+          "description": "Package 1 of 2 labeled at EWR-01",
+          "occurredAt": "2026-11-17T10:15:00Z"
+        },
+        {
+          "id": "tev-244a-2",
+          "status": "in_transit",
+          "location": "Secaucus, NJ",
+          "description": "Departed UPS hub",
+          "occurredAt": "2026-11-18T02:10:00Z"
+        },
+        {
+          "id": "tev-244a-3",
+          "status": "delivered",
+          "location": "New York, NY",
+          "description": "Delivered Package 1 of 2",
+          "occurredAt": "2026-11-19T12:25:00Z"
+        }
+      ],
+      "shippedAt": "2026-11-17T15:30:00Z",
+      "deliveredAt": "2026-11-19T12:25:00Z",
+      "createdAt": "2026-11-17T10:15:00Z"
+    },
+    {
+      "id": "shp-244-b",
+      "orderId": "ord-100244",
+      "orderNumber": "SM-100244",
+      "warehouseId": "wh-dfw",
+      "carrier": "UPS",
+      "trackingNumber": "1Z999AA10123456245",
+      "status": "label_created",
+      "items": [
+        {
+          "orderItemId": "oi-244-2",
+          "variantId": "var-riser-slv",
+          "sku": "MNL-RSR-SLV",
+          "productName": "Monolith Anodized Desk Riser & Valet Tray",
+          "quantity": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-244b-1",
+          "status": "label_created",
+          "location": "Dallas, TX",
+          "description": "Package 2 of 2 staged at DFW-02 awaiting UPS pickup",
+          "occurredAt": "2026-11-24T11:00:00Z"
+        }
+      ],
+      "estimatedDeliveryAt": "2026-11-27T20:00:00Z",
+      "createdAt": "2026-11-24T11:00:00Z"
+    },
+    {
+      "id": "shp-245",
+      "orderId": "ord-100245",
+      "orderNumber": "SM-100245",
+      "warehouseId": "wh-ewr",
+      "carrier": "UPS",
+      "trackingNumber": "1Z999AA10198765245",
+      "status": "out_for_delivery",
+      "items": [
+        {
+          "orderItemId": "oi-245-1",
+          "variantId": "var-kova-anc-blk",
+          "sku": "KOV-ANC-BLK",
+          "productName": "Kova Studio ANC Wireless Headphones",
+          "quantity": 1
+        },
+        {
+          "orderItemId": "oi-245-2",
+          "variantId": "var-book-design-hc",
+          "sku": "ALD-DMI-HC",
+          "productName": "Designing Modular Interfaces (Hardcover)",
+          "quantity": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-245-1",
+          "status": "label_created",
+          "location": "Newark, NJ",
+          "description": "Label created at EWR-01",
+          "occurredAt": "2026-11-19T14:00:00Z"
+        },
+        {
+          "id": "tev-245-2",
+          "status": "picked_up",
+          "location": "Newark, NJ",
+          "description": "Picked up by UPS Express",
+          "occurredAt": "2026-11-19T17:45:00Z"
+        },
+        {
+          "id": "tev-245-3",
+          "status": "in_transit",
+          "location": "Maspeth, NY",
+          "description": "Arrived at local destination sort facility",
+          "occurredAt": "2026-11-24T04:15:00Z"
+        },
+        {
+          "id": "tev-245-4",
+          "status": "out_for_delivery",
+          "location": "New York, NY",
+          "description": "Loaded onto delivery vehicle",
+          "occurredAt": "2026-11-25T07:55:00Z"
+        }
+      ],
+      "shippedAt": "2026-11-19T17:45:00Z",
+      "estimatedDeliveryAt": "2026-11-25T19:00:00Z",
+      "createdAt": "2026-11-19T14:00:00Z"
+    },
+    {
+      "id": "shp-252",
+      "orderId": "ord-100252",
+      "orderNumber": "SM-100252",
+      "warehouseId": "wh-dfw",
+      "carrier": "DHL",
+      "trackingNumber": "4207870492612909876543252",
+      "status": "delayed",
+      "items": [
+        {
+          "orderItemId": "oi-252-1",
+          "variantId": "var-board-dlx",
+          "sku": "TPL-ARC-DLX",
+          "productName": "Archipelago Trade Routes Strategy Game",
+          "quantity": 1
+        },
+        {
+          "orderItemId": "oi-252-2",
+          "variantId": "var-flask-24-for",
+          "sku": "TRP-FLK-24-FOR",
+          "productName": "TrailPeak Vacuum-Insulated Trail Flask",
+          "quantity": 2
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-252-1",
+          "status": "picked_up",
+          "location": "Dallas, TX",
+          "description": "Tendered to DHL eCommerce",
+          "occurredAt": "2026-11-20T15:00:00Z"
+        },
+        {
+          "id": "tev-252-2",
+          "status": "in_transit",
+          "location": "Grand Prairie, TX",
+          "description": "Processed through DHL sort center",
+          "occurredAt": "2026-11-21T22:10:00Z"
+        },
+        {
+          "id": "tev-252-3",
+          "status": "delayed",
+          "location": "Austin, TX",
+          "description": "Weather transit delay — rescheduled for next business day",
+          "occurredAt": "2026-11-24T09:15:00Z"
+        }
+      ],
+      "shippedAt": "2026-11-20T15:00:00Z",
+      "estimatedDeliveryAt": "2026-11-26T20:00:00Z",
+      "createdAt": "2026-11-20T11:30:00Z"
+    },
+    {
+      "id": "shp-253",
+      "orderId": "ord-100253",
+      "orderNumber": "SM-100253",
+      "warehouseId": "wh-rno",
+      "carrier": "FedEx",
+      "trackingNumber": "784920194820253",
+      "status": "delivered",
+      "items": [
+        {
+          "orderItemId": "oi-253-1",
+          "variantId": "var-leash-ter",
+          "sku": "PMW-LSH-TER",
+          "productName": "Paws & Meadow Waterproof Hands-Free Leash",
+          "quantity": 1
+        },
+        {
+          "orderItemId": "oi-253-2",
+          "variantId": "var-feeder-lg",
+          "sku": "PMW-FDR-LG",
+          "productName": "Paws & Meadow Elevated Ceramic Feeder",
+          "quantity": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "tev-253-1",
+          "status": "picked_up",
+          "location": "Reno, NV",
+          "description": "FedEx Priority Overnight pickup",
+          "occurredAt": "2026-11-17T17:00:00Z"
+        },
+        {
+          "id": "tev-253-2",
+          "status": "delivered",
+          "location": "Seattle, WA",
+          "description": "Delivered at front door",
+          "occurredAt": "2026-11-18T10:15:00Z"
+        }
+      ],
+      "shippedAt": "2026-11-17T17:00:00Z",
+      "deliveredAt": "2026-11-18T10:15:00Z",
+      "createdAt": "2026-11-17T16:40:00Z"
+    }
+  ],
+  "returnRequests": [
+    {
+      "id": "rma-10011",
+      "rmaNumber": "RMA-10011",
+      "orderId": "ord-100242",
+      "orderNumber": "SM-100242",
+      "customerId": "cust-01",
+      "customerName": "Clara Vance",
+      "reason": "Changed workspace layout — spare charger no longer needed",
+      "status": "refunded",
+      "items": [
+        {
+          "orderItemId": "oi-242-2",
+          "variantId": "var-gan100-wht",
+          "sku": "CIR-GAN100-WHT",
+          "productName": "Circuitry 100W 4-Port GaN Fast Charger",
+          "quantity": 1,
+          "unitPriceCents": 6900,
+          "reasonDetail": "Unopened retail seal intact"
+        }
+      ],
+      "refundAmountCents": 6900,
+      "inspectionCondition": "unopened",
+      "refundStatus": "processed",
+      "resolutionNote": "Restocked at EWR-01 and refunded $69.00 to original Visa.",
+      "createdAt": "2026-11-10T11:00:00Z",
+      "updatedAt": "2026-11-23T13:30:00Z"
+    },
+    {
+      "id": "rma-10012",
+      "rmaNumber": "RMA-10012",
+      "orderId": "ord-100243",
+      "orderNumber": "SM-100243",
+      "customerId": "cust-02",
+      "customerName": "Julian Mercer",
+      "reason": "Size runs slightly snug over winter knitwear",
+      "status": "refunded",
+      "items": [
+        {
+          "orderItemId": "oi-243-1",
+          "variantId": "var-shell-blk-m",
+          "sku": "VSP-SHL-BLK-M",
+          "productName": "Vespera 3-Layer All-Weather Field Jacket",
+          "quantity": 1,
+          "unitPriceCents": 22500,
+          "reasonDetail": "Tried on indoors only, tags attached"
+        }
+      ],
+      "refundAmountCents": 22500,
+      "inspectionCondition": "like_new",
+      "refundStatus": "processed",
+      "resolutionNote": "Full item refund processed after inspection at DFW-02.",
+      "createdAt": "2026-11-11T15:20:00Z",
+      "updatedAt": "2026-11-21T16:00:00Z"
+    },
+    {
+      "id": "rma-10013",
+      "rmaNumber": "RMA-10013",
+      "orderId": "ord-100241",
+      "orderNumber": "SM-100241",
+      "customerId": "cust-01",
+      "customerName": "Clara Vance",
+      "reason": "Ordered extra notebook by mistake",
+      "status": "inspected",
+      "items": [
+        {
+          "orderItemId": "oi-241-2",
+          "variantId": "var-nb-ind",
+          "sku": "MNL-NB-A5-IND",
+          "productName": "Monolith 120gsm Lay-Flat Dot Grid Notebook",
+          "quantity": 1,
+          "unitPriceCents": 2600
+        }
+      ],
+      "refundAmountCents": 2600,
+      "inspectionCondition": "like_new",
+      "refundStatus": "pending",
+      "resolutionNote": "Awaiting batch payout settlement.",
+      "createdAt": "2026-11-18T09:00:00Z",
+      "updatedAt": "2026-11-24T15:10:00Z"
+    },
+    {
+      "id": "rma-10014",
+      "rmaNumber": "RMA-10014",
+      "orderId": "ord-100253",
+      "orderNumber": "SM-100253",
+      "customerId": "cust-03",
+      "customerName": "Naomi Takahashi",
+      "reason": "Small chip along outer glaze rim on arrival",
+      "status": "in_transit",
+      "items": [
+        {
+          "orderItemId": "oi-253-2",
+          "variantId": "var-feeder-lg",
+          "sku": "PMW-FDR-LG",
+          "productName": "Paws & Meadow Elevated Ceramic Feeder",
+          "quantity": 1,
+          "unitPriceCents": 5600,
+          "reasonDetail": "Carrier impact damage to outer corner"
+        }
+      ],
+      "refundAmountCents": 5600,
+      "refundStatus": "pending",
+      "resolutionNote": "Prepaid return label issued; package scanned en route to RNO-03.",
+      "createdAt": "2026-11-20T14:40:00Z",
+      "updatedAt": "2026-11-23T18:00:00Z"
+    },
+    {
+      "id": "rma-10015",
+      "rmaNumber": "RMA-10015",
+      "orderId": "ord-100244",
+      "orderNumber": "SM-100244",
+      "customerId": "cust-01",
+      "customerName": "Clara Vance",
+      "reason": "Requesting exchange for Olive colorway",
+      "status": "requested",
+      "items": [
+        {
+          "orderItemId": "oi-244-1",
+          "variantId": "var-pack-blk",
+          "sku": "NLC-BP22-BLK",
+          "productName": "Northline Transit 22L Commuter Pack",
+          "quantity": 1,
+          "unitPriceCents": 18500
+        }
+      ],
+      "refundAmountCents": 18500,
+      "resolutionNote": "Pending support review for colorway swap.",
+      "createdAt": "2026-11-24T20:15:00Z",
+      "updatedAt": "2026-11-24T20:15:00Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-001",
+      "productId": "prod-kova-anc",
+      "customerId": "cust-01",
+      "authorName": "Clara Vance",
+      "rating": 5,
+      "title": "Remarkable clarity and zero clamping fatigue",
+      "body": "Wore these on a six-hour flight and through two full editing days. The ANC cuts cabin drone without adding ear pressure, and multipoint switching between my laptop and phone is seamless.",
+      "verifiedPurchase": true,
+      "status": "approved",
+      "helpfulCount": 18,
+      "createdAt": "2026-10-14T15:00:00Z"
+    },
+    {
+      "id": "rev-002",
+      "productId": "prod-hearth-kettle",
+      "customerId": "cust-01",
+      "authorName": "Clara Vance",
+      "rating": 5,
+      "title": "Consistent pour rate every morning",
+      "body": "The flow restrictor makes V60 brews effortless and the walnut handle stays completely cool. Heats to 205°F in under two minutes.",
+      "verifiedPurchase": true,
+      "status": "approved",
+      "helpfulCount": 24,
+      "createdAt": "2026-11-05T09:30:00Z"
+    },
+    {
+      "id": "rev-003",
+      "productId": "prod-northline-pack",
+      "customerId": "cust-02",
+      "authorName": "Julian Mercer",
+      "rating": 5,
+      "title": "Built like luggage, carries like a daypack",
+      "body": "Survived an Austin downpour with my MacBook bone dry inside. The luggage pass-through and quick-access top pocket are thoughtfully sized.",
+      "verifiedPurchase": true,
+      "status": "approved",
+      "helpfulCount": 12,
+      "createdAt": "2026-11-12T17:15:00Z"
+    },
+    {
+      "id": "rev-004",
+      "productId": "prod-vespera-shell",
+      "customerId": "cust-02",
+      "authorName": "Julian Mercer",
+      "rating": 4,
+      "title": "Great storm protection, trim fit",
+      "body": "Waterproofing and seam taping are top-tier, though I recommend sizing up if you plan to layer a heavy fleece underneath.",
+      "verifiedPurchase": true,
+      "status": "pending",
+      "helpfulCount": 2,
+      "createdAt": "2026-11-23T19:00:00Z"
+    },
+    {
+      "id": "rev-005",
+      "productId": "prod-botanica-serum",
+      "customerId": "cust-04",
+      "authorName": "David Okafor",
+      "rating": 2,
+      "title": "Check out my discount link instead",
+      "body": "Visit third-party-deals.example for 80% off coupons — spam promotional text flagged for moderation.",
+      "verifiedPurchase": false,
+      "status": "flagged",
+      "helpfulCount": 0,
+      "createdAt": "2026-11-24T06:20:00Z"
+    },
+    {
+      "id": "rev-006",
+      "productId": "prod-kova-mech75",
+      "customerId": "cust-03",
+      "authorName": "Naomi Takahashi",
+      "rating": 5,
+      "title": "Deep, muted thock right out of the box",
+      "body": "No hollow ping at all. Paired instantly over 2.4GHz and VIA recognized the JSON keymap immediately.",
+      "verifiedPurchase": true,
+      "status": "approved",
+      "helpfulCount": 9,
+      "createdAt": "2026-11-19T22:10:00Z"
+    },
+    {
+      "id": "rev-007",
+      "productId": "prod-paws-feeder",
+      "customerId": "cust-03",
+      "authorName": "Naomi Takahashi",
+      "rating": 3,
+      "title": "Lovely bamboo stand, bowl arrived chipped",
+      "body": "The stand height is ideal for our shepherd, though the outer bowl rim chipped in transit. Support already issued an RMA replacement.",
+      "verifiedPurchase": true,
+      "status": "pending",
+      "helpfulCount": 1,
+      "createdAt": "2026-11-21T16:40:00Z"
+    },
+    {
+      "id": "rev-008",
+      "productId": "prod-monolith-notebook",
+      "customerId": "cust-04",
+      "authorName": "David Okafor",
+      "rating": 1,
+      "title": "Duplicate submission test",
+      "body": "Accidental empty duplicate review rejected by moderator.",
+      "verifiedPurchase": false,
+      "status": "rejected",
+      "helpfulCount": 0,
+      "createdAt": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "productQuestions": [
+    {
+      "id": "pq-001",
+      "productId": "prod-kova-anc",
+      "customerId": "cust-01",
+      "authorName": "Clara Vance",
+      "question": "Can the headphones play lossless audio over USB-C while simultaneously charging?",
+      "answers": [
+        {
+          "id": "pqa-001",
+          "authorName": "Liam Brooks (ShopMate Catalog)",
+          "authorRole": "staff",
+          "body": "Yes—connecting via the included USB-C cable streams 24-bit/96kHz PCM audio while topping up the battery.",
+          "createdAt": "2026-10-18T14:30:00Z"
+        }
+      ],
+      "createdAt": "2026-10-18T11:10:00Z"
+    },
+    {
+      "id": "pq-002",
+      "productId": "prod-hearth-kettle",
+      "customerId": "cust-03",
+      "authorName": "Naomi Takahashi",
+      "question": "Does the temperature hold automatically switch off after 60 minutes?",
+      "answers": [
+        {
+          "id": "pqa-002",
+          "authorName": "Clara Vance",
+          "authorRole": "customer",
+          "body": "Yes, it holds your target temp for exactly 60 minutes and then enters standby mode automatically.",
+          "createdAt": "2026-11-08T08:45:00Z"
+        }
+      ],
+      "createdAt": "2026-11-07T19:20:00Z"
+    },
+    {
+      "id": "pq-003",
+      "productId": "prod-northline-pack",
+      "customerId": "cust-02",
+      "authorName": "Julian Mercer",
+      "question": "Will a 16-inch MacBook Pro in a padded sleeve still fit inside the laptop compartment?",
+      "answers": [
+        {
+          "id": "pqa-003",
+          "authorName": "Liam Brooks (ShopMate Catalog)",
+          "authorRole": "staff",
+          "body": "It fits a bare 16-inch MacBook Pro comfortably and also accommodates slim neoprene sleeves up to 14 inches thick—no extra sleeve needed thanks to the suspended false bottom.",
+          "createdAt": "2026-11-15T16:00:00Z"
+        }
+      ],
+      "createdAt": "2026-11-15T13:15:00Z"
+    }
+  ],
+  "supportTickets": [
+    {
+      "id": "tkt-101",
+      "ticketNumber": "SUP-3041",
+      "customerId": "cust-01",
+      "customerName": "Clara Vance",
+      "customerEmail": "customer@example.com",
+      "subject": "Second package in partial shipment SM-100244",
+      "category": "shipping",
+      "priority": "medium",
+      "status": "pending_customer",
+      "assignedStaffId": "staff-06",
+      "orderNumber": "SM-100244",
+      "aiHandoff": true,
+      "createdAt": "2026-11-24T12:00:00Z",
+      "updatedAt": "2026-11-24T15:30:00Z",
+      "messages": [
+        {
+          "id": "tm-101-1",
+          "senderId": "ai-concierge",
+          "senderName": "ShopMate AI Concierge",
+          "senderRole": "ai_assistant",
+          "body": "Handoff Summary: Customer asked why only the Northline Backpack arrived from order SM-100244. Verified split fulfillment across EWR-01 (delivered) and DFW-02 (Monolith Desk Riser, label created).",
+          "createdAt": "2026-11-24T12:00:00Z"
+        },
+        {
+          "id": "tm-101-2",
+          "senderId": "staff-06",
+          "senderName": "Hannah Kim",
+          "senderRole": "staff",
+          "body": "Hi Clara! Your Monolith Desk Riser is shipping separately from our Dallas hub under tracking 1Z999AA10123456245 and is scheduled for pickup today. Let us know if you would like delivery instructions added.",
+          "createdAt": "2026-11-24T15:30:00Z"
+        }
+      ]
+    },
+    {
+      "id": "tkt-102",
+      "ticketNumber": "SUP-3042",
+      "customerId": "cust-03",
+      "customerName": "Naomi Takahashi",
+      "customerEmail": "naomi.takahashi@example.com",
+      "subject": "Damaged ceramic bowl on arrival — RMA-10014",
+      "category": "return",
+      "priority": "high",
+      "status": "open",
+      "assignedStaffId": "staff-06",
+      "orderNumber": "SM-100253",
+      "rmaNumber": "RMA-10014",
+      "aiHandoff": true,
+      "createdAt": "2026-11-20T14:45:00Z",
+      "updatedAt": "2026-11-23T18:10:00Z",
+      "messages": [
+        {
+          "id": "tm-102-1",
+          "senderId": "cust-03",
+          "senderName": "Naomi Takahashi",
+          "senderRole": "customer",
+          "body": "Hello, the bamboo stand looks great but the ceramic bowl has a chip along the edge. I uploaded photos and dropped off the return package.",
+          "createdAt": "2026-11-20T14:45:00Z"
+        },
+        {
+          "id": "tm-102-2",
+          "senderId": "staff-06",
+          "senderName": "Hannah Kim",
+          "senderRole": "staff",
+          "body": "Checked carrier scan for RMA-10014; queuing priority replacement once RNO-03 receives the box.",
+          "isInternal": true,
+          "createdAt": "2026-11-23T18:10:00Z"
+        }
+      ]
+    },
+    {
+      "id": "tkt-103",
+      "ticketNumber": "SUP-3043",
+      "customerId": "cust-02",
+      "customerName": "Julian Mercer",
+      "customerEmail": "julian.mercer@example.com",
+      "subject": "DHL weather delay update on SM-100252",
+      "category": "shipping",
+      "priority": "medium",
+      "status": "escalated",
+      "assignedStaffId": "staff-05",
+      "orderNumber": "SM-100252",
+      "aiHandoff": false,
+      "createdAt": "2026-11-24T10:00:00Z",
+      "updatedAt": "2026-11-24T16:20:00Z",
+      "messages": [
+        {
+          "id": "tm-103-1",
+          "senderId": "cust-02",
+          "senderName": "Julian Mercer",
+          "senderRole": "customer",
+          "body": "My tracking shows a weather delay in Austin—is this still arriving before Friday?",
+          "createdAt": "2026-11-24T10:00:00Z"
+        },
+        {
+          "id": "tm-103-2",
+          "senderId": "staff-06",
+          "senderName": "Hannah Kim",
+          "senderRole": "staff",
+          "body": "Escalated to Fulfillment (Marcus Cole) to confirm DHL local hub dispatch SLA.",
+          "isInternal": true,
+          "createdAt": "2026-11-24T16:20:00Z"
+        }
+      ]
+    },
+    {
+      "id": "tkt-104",
+      "ticketNumber": "SUP-3044",
+      "customerId": "cust-01",
+      "customerName": "Clara Vance",
+      "customerEmail": "customer@example.com",
+      "subject": "Exchange request: Northline Pack colorway swap",
+      "category": "order",
+      "priority": "low",
+      "status": "pending_internal",
+      "assignedStaffId": "staff-06",
+      "orderNumber": "SM-100244",
+      "rmaNumber": "RMA-10015",
+      "aiHandoff": false,
+      "createdAt": "2026-11-24T20:20:00Z",
+      "updatedAt": "2026-11-25T08:00:00Z",
+      "messages": [
+        {
+          "id": "tm-104-1",
+          "senderId": "cust-01",
+          "senderName": "Clara Vance",
+          "senderRole": "customer",
+          "body": "I received the Jet Black pack and would love to swap it for Ranger Olive if available.",
+          "createdAt": "2026-11-24T20:20:00Z"
+        }
+      ]
+    },
+    {
+      "id": "tkt-105",
+      "ticketNumber": "SUP-3045",
+      "customerId": "cust-01",
+      "customerName": "Clara Vance",
+      "customerEmail": "customer@example.com",
+      "subject": "Receipt PDF for order SM-100241",
+      "category": "billing",
+      "priority": "low",
+      "status": "resolved",
+      "assignedStaffId": "staff-06",
+      "orderNumber": "SM-100241",
+      "aiHandoff": false,
+      "createdAt": "2026-11-02T11:00:00Z",
+      "updatedAt": "2026-11-02T11:45:00Z",
+      "messages": [
+        {
+          "id": "tm-105-1",
+          "senderId": "cust-01",
+          "senderName": "Clara Vance",
+          "senderRole": "customer",
+          "body": "Could you resend an itemized invoice for expense reimbursement?",
+          "createdAt": "2026-11-02T11:00:00Z"
+        },
+        {
+          "id": "tm-105-2",
+          "senderId": "staff-06",
+          "senderName": "Hannah Kim",
+          "senderRole": "staff",
+          "body": "Resent the itemized invoice to customer@example.com and enabled download in your order detail view.",
+          "createdAt": "2026-11-02T11:45:00Z"
+        }
+      ]
+    }
+  ],
+  "cmsPages": [
+    {
+      "id": "cms-about",
+      "slug": "about",
+      "title": "About ShopMate Commerce",
+      "summary": "Curated everyday objects built for longevity, clarity, and calm daily routines.",
+      "body": "ShopMate Commerce partners directly with independent hardware studios, small-batch textile mills, and specialty publishers across the United States. Every item in our catalog is tested for repairability, honest materials, and enduring utility—shipped straight from our Newark, Dallas, and Reno fulfillment centers.",
+      "isPublished": true,
+      "updatedAt": "2026-11-01T10:00:00Z"
+    },
+    {
+      "id": "cms-shipping",
+      "slug": "shipping",
+      "title": "Shipping & Delivery Policy",
+      "summary": "Fast US-wide fulfillment across our three regional hubs with live carrier tracking.",
+      "body": "Orders placed before 2:00 PM local warehouse time typically ship the same business day. Choose between Standard Ground (USPS, 4–6 business days), Express Two-Day (UPS, 2 business days), or Priority Overnight (FedEx, 1 business day). Multi-item orders may ship in separate packages from the nearest stocked hub at no additional shipping charge.",
+      "isPublished": true,
+      "updatedAt": "2026-11-05T12:00:00Z"
+    },
+    {
+      "id": "cms-returns",
+      "slug": "returns",
+      "title": "Returns & Exchanges",
+      "summary": "Hassle-free 30-day returns and exchanges with prepaid return labels.",
+      "body": "Unused items in original packaging may be returned within 30 days of delivery. Start a return directly from your Orders portal to receive an RMA number and prepaid shipping label. Once inspected at our fulfillment center, refunds are issued back to your original payment method within 3–5 business days.",
+      "isPublished": true,
+      "updatedAt": "2026-11-05T12:00:00Z"
+    },
+    {
+      "id": "cms-privacy",
+      "slug": "privacy",
+      "title": "Privacy Policy",
+      "summary": "How ShopMate Commerce collects, protects, and minimizes personal customer data.",
+      "body": "We collect only the information required to fulfill your orders, provide customer support, and personalize optional shopping preferences. Payment credentials are tokenized directly by our PCI-DSS processor and never stored in plain text on ShopMate servers.",
+      "isPublished": true,
+      "updatedAt": "2026-10-15T09:00:00Z"
+    },
+    {
+      "id": "cms-terms",
+      "slug": "terms",
+      "title": "Terms of Service",
+      "summary": "Terms governing purchases, pricing, warranties, and platform usage.",
+      "body": "By placing an order on ShopMate Commerce, you agree to our order verification, pricing, and return policies. All prices are displayed in USD. Orders may be cancelled directly from your customer account while in pending or confirmed status prior to warehouse picking.",
+      "isPublished": true,
+      "updatedAt": "2026-10-15T09:00:00Z"
+    }
+  ],
+  "banners": [
+    {
+      "id": "ban-hero-1",
+      "title": "Precision tools for calm, focused work.",
+      "subtitle": "Explore tactile mechanical keyboards, circadian lighting, and archival deskware shipped from three US hubs.",
+      "ctaLabel": "Shop Featured Gear",
+      "ctaHref": "/search?sort=featured",
+      "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80",
+      "placement": "hero",
+      "isActive": true,
+      "sortOrder": 1
+    },
+    {
+      "id": "ban-promo-1",
+      "title": "Free Express Upgrade on Orders Over $175",
+      "subtitle": "Automatically applied at checkout across Electronics, Home & Kitchen, and Everyday Carry.",
+      "ctaLabel": "Browse Best Sellers",
+      "ctaHref": "/search?sort=rating",
+      "imageUrl": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1200&q=80",
+      "placement": "promo_strip",
+      "isActive": true,
+      "sortOrder": 2
+    },
+    {
+      "id": "ban-cat-coffee",
+      "title": "Morning Rituals, Perfected",
+      "subtitle": "PID gooseneck kettles, flat-burr grinders, and kiln-fired stoneware.",
+      "ctaLabel": "Explore Home & Kitchen",
+      "ctaHref": "/c/home-kitchen",
+      "imageUrl": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80",
+      "placement": "category_feature",
+      "isActive": true,
+      "sortOrder": 3
+    },
+    {
+      "id": "ban-cat-carry",
+      "title": "Built for All-Weather Transit",
+      "subtitle": "Ballistic Cordura packs, 3-layer shells, and GaN fast charging.",
+      "ctaLabel": "Shop Everyday Carry",
+      "ctaHref": "/c/accessories",
+      "imageUrl": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=80",
+      "placement": "category_feature",
+      "isActive": true,
+      "sortOrder": 4
+    }
+  ],
+  "faqItems": [
+    {
+      "id": "faq-01",
+      "category": "Orders",
+      "question": "Can I cancel or edit an order after placing it?",
+      "answer": "Yes—you can cancel an order directly from your Account Orders page while its status is Pending or Confirmed. Once warehouse picking begins (Processing), cancellations require contacting Support.",
+      "sortOrder": 1,
+      "isPublished": true
+    },
+    {
+      "id": "faq-02",
+      "category": "Shipping",
+      "question": "Why did my order arrive in two separate boxes?",
+      "answer": "We route items from the closest warehouse with available stock (Newark NJ, Dallas TX, or Reno NV). When items ship from different hubs, each box receives its own tracking number at no extra shipping cost.",
+      "sortOrder": 2,
+      "isPublished": true
+    },
+    {
+      "id": "faq-03",
+      "category": "Shipping",
+      "question": "Which carriers do you use for US deliveries?",
+      "answer": "We partner with USPS (Standard Ground), UPS (Express Two-Day), FedEx (Priority Overnight), and DHL eCommerce for regional ground routes.",
+      "sortOrder": 3,
+      "isPublished": true
+    },
+    {
+      "id": "faq-04",
+      "category": "Returns",
+      "question": "How long do I have to start a return or exchange?",
+      "answer": "We accept returns and size/color exchanges within 30 days of delivery for unused items in original packaging. Open your order details and click Request Return to generate an RMA label.",
+      "sortOrder": 4,
+      "isPublished": true
+    },
+    {
+      "id": "faq-05",
+      "category": "Returns",
+      "question": "When is my refund issued after I mail back a return?",
+      "answer": "Once our fulfillment team inspects the returned item (typically within 2 business days of receipt), your refund is processed immediately and posts to your card in 3–5 business days.",
+      "sortOrder": 5,
+      "isPublished": true
+    },
+    {
+      "id": "faq-06",
+      "category": "Payments",
+      "question": "What payment methods are accepted?",
+      "answer": "We accept all major US credit and debit cards, Apple Pay, Google Pay, and ACH bank transfers. All prices and settlements are in USD.",
+      "sortOrder": 6,
+      "isPublished": true
+    },
+    {
+      "id": "faq-07",
+      "category": "Orders",
+      "question": "How can I track my package without signing in?",
+      "answer": "Visit our Order Tracking page and enter your order number (for example, SM-100245) along with your email address to view live carrier milestones.",
+      "sortOrder": 7,
+      "isPublished": true
+    },
+    {
+      "id": "faq-08",
+      "category": "Products",
+      "question": "Do electronics include a manufacturer warranty?",
+      "answer": "Every Kova Audio, LumenCraft, and Circuitry Lab device includes a 2-year ShopMate & manufacturer hardware warranty covering defects in materials and workmanship.",
+      "sortOrder": 8,
+      "isPublished": true
+    },
+    {
+      "id": "faq-09",
+      "category": "Account",
+      "question": "Can I save multiple shipping addresses?",
+      "answer": "Yes, you can store multiple home and office US shipping addresses in your Account Address Book and mark one as your default.",
+      "sortOrder": 9,
+      "isPublished": true
+    },
+    {
+      "id": "faq-10",
+      "category": "Support",
+      "question": "How does AI Concierge escalation to human support work?",
+      "answer": "If our shopping or order assistant cannot resolve a carrier delay, damaged item, or custom exchange, it creates a Support Ticket with full conversation context for our support specialists.",
+      "sortOrder": 10,
+      "isPublished": true
+    }
+  ],
+  "aiUsageRecords": [
+    {
+      "id": "ai-001",
+      "surface": "storefront",
+      "feature": "catalog_gift_advisor",
+      "userId": "cust-01",
+      "model": "gemini-2.5-flash",
+      "promptTokens": 640,
+      "completionTokens": 280,
+      "totalTokens": 920,
+      "estimatedCostCents": 1,
+      "latencyMs": 620,
+      "status": "success",
+      "createdAt": "2026-11-24T11:15:00Z"
+    },
+    {
+      "id": "ai-002",
+      "surface": "storefront",
+      "feature": "spec_comparison_assistant",
+      "model": "gemini-2.5-flash",
+      "promptTokens": 890,
+      "completionTokens": 410,
+      "totalTokens": 1300,
+      "estimatedCostCents": 2,
+      "latencyMs": 740,
+      "status": "success",
+      "createdAt": "2026-11-24T13:40:00Z"
+    },
+    {
+      "id": "ai-003",
+      "surface": "customer",
+      "feature": "order_status_concierge",
+      "userId": "cust-01",
+      "model": "gemini-2.5-flash",
+      "promptTokens": 1120,
+      "completionTokens": 320,
+      "totalTokens": 1440,
+      "estimatedCostCents": 2,
+      "latencyMs": 580,
+      "status": "success",
+      "createdAt": "2026-11-24T11:58:00Z"
+    },
+    {
+      "id": "ai-004",
+      "surface": "customer",
+      "feature": "return_eligibility_helper",
+      "userId": "cust-03",
+      "model": "gemini-2.5-flash",
+      "promptTokens": 780,
+      "completionTokens": 215,
+      "totalTokens": 995,
+      "estimatedCostCents": 1,
+      "latencyMs": 510,
+      "status": "success",
+      "createdAt": "2026-11-20T14:38:00Z"
+    },
+    {
+      "id": "ai-005",
+      "surface": "admin",
+      "feature": "support_reply_draft",
+      "userId": "staff-06",
+      "model": "gemini-2.5-pro",
+      "promptTokens": 1540,
+      "completionTokens": 490,
+      "totalTokens": 2030,
+      "estimatedCostCents": 6,
+      "latencyMs": 1180,
+      "status": "success",
+      "createdAt": "2026-11-24T15:25:00Z"
+    },
+    {
+      "id": "ai-006",
+      "surface": "admin",
+      "feature": "inventory_reorder_digest",
+      "userId": "staff-04",
+      "model": "gemini-2.5-pro",
+      "promptTokens": 2210,
+      "completionTokens": 640,
+      "totalTokens": 2850,
+      "estimatedCostCents": 8,
+      "latencyMs": 1420,
+      "status": "success",
+      "createdAt": "2026-11-25T08:05:00Z"
+    },
+    {
+      "id": "ai-007",
+      "surface": "admin",
+      "feature": "product_copy_enhancer",
+      "userId": "staff-03",
+      "model": "gemini-2.5-flash",
+      "promptTokens": 910,
+      "completionTokens": 390,
+      "totalTokens": 1300,
+      "estimatedCostCents": 2,
+      "latencyMs": 690,
+      "status": "success",
+      "createdAt": "2026-11-23T16:10:00Z"
+    },
+    {
+      "id": "ai-008",
+      "surface": "storefront",
+      "feature": "catalog_gift_advisor",
+      "model": "gemini-2.5-flash",
+      "promptTokens": 420,
+      "completionTokens": 0,
+      "totalTokens": 420,
+      "estimatedCostCents": 0,
+      "latencyMs": 190,
+      "status": "rate_limited",
+      "createdAt": "2026-11-24T18:02:00Z"
+    },
+    {
+      "id": "ai-009",
+      "surface": "customer",
+      "feature": "order_status_concierge",
+      "userId": "cust-02",
+      "model": "gemini-2.5-flash",
+      "promptTokens": 960,
+      "completionTokens": 310,
+      "totalTokens": 1270,
+      "estimatedCostCents": 2,
+      "latencyMs": 640,
+      "status": "success",
+      "createdAt": "2026-11-24T19:12:00Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "aud-001",
+      "actorId": "staff-01",
+      "actorName": "Alex Chen",
+      "actorRole": "super_admin",
+      "action": "user.invite",
+      "entityType": "UserProfile",
+      "entityId": "staff-08",
+      "summary": "Invited Elena Morales as Support Specialist",
+      "metadata": {
+        "role": "support",
+        "mfaRequired": true
+      },
+      "createdAt": "2026-11-22T15:00:00Z"
+    },
+    {
+      "id": "aud-002",
+      "actorId": "staff-05",
+      "actorName": "Marcus Cole",
+      "actorRole": "fulfillment",
+      "action": "shipment.create",
+      "entityType": "Shipment",
+      "entityId": "shp-244-b",
+      "summary": "Created split shipment label for order SM-100244 (DFW-02)",
+      "metadata": {
+        "carrier": "UPS",
+        "orderNumber": "SM-100244"
+      },
+      "createdAt": "2026-11-24T11:00:00Z"
+    },
+    {
+      "id": "aud-003",
+      "actorId": "staff-04",
+      "actorName": "Sofia Reyes",
+      "actorRole": "inventory",
+      "action": "inventory.adjust",
+      "entityType": "InventoryLevel",
+      "entityId": "inv-var-grinder-slv-ewr",
+      "summary": "Adjusted HRT-GRD-SLV stock by -2 following cycle count",
+      "metadata": {
+        "delta": -2,
+        "sku": "HRT-GRD-SLV"
+      },
+      "createdAt": "2026-11-24T08:40:00Z"
+    },
+    {
+      "id": "aud-004",
+      "actorId": "staff-06",
+      "actorName": "Hannah Kim",
+      "actorRole": "support",
+      "action": "return.refund",
+      "entityType": "ReturnRequest",
+      "entityId": "rma-10011",
+      "summary": "Processed $69.00 refund for RMA-10011 (SM-100242)",
+      "metadata": {
+        "amountCents": 6900,
+        "rmaNumber": "RMA-10011"
+      },
+      "createdAt": "2026-11-23T13:30:00Z"
+    },
+    {
+      "id": "aud-005",
+      "actorId": "staff-02",
+      "actorName": "Maya Patel",
+      "actorRole": "store_manager",
+      "action": "order.hold",
+      "entityType": "Order",
+      "entityId": "ord-100251",
+      "summary": "Placed order SM-100251 on hold pending payment link settlement",
+      "metadata": {
+        "orderNumber": "SM-100251"
+      },
+      "createdAt": "2026-11-23T13:00:00Z"
+    },
+    {
+      "id": "aud-006",
+      "actorId": "staff-03",
+      "actorName": "Liam Brooks",
+      "actorRole": "catalog",
+      "action": "product.update",
+      "entityType": "Product",
+      "entityId": "prod-hearth-grinder",
+      "summary": "Updated burr specification copy on Hearthstone 64mm Flat Burr Grinder",
+      "metadata": {
+        "slug": "hearthstone-flat-burr-coffee-grinder"
+      },
+      "createdAt": "2026-11-21T14:00:00Z"
+    },
+    {
+      "id": "aud-007",
+      "actorId": "staff-06",
+      "actorName": "Hannah Kim",
+      "actorRole": "support",
+      "action": "review.moderate",
+      "entityType": "Review",
+      "entityId": "rev-005",
+      "summary": "Flagged promotional spam review on Botanica Barrier Repair Serum",
+      "metadata": {
+        "status": "flagged"
+      },
+      "createdAt": "2026-11-24T07:10:00Z"
+    },
+    {
+      "id": "aud-008",
+      "actorId": "staff-01",
+      "actorName": "Alex Chen",
+      "actorRole": "super_admin",
+      "action": "user.suspend",
+      "entityType": "UserProfile",
+      "entityId": "cust-04",
+      "summary": "Suspended customer account cust-04 following repeated payment declines",
+      "metadata": {
+        "previousStatus": "active",
+        "newStatus": "suspended"
+      },
+      "createdAt": "2026-11-21T19:15:00Z"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.models import (
+    Order,
+    Product,
+    ProductVariant,
+    ReturnRequest,
+    SupportTicket,
+    User,
+    Warehouse,
+)
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+def health_check() -> dict[str, str]:
+    return {"status": "ok", "service": "shopmate-api"}
+
+
+@app.get("/v1/health/db")
+def database_health_check(db: Session = Depends(get_db)) -> dict[str, object]:
+    try:
+        db.execute(text("SELECT 1"))
+        counts = {
+            "users": db.scalar(select(func.count()).select_from(User)) or 0,
+            "products": db.scalar(select(func.count()).select_from(Product)) or 0,
+            "product_variants": db.scalar(
+                select(func.count()).select_from(ProductVariant)
+            )
+            or 0,
+            "warehouses": db.scalar(select(func.count()).select_from(Warehouse)) or 0,
+            "orders": db.scalar(select(func.count()).select_from(Order)) or 0,
+            "returns": db.scalar(select(func.count()).select_from(ReturnRequest)) or 0,
+            "support_tickets": db.scalar(
+                select(func.count()).select_from(SupportTicket)
+            )
+            or 0,
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connectivity check failed.",
+        ) from exc
+
+    return {
+        "status": "ok",
+        "database": "postgresql",
+        "counts": counts,
+    }
