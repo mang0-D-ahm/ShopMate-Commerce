@@ -266,6 +266,40 @@ export function canCloseSettledRma(role?: StaffRole): boolean {
   );
 }
 
+export function canViewCustomersOrTickets(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "support" ||
+    role === "analyst"
+  );
+}
+
+export function canWriteCustomersOrTickets(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "support"
+  );
+}
+
+export function canModerateContent(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "support" ||
+    role === "catalog"
+  );
+}
+
+export function canEditCmsContent(role?: StaffRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "store_manager" ||
+    role === "catalog"
+  );
+}
+
 export function shouldMaskCustomerPii(role?: StaffRole): boolean {
   return role === "analyst";
 }

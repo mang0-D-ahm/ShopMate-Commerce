@@ -4,7 +4,7 @@ import * as React from "react";
 import { useAuth } from "@/context/auth-context";
 import { REVIEWS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
-import type { Review } from "@/types/commerce";
+import type { Review, ReviewStatus } from "@/types/commerce";
 
 const REVIEWS_STORAGE_KEY = "shopmate_reviews_v1";
 
@@ -254,6 +254,36 @@ export function useReviews() {
     []
   );
 
+  const moderateReview = React.useCallback(
+    (reviewId: string, status: ReviewStatus): ReviewActionResult => {
+      const currentState = readReviewsStoreSnapshot();
+      const merged = mergeReviews(currentState);
+      const existing = merged.find((r) => r.id === reviewId);
+
+      if (!existing) {
+        return { ok: false, error: "Review not found." };
+      }
+
+      const updated: Review = {
+        ...existing,
+        status,
+      };
+
+      const nextUpserts = [
+        updated,
+        ...currentState.upserts.filter((r) => r.id !== reviewId),
+      ];
+
+      writeReviewsStoreSnapshot({
+        upserts: nextUpserts,
+        deletedIds: currentState.deletedIds,
+      });
+
+      return { ok: true, review: updated };
+    },
+    []
+  );
+
   const deleteReview = React.useCallback((reviewId: string): boolean => {
     const currentState = readReviewsStoreSnapshot();
     const merged = mergeReviews(currentState);
@@ -280,6 +310,7 @@ export function useReviews() {
     reviews,
     addReview,
     updateReview,
+    moderateReview,
     deleteReview,
   };
 }

@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/context/auth-context";
 import { CartProvider } from "@/context/cart-context";
 import { CatalogProvider } from "@/context/catalog-context";
+import { ContentProvider } from "@/context/content-context";
 import { InventoryProvider } from "@/context/inventory-context";
 import { OrdersProvider } from "@/context/orders-context";
 import { ReturnsProvider } from "@/context/returns-context";
@@ -44,12 +45,14 @@ export default function RootLayout({
               <OrdersProvider>
                 <ReturnsProvider>
                   <TicketsProvider>
-                    <CartProvider>
-                      <TooltipProvider>
-                        {children}
-                        <Toaster theme="light" position="bottom-right" />
-                      </TooltipProvider>
-                    </CartProvider>
+                    <ContentProvider>
+                      <CartProvider>
+                        <TooltipProvider>
+                          {children}
+                          <Toaster theme="light" position="bottom-right" />
+                        </TooltipProvider>
+                      </CartProvider>
+                    </ContentProvider>
                   </TicketsProvider>
                 </ReturnsProvider>
               </OrdersProvider>

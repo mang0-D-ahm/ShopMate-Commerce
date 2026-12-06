@@ -30,11 +30,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/auth-context";
 import { useCatalog } from "@/context/catalog-context";
+import { useContent } from "@/context/content-context";
 import { useInventory } from "@/context/inventory-context";
 import { useOrders } from "@/context/orders-context";
 import { useReturns } from "@/context/returns-context";
 import { useTickets } from "@/context/tickets-context";
-import { useReviews } from "@/hooks/use-reviews";
 import {
   hasAdminAreaPermission,
   isReadOnlyStaffRole,
@@ -161,7 +161,7 @@ export function DashboardClient() {
   const { orders } = useOrders();
   const { returns } = useReturns();
   const { tickets } = useTickets();
-  const { reviews } = useReviews();
+  const { reviews } = useContent();
 
   const [trendRange, setTrendRange] = React.useState<TrendRange>("all");
 
@@ -876,7 +876,7 @@ export function DashboardClient() {
                         <StatusBadge status={ticket.status} />
                         {hasAdminAreaPermission(activeRole, "support") ? (
                           <Link
-                            href="/admin/tickets"
+                            href={`/admin/tickets/${ticket.id}`}
                             className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
                           >
                             Open →

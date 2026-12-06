@@ -21,8 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/context/catalog-context";
+import { useContent } from "@/context/content-context";
 import { useOrders } from "@/context/orders-context";
-import { USERS } from "@/data/mock-db";
 import { ALL_ADMIN_NAV_ITEMS } from "@/lib/admin-nav";
 import {
   hasAdminAreaPermission,
@@ -64,6 +64,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const router = useRouter();
   const { products } = useCatalog();
+  const { customers } = useContent();
   const { orders } = useOrders();
   const [query, setQuery] = React.useState("");
   const [selectedIndex, setSelectedIndex] = React.useState(0);
@@ -160,8 +161,7 @@ export function CommandPalette({
 
     // 4. Customers
     if (canCustomers) {
-      const customerUsers = USERS.filter((u) => u.userType === "customer");
-      const matchingCustomers = customerUsers
+      const matchingCustomers = customers
         .filter((cust) => {
           if (!q) return false;
           const haystack = `${cust.fullName} ${maskPii ? maskEmail(cust.email) : cust.email} ${cust.id}`.toLowerCase();
@@ -187,7 +187,7 @@ export function CommandPalette({
     }
 
     return items;
-  }, [query, activeRole, canOrders, canProducts, canCustomers, orders, products, maskPii]);
+  }, [query, activeRole, canOrders, canProducts, canCustomers, orders, products, customers, maskPii]);
 
   const grouped = React.useMemo(() => {
     const order: CommandResultItem["category"][] = [

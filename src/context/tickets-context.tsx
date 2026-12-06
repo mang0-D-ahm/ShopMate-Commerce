@@ -2,9 +2,13 @@
 
 import * as React from "react";
 import { useAuth } from "@/context/auth-context";
-import { SUPPORT_TICKETS } from "@/data/mock-db";
+import { SUPPORT_TICKETS, USERS } from "@/data/mock-db";
 import { useIsHydrated } from "@/hooks/use-hydrated";
-import type { SupportTicket, TicketMessage } from "@/types/commerce";
+import type {
+  SupportTicket,
+  TicketMessage,
+  TicketStatus,
+} from "@/types/commerce";
 
 const TICKETS_STORAGE_KEY = "shopmate_tickets_v1";
 
@@ -152,6 +156,12 @@ export type TicketActionResult =
   | { ok: true; ticket: SupportTicket }
   | { ok: false; error: string };
 
+export interface AddStaffReplyInput {
+  authorName: string;
+  body: string;
+  isInternalNote?: boolean;
+}
+
 export interface TicketsContextValue {
   tickets: SupportTicket[];
   getCustomerTickets: (
@@ -162,6 +172,18 @@ export interface TicketsContextValue {
   createTicket: (input: CreateTicketInput) => TicketActionResult;
   addTicketMessage: (ticketId: string, body: string) => TicketActionResult;
   resolveTicket: (ticketId: string) => TicketActionResult;
+  assignTicket: (
+    ticketId: string,
+    staffMemberNameOrId: string | null
+  ) => TicketActionResult;
+  updateTicketStatus: (
+    ticketId: string,
+    status: TicketStatus
+  ) => TicketActionResult;
+  addStaffReply: (
+    ticketId: string,
+    input: AddStaffReplyInput
+  ) => TicketActionResult;
 }
 
 const TicketsContext = React.createContext<TicketsContextValue | null>(null);
@@ -363,6 +385,124 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const assignTicket = React.useCallback(
+    (
+      ticketId: string,
+      staffMemberNameOrId: string | null
+    ): TicketActionResult => {
+      const currentLocal = readLocalTicketsSnapshot();
+      const target = findTicketByIdOrNumber(
+        mergeTickets(currentLocal),
+        ticketId
+      );
+      if (!target) {
+        return { ok: false, error: "Support ticket not found." };
+      }
+
+      const clean = staffMemberNameOrId?.trim() || null;
+      const matchedStaff = clean
+        ? USERS.find(
+            (u) =>
+              u.userType === "staff" &&
+              (u.id === clean ||
+                u.fullName.toLowerCase() === clean.toLowerCase())
+          )
+        : null;
+
+      const updatedTicket: SupportTicket = {
+        ...target,
+        assignedStaffId: matchedStaff?.id ?? undefined,
+        assignedStaffName: clean
+          ? matchedStaff?.fullName ?? clean
+          : undefined,
+        updatedAt: new Date().toISOString(),
+      };
+
+      writeLocalTicketsSnapshot([
+        updatedTicket,
+        ...currentLocal.filter((t) => t.id !== target.id),
+      ]);
+      return { ok: true, ticket: updatedTicket };
+    },
+    []
+  );
+
+  const updateTicketStatus = React.useCallback(
+    (ticketId: string, status: TicketStatus): TicketActionResult => {
+      const currentLocal = readLocalTicketsSnapshot();
+      const target = findTicketByIdOrNumber(
+        mergeTickets(currentLocal),
+        ticketId
+      );
+      if (!target) {
+        return { ok: false, error: "Support ticket not found." };
+      }
+
+      const updatedTicket: SupportTicket = {
+        ...target,
+        status,
+        updatedAt: new Date().toISOString(),
+      };
+
+      writeLocalTicketsSnapshot([
+        updatedTicket,
+        ...currentLocal.filter((t) => t.id !== target.id),
+      ]);
+      return { ok: true, ticket: updatedTicket };
+    },
+    []
+  );
+
+  const addStaffReply = React.useCallback(
+    (ticketId: string, input: AddStaffReplyInput): TicketActionResult => {
+      const cleanBody = input.body.trim();
+      if (!cleanBody) {
+        return { ok: false, error: "Message cannot be empty." };
+      }
+
+      const currentLocal = readLocalTicketsSnapshot();
+      const target = findTicketByIdOrNumber(
+        mergeTickets(currentLocal),
+        ticketId
+      );
+      if (!target) {
+        return { ok: false, error: "Support ticket not found." };
+      }
+
+      const nowIso = new Date().toISOString();
+      const isInternal = Boolean(input.isInternalNote);
+
+      const newMessage: TicketMessage = {
+        id: `tm-${target.id}-staff-${Date.now()}`,
+        senderId: currentUser?.id ?? "staff-06",
+        senderName: input.authorName.trim() || "ShopMate Support",
+        senderRole: "staff",
+        body: cleanBody,
+        isInternal,
+        createdAt: nowIso,
+      };
+
+      const nextStatus: TicketStatus =
+        !isInternal && target.status === "open"
+          ? "pending_customer"
+          : target.status;
+
+      const updatedTicket: SupportTicket = {
+        ...target,
+        status: nextStatus,
+        messages: [...target.messages, newMessage],
+        updatedAt: nowIso,
+      };
+
+      writeLocalTicketsSnapshot([
+        updatedTicket,
+        ...currentLocal.filter((t) => t.id !== target.id),
+      ]);
+      return { ok: true, ticket: updatedTicket };
+    },
+    [currentUser]
+  );
+
   const value = React.useMemo<TicketsContextValue>(
     () => ({
       tickets,
@@ -371,6 +511,9 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       createTicket,
       addTicketMessage,
       resolveTicket,
+      assignTicket,
+      updateTicketStatus,
+      addStaffReply,
     }),
     [
       tickets,
@@ -379,6 +522,9 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       createTicket,
       addTicketMessage,
       resolveTicket,
+      assignTicket,
+      updateTicketStatus,
+      addStaffReply,
     ]
   );
 

@@ -109,6 +109,7 @@ export interface UserProfile {
   avatarUrl?: string;
   userType: "customer" | "staff";
   status: UserStatus;
+  statusReason?: string;
   staffRole?: StaffRole;
   permissions?: string[];
   mfaEnabled?: boolean;
@@ -469,6 +470,7 @@ export interface SupportTicket {
   priority: "low" | "medium" | "high" | "urgent";
   status: TicketStatus;
   assignedStaffId?: string;
+  assignedStaffName?: string;
   orderNumber?: string;
   rmaNumber?: string;
   aiHandoff: boolean;
