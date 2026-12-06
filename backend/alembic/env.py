@@ -1,6 +1,7 @@
 from logging.config import fileConfig
-import sys
+import os
 from pathlib import Path
+import sys
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
@@ -10,11 +11,22 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import settings  # noqa: E402
-from app.core.database import Base  # noqa: E402
+from app.core.database import Base, normalize_database_url  # noqa: E402
 import app.models  # noqa: E402, F401  -- registers all models on Base.metadata
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+raw_migration_url = (
+    os.getenv("DATABASE_URL_UNPOOLED")
+    or settings.DATABASE_URL_UNPOOLED
+    or os.getenv("DATABASE_URL")
+    or settings.DATABASE_URL
+)
+migration_url = normalize_database_url(raw_migration_url)
+# Escape '%' for ConfigParser interpolation while preserving URL-encoded credentials
+config.set_main_option(
+    "sqlalchemy.url",
+    migration_url.render_as_string(hide_password=False).replace("%", "%%"),
+)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

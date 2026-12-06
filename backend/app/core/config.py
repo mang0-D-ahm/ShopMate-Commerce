@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = (
         "postgresql+psycopg://postgres:postgres@localhost:5432/shopmate_commerce"
     )
+    DATABASE_URL_UNPOOLED: str = ""
     CORS_ORIGINS: str = "http://localhost:3000"
 
     # Separate signing secrets strictly prevent cross-realm JWT reuse

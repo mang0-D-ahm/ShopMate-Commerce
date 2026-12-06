@@ -5,9 +5,20 @@ export const DATA_MODE: DataMode =
 
 export const IS_API_MODE = DATA_MODE === "api";
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
-).replace(/\/$/, "");
+function resolveApiBaseUrl(rawValue: string | undefined): string {
+  if (rawValue === undefined) {
+    return "http://localhost:8000";
+  }
+  const trimmed = rawValue.trim();
+  if (trimmed === "" || trimmed.toLowerCase() === "same-origin") {
+    return "";
+  }
+  return trimmed.replace(/\/$/, "");
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL
+);
 
 export interface ProblemDetails {
   type?: string;
