@@ -6,6 +6,7 @@ import { AuthProvider } from "@/context/auth-context";
 import { CartProvider } from "@/context/cart-context";
 import { OrdersProvider } from "@/context/orders-context";
 import { ReturnsProvider } from "@/context/returns-context";
+import { TicketsProvider } from "@/context/tickets-context";
 import "./globals.css";
 
 const inter = Inter({
@@ -38,12 +39,14 @@ export default function RootLayout({
         <AuthProvider>
           <OrdersProvider>
             <ReturnsProvider>
-              <CartProvider>
-                <TooltipProvider>
-                  {children}
-                  <Toaster theme="light" position="bottom-right" />
-                </TooltipProvider>
-              </CartProvider>
+              <TicketsProvider>
+                <CartProvider>
+                  <TooltipProvider>
+                    {children}
+                    <Toaster theme="light" position="bottom-right" />
+                  </TooltipProvider>
+                </CartProvider>
+              </TicketsProvider>
             </ReturnsProvider>
           </OrdersProvider>
         </AuthProvider>

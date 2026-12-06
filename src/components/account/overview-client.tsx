@@ -22,17 +22,14 @@ import {
 import { useAuth } from "@/context/auth-context";
 import { useOrders } from "@/context/orders-context";
 import { useReturns } from "@/context/returns-context";
+import { useTickets } from "@/context/tickets-context";
 import { formatDate, formatMoney } from "@/lib/format";
-import type { SupportTicket } from "@/types/commerce";
 
-interface OverviewClientProps {
-  allTickets: SupportTicket[];
-}
-
-export function OverviewClient({ allTickets }: OverviewClientProps) {
+export function OverviewClient() {
   const { currentUser } = useAuth();
   const { getCustomerOrders } = useOrders();
   const { getCustomerReturns } = useReturns();
+  const { getCustomerTickets } = useTickets();
 
   if (!currentUser) return null;
 
@@ -62,10 +59,9 @@ export function OverviewClient({ allTickets }: OverviewClientProps) {
       r.status !== "closed"
   ).length;
 
-  const customerTickets = allTickets.filter(
-    (t) =>
-      t.customerId === currentUser.id ||
-      t.customerEmail.toLowerCase() === currentUser.email.toLowerCase()
+  const customerTickets = getCustomerTickets(
+    currentUser.id,
+    currentUser.email
   );
   const openTicketsCount = customerTickets.filter(
     (t) => t.status !== "resolved" && t.status !== "closed"
@@ -333,13 +329,19 @@ export function OverviewClient({ allTickets }: OverviewClientProps) {
                   className="flex items-center justify-between gap-3 px-6 py-4"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="truncate text-sm font-medium text-zinc-900">
+                    <Link
+                      href={`/account/tickets/${ticket.id}`}
+                      className="block truncate text-sm font-medium text-zinc-900 hover:text-indigo-600"
+                    >
                       {ticket.subject}
-                    </p>
+                    </Link>
                     <p className="text-xs text-zinc-500">
-                      <span className="font-mono font-medium text-zinc-700">
+                      <Link
+                        href={`/account/tickets/${ticket.id}`}
+                        className="font-mono font-medium text-zinc-700 hover:text-indigo-600"
+                      >
                         {ticket.ticketNumber}
-                      </span>{" "}
+                      </Link>{" "}
                       · Updated {formatDate(ticket.updatedAt)}
                     </p>
                   </div>
