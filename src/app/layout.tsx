@@ -12,6 +12,7 @@ import { InventoryProvider } from "@/context/inventory-context";
 import { OrdersProvider } from "@/context/orders-context";
 import { ReturnsProvider } from "@/context/returns-context";
 import { TicketsProvider } from "@/context/tickets-context";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const inter = Inter({
@@ -25,9 +26,27 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ShopMate Commerce",
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: "ShopMate Commerce — Modern Curated Retail",
+    template: "%s | ShopMate Commerce",
+  },
   description:
-    "Modern e-commerce storefront, order fulfillment, and operations platform.",
+    "Curated everyday goods storefront with real-time US multi-hub fulfillment, customer portal, operations admin console, and tool-grounded AI concierge.",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: "ShopMate Commerce",
+    title: "ShopMate Commerce — Modern Curated Retail",
+    description:
+      "Modern curated retail storefront, US multi-hub fulfillment operations console, and tool-grounded AI shopping assistant.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "ShopMate Commerce — Modern Curated Retail",
+    description:
+      "Modern curated retail storefront, US multi-hub fulfillment operations console, and tool-grounded AI shopping assistant.",
+  },
 };
 
 export default function RootLayout({

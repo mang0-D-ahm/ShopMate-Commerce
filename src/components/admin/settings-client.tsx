@@ -1,12 +1,14 @@
 "use client";
 
 import {
+  AlertTriangle,
   CheckCircle2,
   CreditCard,
   Globe,
   Lock,
   Pencil,
   Plus,
+  RotateCcw,
   ShieldCheck,
   Trash2,
   Truck,
@@ -127,6 +129,8 @@ export function SettingsClient() {
   const [ccpaExportEnabled, setCcpaExportEnabled] = React.useState(
     storeSettings.security.ccpaExportEnabled
   );
+  const [resetDialogOpen, setResetDialogOpen] = React.useState(false);
+  const [resetAuthToo, setResetAuthToo] = React.useState(false);
 
   const activeRole = currentUser?.staffRole;
 
@@ -600,6 +604,7 @@ export function SettingsClient() {
                               type="button"
                               variant="ghost"
                               size="icon-xs"
+                              aria-label={`Edit ${method.name}`}
                               onClick={() => openEditShipping(method)}
                               className="text-zinc-500 hover:text-indigo-600"
                             >
@@ -609,6 +614,7 @@ export function SettingsClient() {
                               type="button"
                               variant="ghost"
                               size="icon-xs"
+                              aria-label={`Delete ${method.name}`}
                               onClick={() => {
                                 const res = deleteShippingMethod(
                                   method.id,
@@ -636,7 +642,7 @@ export function SettingsClient() {
         </TabsContent>
 
         {/* Tab 4: Security & Privacy */}
-        <TabsContent value="security">
+        <TabsContent value="security" className="space-y-6">
           <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
             <h2 className="text-base font-semibold text-zinc-900">
               Security, Sessions &amp; US CCPA Privacy Controls
@@ -719,6 +725,34 @@ export function SettingsClient() {
                 </Button>
               </div>
             </form>
+          </section>
+
+          {/* Danger Zone: Reset Demo Data */}
+          <section className="rounded-xl border border-rose-200 bg-rose-50/40 p-6 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-rose-800">
+                  <AlertTriangle className="size-4 shrink-0" />
+                  <h3 className="text-sm font-semibold">Reset Demo Data</h3>
+                </div>
+                <p className="max-w-2xl text-xs leading-relaxed text-zinc-600">
+                  Restore the entire ShopMate Commerce workspace (catalog,
+                  inventory levels, orders, shipments, RMAs, support tickets, AI
+                  logs, staff directory, settings, and customer preferences) back
+                  to its pristine seeded state for QA or live demos.
+                </p>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setResetDialogOpen(true)}
+                className="shrink-0 gap-1.5 border-rose-300 bg-white text-xs font-medium text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+              >
+                <RotateCcw className="size-3.5" />
+                <span>Reset Demo Data</span>
+              </Button>
+            </div>
           </section>
         </TabsContent>
       </Tabs>
@@ -824,6 +858,100 @@ export function SettingsClient() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Reset Demo Data Dialog */}
+      <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <DialogContent className="p-6 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
+              <AlertTriangle className="size-5 text-rose-600" />
+              <span>Reset all demo data?</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-zinc-600">
+              This clears all local modifications across cart, orders, returns,
+              tickets, catalog, inventory, CMS, staff, AI telemetry, and customer
+              books (<span className="font-mono">shopmate_*_v1</span>) and reloads
+              the app cleanly.
+            </DialogDescription>
+          </DialogHeader>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-700">
+            <input
+              type="checkbox"
+              checked={resetAuthToo}
+              onChange={(e) => setResetAuthToo(e.target.checked)}
+              className="size-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600"
+            />
+            <span>
+              Also clear active login session (
+              <span className="font-mono">shopmate_auth_v1</span>)
+            </span>
+          </label>
+
+          <DialogFooter className="mt-2 bg-zinc-50 px-6 py-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setResetDialogOpen(false)}
+              className="border-zinc-200"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                const keysToClear = [
+                  "shopmate_cart_v1",
+                  "shopmate_shipping_method_v1",
+                  "shopmate_orders_v1",
+                  "shopmate_returns_v1",
+                  "shopmate_tickets_v1",
+                  "shopmate_catalog_v1",
+                  "shopmate_inventory_v1",
+                  "shopmate_content_v1",
+                  "shopmate_admin_system_v1",
+                  "shopmate_ai_v1",
+                  "shopmate_wishlist_v1",
+                  "shopmate_addresses_v1",
+                  "shopmate_reviews_v1",
+                  "shopmate_notification_prefs_v1",
+                  "shopmate_registered_users_v1",
+                  "shopmate_customer_overrides_v1",
+                ];
+                try {
+                  for (const key of keysToClear) {
+                    window.localStorage.removeItem(key);
+                  }
+                  for (const key of Object.keys(window.localStorage)) {
+                    if (
+                      key.startsWith("shopmate_") &&
+                      key.endsWith("_v1") &&
+                      key !== "shopmate_auth_v1"
+                    ) {
+                      window.localStorage.removeItem(key);
+                    }
+                  }
+                  if (resetAuthToo) {
+                    window.localStorage.removeItem("shopmate_auth_v1");
+                  }
+                } catch {
+                  // Ignore storage errors cleanly
+                }
+                setResetDialogOpen(false);
+                toast.success("Demo data reset to pristine seeded state", {
+                  description: "Reloading ShopMate Commerce...",
+                });
+                window.setTimeout(() => {
+                  window.location.reload();
+                }, 600);
+              }}
+              className="bg-rose-600 text-white hover:bg-rose-700"
+            >
+              Confirm Reset &amp; Reload
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

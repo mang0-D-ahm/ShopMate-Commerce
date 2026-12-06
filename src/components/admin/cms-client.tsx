@@ -510,6 +510,7 @@ export function CmsManagerClient() {
                           type="button"
                           variant="ghost"
                           size="icon-xs"
+                          aria-label={`Delete banner ${banner.title}`}
                           onClick={() => {
                             deleteBanner(banner.id);
                             toast.info(`Deleted banner "${banner.title}"`);
@@ -596,6 +597,7 @@ export function CmsManagerClient() {
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      aria-label={`Edit FAQ: ${faq.question}`}
                       onClick={() => openEditFaq(faq)}
                       className="text-zinc-500 hover:text-indigo-600"
                     >
@@ -605,6 +607,7 @@ export function CmsManagerClient() {
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      aria-label={`Delete FAQ: ${faq.question}`}
                       onClick={() => {
                         deleteFaq(faq.id);
                         toast.info("FAQ entry deleted");

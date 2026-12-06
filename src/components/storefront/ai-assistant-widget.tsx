@@ -464,7 +464,7 @@ export function AiAssistantWidget() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={isOpen ? "Close ShopMate AI Assistant" : "Open ShopMate AI Assistant"}
         className={cn(
-          "fixed right-6 bottom-20 z-40 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none",
+          "fixed right-4 bottom-20 z-40 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none sm:right-6",
           isOpen
             ? "border-indigo-700 bg-indigo-600 text-white"
             : "border-indigo-200 bg-white text-zinc-900 hover:border-indigo-300"
@@ -485,7 +485,7 @@ export function AiAssistantWidget() {
       {isOpen ? (
         <section
           aria-label="ShopMate AI Shopping Assistant"
-          className="fixed right-4 bottom-34 z-50 flex h-[540px] max-h-[calc(100vh-10rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl sm:right-6 sm:w-[410px]"
+          className="fixed right-4 bottom-34 z-50 flex h-[480px] max-h-[calc(100dvh-10rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl sm:right-6 sm:h-[540px] sm:w-[410px]"
         >
           {/* Header */}
           <header className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50/80 px-4 py-3">

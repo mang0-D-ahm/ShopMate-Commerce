@@ -526,7 +526,10 @@ export function ProductsListClient() {
                             title={canWrite ? "Edit product" : "View product"}
                             className="text-zinc-600 hover:text-indigo-600"
                           >
-                            <Link href={`/admin/products/${product.id}`}>
+                            <Link
+                              href={`/admin/products/${product.id}`}
+                              aria-label={`${canWrite ? "Edit" : "View"} ${product.name}`}
+                            >
                               {canWrite ? (
                                 <Pencil className="size-3.5" />
                               ) : (
@@ -541,6 +544,7 @@ export function ProductsListClient() {
                                 type="button"
                                 variant="ghost"
                                 size="icon-xs"
+                                aria-label={`Duplicate ${product.name}`}
                                 title="Duplicate product"
                                 onClick={() => handleDuplicate(product.id)}
                                 className="text-zinc-600 hover:text-indigo-600"
@@ -552,6 +556,11 @@ export function ProductsListClient() {
                                 type="button"
                                 variant="ghost"
                                 size="icon-xs"
+                                aria-label={`${
+                                  product.status === "archived"
+                                    ? "Activate"
+                                    : "Archive"
+                                } ${product.name}`}
                                 title={
                                   product.status === "archived"
                                     ? "Activate product"

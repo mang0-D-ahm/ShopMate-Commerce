@@ -44,7 +44,7 @@ export function QuickCart() {
         type="button"
         onClick={() => setIsDrawerOpen(true)}
         aria-label={`Open shopping cart (${itemCount} items, ${formatMoney(subtotalCents)})`}
-        className="fixed right-6 bottom-6 z-40 inline-flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-md transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none"
+        className="fixed right-4 bottom-6 z-40 inline-flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 shadow-md transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none sm:right-6"
       >
         <span className="relative inline-flex items-center justify-center text-indigo-600">
           <ShoppingBag className="size-4.5" />

@@ -1172,6 +1172,7 @@ function ProductEditorInner({
                               type="button"
                               variant="ghost"
                               size="icon-xs"
+                              aria-label="Remove variant option"
                               onClick={() =>
                                 setVariants((prev) =>
                                   prev.map((v) =>
