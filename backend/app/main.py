@@ -17,9 +17,14 @@ from app.models import (
 from app.routers import (
     account,
     admin_catalog,
+    admin_cms,
+    admin_customers,
     admin_inventory,
     admin_orders,
+    admin_reports,
     admin_returns,
+    admin_support,
+    admin_system,
     auth_admin,
     auth_customer,
     storefront_cart,
@@ -50,6 +55,11 @@ app.include_router(admin_catalog.router)
 app.include_router(admin_inventory.router)
 app.include_router(admin_orders.router)
 app.include_router(admin_returns.router)
+app.include_router(admin_customers.router)
+app.include_router(admin_support.router)
+app.include_router(admin_cms.router)
+app.include_router(admin_reports.router)
+app.include_router(admin_system.router)
 
 
 @app.get("/health")
