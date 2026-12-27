@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminSystemProvider } from "@/context/admin-system-context";
@@ -72,6 +73,11 @@ export default function RootLayout({
                           <CartProvider>
                             <TooltipProvider>
                               {children}
+                              <Script
+                                src="https://chattermate.ai/widget/v1/loader.js"
+                                data-agent="agt_c65285df46e9779820f3f889"
+                                strategy="afterInteractive"
+                              />
                               <Toaster theme="light" position="bottom-right" />
                             </TooltipProvider>
                           </CartProvider>
